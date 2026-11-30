@@ -74,7 +74,9 @@ again every time its level changed.
 format198x.github.io crate list reads to show each crate's level beside its
 version.
 
-## Where every crate stands today
+## Where every crate stood when this was decided
+
+This is the 2026-11-30 snapshot. `levels.toml` is the live record.
 
 All 52 crates meet level 0. ILBM alone meets level 1. "Next" is the cheapest
 evidence that would raise each crate, not a commitment.
