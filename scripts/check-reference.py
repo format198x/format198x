@@ -62,6 +62,33 @@ CHECKS = {
         "direction": "both",
         "env": {"C1541": "{tool}"},
     },
+    "c64-bas": {
+        "crate": "commodore-c64-bas",
+        "tool": "petcat",
+        "version": None,
+        "target": ["--test", "petcat"],
+        "test": "programs_petcat_tokenises_match_and_list_here",
+        "direction": "petcat-tokenise/format198x-match-and-list",
+        "env": {"PETCAT": "{tool}"},
+    },
+    "c64-bas-list": {
+        "crate": "commodore-c64-bas",
+        "tool": "petcat",
+        "version": None,
+        "target": ["--test", "petcat"],
+        "test": "programs_this_crate_tokenises_list_through_petcat",
+        "direction": "format198x-tokenise/petcat-list",
+        "env": {"PETCAT": "{tool}"},
+    },
+    "c64-bas-question-mark": {
+        "crate": "commodore-c64-bas",
+        "tool": "petcat",
+        "version": None,
+        "target": ["--test", "petcat"],
+        "test": "question_mark_differs_from_petcat_as_documented",
+        "direction": "the documented ? difference",
+        "env": {"PETCAT": "{tool}"},
+    },
     "d71": {
         "crate": "commodore-c128-d71",
         "tool": "c1541",
@@ -300,6 +327,11 @@ def main():
         "--crate", action="append", help="select every check for a crate"
     )
     args = parser.parse_args()
+    unknown = sorted(
+        set(args.crate or []) - {spec["crate"] for spec in CHECKS.values()}
+    )
+    if unknown:
+        parser.error(f"no reference checks for {', '.join(unknown)}")
     selected = set(args.check or [])
     selected |= {
         name for name, spec in CHECKS.items() if spec["crate"] in (args.crate or [])
