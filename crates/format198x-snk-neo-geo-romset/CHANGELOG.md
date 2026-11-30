@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.2](https://github.com/format198x/format198x/compare/format198x-snk-neo-geo-romset-v0.1.1...format198x-snk-neo-geo-romset-v0.1.2) - 2026-11-30
+
+### Added
+
+- *(snk-neo-geo-romset)* expose a ROM filename predicate
+
 ## [0.1.1](https://github.com/format198x/format198x/compare/format198x-snk-neo-geo-romset-v0.1.0...format198x-snk-neo-geo-romset-v0.1.1) - 2026-11-10
 
 ### Fixed
