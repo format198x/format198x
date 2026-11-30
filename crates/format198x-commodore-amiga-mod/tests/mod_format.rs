@@ -66,6 +66,8 @@ fn identifies_by_magic_at_1080_not_by_extension() {
 /// MOD198X_CORPUS="/path/to/extracted/modules" \
 ///     cargo test -p format198x-commodore-amiga-mod -- --ignored --nocapture
 /// ```
+///
+/// or use `scripts/check-corpus.py --check mod` for an evidence record.
 #[test]
 #[ignore = "needs a real MOD corpus on disk; set MOD198X_CORPUS"]
 fn decodes_a_directory_of_real_modules() {
@@ -75,6 +77,12 @@ fn decodes_a_directory_of_real_modules() {
     const PATTERN_LEN: usize = 1024;
 
     let Ok(corpus) = std::env::var("MOD198X_CORPUS") else {
+        // `scripts/check-corpus.py` sets this, so an evidence run whose
+        // corpus went missing fails instead of reporting a pass.
+        assert!(
+            std::env::var_os("FORMAT198X_REQUIRE_FIXTURES").is_none(),
+            "MOD198X_CORPUS is not set, but fixtures are required"
+        );
         eprintln!("skipping: MOD198X_CORPUS not set");
         return;
     };

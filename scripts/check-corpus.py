@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Run the private real-media corpus checks and print a JSON evidence record.
+
+The corpora are real media this repository never commits, so these checks
+run only where the media is, never in public CI. The record names each
+fixture by content hash, not by local path.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OBSERVATION_LINES = 40
+CHECKS = {
+    "pp20": {
+        "crate": "format198x-commodore-amiga-powerpacker",
+        "test_file": "pp20",
+        "test": "decrunches_a_genuine_pp20_module",
+        "variable": "FORMAT198X_PP20_ADF_FIXTURE",
+        "kind": "file",
+        "describes": "Gathering '92 music disk ADF with three PP20-crunched modules",
+    },
+    "mod": {
+        "crate": "format198x-commodore-amiga-mod",
+        "test_file": "mod_format",
+        "test": "decodes_a_directory_of_real_modules",
+        "variable": "MOD198X_CORPUS",
+        "kind": "directory",
+        "describes": "directory of real ProTracker-family modules",
+    },
+}
+
+
+def sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def describe_fixture(path, kind):
+    """Identify a fixture by content. A directory gets a manifest hash over
+    each regular file's SHA-256 and name, so an empty corpus shows as zero
+    files rather than as evidence."""
+    if kind == "file":
+        return {"name": path.name, "bytes": path.stat().st_size, "sha256": sha256(path)}
+    lines = []
+    total = 0
+    for entry in sorted(p for p in path.iterdir() if p.is_file()):
+        total += entry.stat().st_size
+        lines.append(f"{sha256(entry)}  {entry.name}\n")
+    manifest = hashlib.sha256("".join(lines).encode()).hexdigest()
+    return {"files": len(lines), "bytes": total, "manifest_sha256": manifest}
+
+
+def run_check(check, selected):
+    spec = CHECKS[check]
+    record = {
+        "check": check,
+        "crate": spec["crate"],
+        "test": f"tests/{spec['test_file']}.rs::{spec['test']}",
+        "fixture": {"variable": spec["variable"], "describes": spec["describes"]},
+    }
+    if not selected:
+        return dict(record, status="not_run", reason="check was not selected")
+    value = os.environ.get(spec["variable"])
+    if not value:
+        return dict(record, status="skipped", reason=f"{spec['variable']} is not set")
+    path = Path(value)
+    expected = path.is_file() if spec["kind"] == "file" else path.is_dir()
+    if not expected:
+        return dict(
+            record,
+            status="skipped",
+            reason=f"{spec['variable']} is not a {spec['kind']}",
+        )
+    try:
+        record["fixture"].update(describe_fixture(path, spec["kind"]))
+        run = subprocess.run(
+            [
+                "cargo",
+                "test",
+                "-q",
+                "--locked",
+                "-p",
+                spec["crate"],
+                "--test",
+                spec["test_file"],
+                "--",
+                "--ignored",
+                "--exact",
+                spec["test"],
+                "--nocapture",
+            ],
+            cwd=ROOT,
+            env={**os.environ, "FORMAT198X_REQUIRE_FIXTURES": "1"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as error:
+        return dict(record, status="failed", reason=str(error))
+    observations = [line for line in run.stderr.splitlines() if line.strip()]
+    record["observations"] = observations[:OBSERVATION_LINES]
+    if len(observations) > OBSERVATION_LINES:
+        record["observations_truncated"] = len(observations) - OBSERVATION_LINES
+    if run.returncode:
+        return dict(
+            record, status="failed", reason=(run.stdout + run.stderr).strip()[-2000:]
+        )
+    if "1 passed" not in run.stdout:
+        return dict(record, status="failed", reason="the test did not run")
+    return dict(record, status="passed", reason=None)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--strict", action="store_true", help="fail for a missing selected fixture"
+    )
+    parser.add_argument(
+        "--check", choices=CHECKS, action="append", help="select a check"
+    )
+    args = parser.parse_args()
+    revision = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+    ).strip()
+    dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT))
+    selected = args.check or CHECKS
+    results = [run_check(check, check in selected) for check in CHECKS]
+    print(
+        json.dumps({"revision": revision, "dirty": dirty, "results": results}, indent=2)
+    )
+    failures = {"failed", "skipped"} if args.strict else {"failed"}
+    return int(any(result["status"] in failures for result in results))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
