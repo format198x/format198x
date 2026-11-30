@@ -52,12 +52,22 @@ meaningless because it stamps dates.
 ## Native bitmap slack
 
 Accepted 2026-10-22 for issue #69. Read-side verification accepts nonzero whole
-words after the allocation map. The final allocation word's padding bits must
-remain clear; real-block ownership and the checksum over the entire bitmap
-block remain checked. The deterministic writer continues to zero unused words.
+words after the allocation map. Real-block ownership and the checksum over the
+entire bitmap block remain checked. The deterministic writer continues to zero
+unused words and padding bits.
 
-This refines issue #7's requirement to validate unused tail bits: the check
-covers padding in the last allocation word, not subsequent whole-word slack.
+Amended 2026-11-30 for issue #109: the padding bits in the final allocation
+word, which stand for blocks past the end of the disk, are no longer checked
+either way. The 2026-10-22 record required them clear. Commodore's own disks
+show both states. On the TOSEC Workbench sets, 1.2 and 1.3 leave them clear.
+Every 2.04, 2.05, 3.0 and 3.1 disk marks them free, OFS and FFS alike, as
+xdftool does. Requiring them clear made `check` and `verify` reject every
+Workbench 2.x and 3.1 disk. `Problem::BitmapTailFree` is never reported; the
+variant stays until the next breaking release.
+
+This refines issue #7's requirement to validate unused tail bits: nothing past
+the last real block is a fault, because the ROM's own filesystem writes it
+both ways.
 The reason is [independent native Easy AMOS Save evidence](https://github.com/lang198x/amos/blob/52909f1/corpus/editions/save-load/easy/reference-save.md):
 FS-UAE and Emu198x produce the same complete bitmap, with correct real allocation
 and checksum but nonzero whole words beyond the map. The filename difference
