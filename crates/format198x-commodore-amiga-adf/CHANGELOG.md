@@ -18,11 +18,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(amiga-adf)* read Workbench 3.0's international (DOS\3) volumes
+- Read international volumes (`DOS\2` and `DOS\3`), which every Workbench
+  3.0 disk is. `Disk::open` used to reject them as corrupt. Names on them
+  match regardless of the case of Latin-1 letters as well as ASCII, so
+  `CAFÉ` finds `Café`. `Disk::is_international` says which kind a disk
+  is, and `DiskMut` keeps an international disk international when it
+  edits it. The writer still makes `DOS\0` and `DOS\1`.
+- `Error::UnsupportedFilesystem { dos_type }`: `DOS\4` to `DOS\7`
+  (directory cache, long names) now fail with this instead of
+  `Error::Corrupt`, because the disk is not damaged.
 
 ### Fixed
 
-- *(amiga-adf)* accept Commodore's own Workbench 2.x and 3.1 disks in check
+- `Disk::check` and `Disk::verify` accept Commodore's own Workbench 2.04,
+  2.05, 3.0 and 3.1 disks, and disks formatted by xdftool. They reported
+  "non-existent block 1760 is marked free", but Kickstart 2.04 and later
+  mark the free-block map's padding bits free. Those bits are no longer
+  checked either way. `Problem::BitmapTailFree` is never reported; it stays
+  so code that names it still compiles.
+- A bad OFS data block is reported once by `Disk::check`, not twice.
+- A hash chain that loops back on itself is reported as a hash-chain loop
+  (`Cycle { what: "hash chain" }`, and `"hash chain loop"` from
+  `Disk::verify`), not as a directory cycle.
+
+All 26 TOSEC Workbench disks, 1.2 to 3.1, now open, and 23 pass `check`
+and `verify`. The other three are 1.x Extras disks whose unused boot block
+holds Format's filler (#115).
 
 ## [0.3.6](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.5...format198x-commodore-amiga-adf-v0.3.6) - 2026-11-30
 
