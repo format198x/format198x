@@ -227,9 +227,12 @@
       "evidence": []
     },
     "format198x-sinclair-zx-spectrum-bas": {
-      "level": 0,
-      "name": "graduated",
-      "evidence": []
+      "level": 1,
+      "name": "witnessed",
+      "evidence": [
+        "scripts/check-reference.py",
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml"
+      ]
     },
     "format198x-sinclair-zx-spectrum-mdr": {
       "level": 0,

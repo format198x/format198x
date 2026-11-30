@@ -127,6 +127,7 @@ comparison actually ran. These checks are the evidence for level 1 in
 | `z80-dump`, `z80-convert` | Spectrum Z80 | Fuse's `snapdump` and `snapconv` (libspectrum) | each way |
 | `szx-dump`, `szx-convert` | Spectrum SZX | Fuse's `snapdump` and `snapconv` (libspectrum) | each way |
 | `rzx-dump`, `rzx-inflate`, `rzx-convert` | Spectrum RZX | Fuse's `rzxdump`, `rzxtool` and `snapdump` (libspectrum) | each way |
+| `bas-list`, `bas-zmakebas` | Spectrum BASIC | Fuse's `listbasic` (libspectrum) against captured ROM LIST output; `zmakebas` | each way |
 | `deflate-decode`, `deflate-encode` | DEFLATE | CPython's `zlib` and `gzip` | each way |
 
 To run them locally, install the tools and Python 3.11 or later, then:

@@ -51,3 +51,15 @@ deliberate mutation of the crate fails it.
    fail all three checks. Mutations that failed them: repeat marker never
    written, reserved byte moved after the T-states, snapshot length one
    short, repeats read as no inputs, T-states read a byte early.
+4. **Spectrum BASIC:** the ROM LIST cases (`tests/fixtures/rom-list`,
+   captured from the genuine 48K ROM), tokenised by `tokenise_listing` and
+   listed by `listbasic`, list as the ROM listed them. For the other
+   direction zmakebas 1.2b (Ubuntu's `zmakebas`) is the independent
+   tokeniser: it drops typed spaces the ROM's editor keeps, so its bytes are
+   not compared with ours; instead this crate lists zmakebas's programs (the
+   LIST cases and a `DEF FN` program) exactly as `listbasic` does.
+   `listbasic` prints no hidden numbers; `tests/rom_numbers.rs` checks
+   those against the ROM. The AST route, `tokenise`, is not witnessed.
+   Do-nothing tools fail both checks. Mutations that failed them: `<=` and
+   `>=` swapped in the tokeniser; hidden numbers skipped a byte short and
+   `STEP` named `NEXT` in the lister.
