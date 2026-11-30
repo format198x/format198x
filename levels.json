@@ -281,7 +281,8 @@
       "name": "witnessed",
       "evidence": [
         "scripts/check-reference.py",
-        "https://github.com/format198x/format198x/actions/workflows/ci.yml"
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+        "https://github.com/format198x/format198x/pull/141"
       ]
     },
     "format198x-sinclair-zx80-o": {
