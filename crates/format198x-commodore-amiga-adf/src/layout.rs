@@ -135,6 +135,20 @@ pub(crate) fn has_boot_code(img: &[u8]) -> bool {
     img[12..BSIZE].iter().any(|&b| b != 0)
 }
 
+/// Whether the whole boot area is the filler that Kickstart 1.x `Format` wrote
+/// to every sector: each longword `DOS` followed by one byte, usually counting
+/// `DOS\0`, `DOS\1`, … through each pair of sectors.
+///
+/// Commodore's own Workbench 1.2 and 1.3 Extras disks carry it, because they
+/// were formatted and never had `Install` run; the same pattern fills their
+/// unused data blocks. It is not a bootstrap: 68000 code cannot be made only
+/// of `DOS` longwords, and the ROM, finding its checksum wrong, does not boot
+/// the disk.
+pub(crate) fn is_format_filler(img: &[u8]) -> bool {
+    let (words, _) = img[..2 * BSIZE].as_chunks::<4>();
+    words.iter().all(|word| &word[..3] == b"DOS")
+}
+
 /// AmigaDOS filename hash → slot in a 72-entry table. `h = len; for each byte
 /// h = (h*13 + toupper(c)) & 0x7ff; slot = h % 72`.
 ///

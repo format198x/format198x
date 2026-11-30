@@ -5,6 +5,7 @@ use crate::read::*;
 use crate::write::*;
 
 mod bitmap_slack;
+mod boot_filler;
 mod check_reports;
 mod international;
 mod latin1_names;

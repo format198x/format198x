@@ -276,13 +276,15 @@ impl<'a> Disk<'a> {
     /// bootstrap, so a disk with nothing to run has nothing to check. AmigaDOS
     /// `Format` leaves it this way until `Install` writes the bootstrap, and
     /// amitools does the same. Treating it as corruption would condemn most
-    /// data disks ever written.
+    /// data disks ever written. Kickstart 1.x `Format` instead left its sector
+    /// filler in the boot area ([`is_format_filler`]); that disk is
+    /// formatted-but-not-installed too.
     ///
     /// Anything else is checked: a stored checksum that is present, or a
     /// bootstrap that is present, must agree.
     fn boot_checksum_fault(&self) -> Option<&'static str> {
         let stored = read_u32(self.img, 4);
-        if stored == 0 && !has_boot_code(self.img) {
+        if (stored == 0 && !has_boot_code(self.img)) || is_format_filler(self.img) {
             return None; // formatted, never installed
         }
         let mut probe = self.img[..1024].to_vec();
