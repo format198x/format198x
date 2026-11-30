@@ -12,7 +12,7 @@
 //! `#[ignore]`d and skip gracefully (eprintln + return) when the tools are
 //! not on PATH. Run them directly with
 //! `cargo test -p format198x-commodore-amiga-ilbm -- --ignored`, or use
-//! `scripts/check-ilbm-reference.py` for an evidence record.
+//! `scripts/check-reference.py --crate commodore-amiga-ilbm` for an evidence record.
 
 use std::path::PathBuf;
 use std::process::{Command, Output};
