@@ -51,7 +51,7 @@ version = "0.1.0"
 
 [[package]]
 name = "format198x-commodore-amiga-ilbm"
-version = "0.1.2"
+version = "0.1.3"
 
 [[package]]
 name = "format198x-commodore-amiga-mod"
