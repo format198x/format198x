@@ -4,7 +4,13 @@
 
 ### Added
 
-- *(snk-neo-geo-romset)* expose a ROM filename predicate
+- Check a file name with `is_rom_filename(name)` before opening or
+  decompressing it. It applies the same name rules as `from_files`, ignores
+  any path prefix, and reads no bytes, so an archive reader can skip readmes
+  and other unrelated entries without keeping its own copy of those rules.
+
+No filename rules change. This is an additive patch release; existing `0.1.x`
+Cargo requirements accept it.
 
 ## [0.1.1](https://github.com/format198x/format198x/compare/format198x-snk-neo-geo-romset-v0.1.0...format198x-snk-neo-geo-romset-v0.1.1) - 2026-11-10
 
