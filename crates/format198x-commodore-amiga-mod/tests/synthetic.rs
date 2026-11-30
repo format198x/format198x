@@ -465,6 +465,27 @@ fn encode_rejects_what_decode_rejects() {
         Err(EncodeError::SongLengthOutOfRange { found: 200 })
     );
 
+    // The song plays a pattern the module does not hold. `decode` refuses
+    // those bytes as truncated, so `encode` must not write them.
+    let held = u8::try_from(good.patterns.len()).expect("few patterns");
+    let mut missing = good.clone();
+    missing.song_length = 3;
+    missing.order_table[..3].copy_from_slice(&[0, held, 0]);
+    assert_eq!(
+        encode(&missing),
+        Err(EncodeError::MissingPattern {
+            position: 1,
+            pattern: held
+        })
+    );
+    // The same entry past the song length is the junk real modules leave
+    // there: it encodes, and decodes back to the same module.
+    let mut junk = good.clone();
+    junk.song_length = 1;
+    junk.order_table[..3].copy_from_slice(&[0, held, 0]);
+    let bytes = encode(&junk).expect("junk past the song length is allowed");
+    assert_eq!(decode(&bytes).expect("decodes again"), junk);
+
     // The boundary stays legal: 128 is the whole order table, which decode
     // accepts.
     let mut full_song = good;

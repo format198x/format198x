@@ -16,6 +16,7 @@
 
 /// Why a byte stream failed to decode as a ProTracker module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DecodeError {
     /// The input is shorter than the fixed header this format requires (20-byte
     /// title, 31×30-byte sample headers, song length, restart byte, 128-byte
@@ -83,6 +84,7 @@ impl std::error::Error for DecodeError {}
 /// pattern row count are fixed by [`Module`](crate::Module)'s types, so
 /// they are not represented here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EncodeError {
     /// The module's magic is not one this crate can write: either not a
     /// recognised ProTracker magic at all, or one of the wider-than-4-channel
@@ -99,6 +101,18 @@ pub enum EncodeError {
     SongLengthOutOfRange {
         /// The song length the module carried.
         found: u8,
+    },
+    /// The song plays a pattern the module does not hold: an order-table
+    /// entry before the song length names a pattern past the end of
+    /// `patterns`. [`decode`](crate::decode) refuses such a file as
+    /// [`DecodeError::Truncated`], since it cannot be told apart from one cut
+    /// short. Entries past the song length are not checked: real modules
+    /// leave junk there.
+    MissingPattern {
+        /// The order-table position, counted from 0.
+        position: usize,
+        /// The pattern number it names.
+        pattern: u8,
     },
     /// A sample's data could not be represented: its length is odd (sample
     /// lengths are stored in 16-bit words) or too long for the 16-bit word
@@ -133,6 +147,10 @@ impl core::fmt::Display for EncodeError {
             Self::SongLengthOutOfRange { found } => {
                 write!(f, "song length {found} is past the 128-entry order table")
             }
+            Self::MissingPattern { position, pattern } => write!(
+                f,
+                "song position {position} plays pattern {pattern}, which the module does not hold"
+            ),
             Self::SampleDataInvalid { index } => write!(
                 f,
                 "sample {index}'s data length cannot be represented as a 16-bit word count"
