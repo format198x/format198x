@@ -112,6 +112,16 @@
 //! accessors; write through the raw fields (or leave them as `decode` set
 //! them) so nothing is lost on the way back out.
 //!
+//! # Truncated modules
+//!
+//! Real collections hold modules cut short in transit, their last sample or
+//! samples stopping before the length the header declares. [`decode`]
+//! refuses them, since the file no longer matches its own header.
+//! [`decode_truncated`] reads them as players such as OpenMPT and xmp do,
+//! keeping the sample bytes that are there, and returns a [`Truncation`]
+//! saying what is missing; [`encode_truncated`] writes the same short file
+//! back byte for byte. Nothing is padded or repaired.
+//!
 //! # Example
 //!
 //! ```
@@ -124,10 +134,12 @@
 
 mod error;
 mod parse;
+mod truncated;
 mod write;
 
 pub use error::{DecodeError, EncodeError};
 pub use parse::decode;
+pub use truncated::{Truncation, decode_truncated, encode_truncated};
 pub use write::encode;
 
 /// Byte offset of the 4-byte format magic that identifies a ProTracker

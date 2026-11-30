@@ -57,7 +57,7 @@ struct SampleHeader {
 /// byte-for-byte it *is* a legal empty pattern — indistinguishable from
 /// zero padding by any parser. Such a block is read as a pattern, which is
 /// what the size rule alone did before this check existed.
-fn looks_like_pattern_data(block: &[u8]) -> bool {
+pub(crate) fn looks_like_pattern_data(block: &[u8]) -> bool {
     block.as_chunks::<4>().0.iter().all(|cell| {
         let sample = (cell[0] & 0xF0) | (cell[2] >> 4);
         let period = (u16::from(cell[0] & 0x0F) << 8) | u16::from(cell[1]);
@@ -65,19 +65,53 @@ fn looks_like_pattern_data(block: &[u8]) -> bool {
     })
 }
 
-/// Decode a ProTracker MOD module from raw bytes.
-///
-/// # Errors
-///
-/// [`DecodeError::Truncated`] when `bytes` is shorter than the fixed 1084-byte
-/// header, or shorter than the pattern or sample data the header declares.
-/// [`DecodeError::BadMagic`] when no recognised magic sits at
-/// [`MAGIC_OFFSET`]. [`DecodeError::UnsupportedChannelCount`] for a 6- or
-/// 8-channel module (`6CHN`/`8CHN`/`FLT8`) — see the crate documentation's Scope
-/// section. [`DecodeError::Corrupt`] when a header field is out of range for
-/// the format (a song length longer than the order table can hold) or an
-/// offset computation would overflow — never a panic, even on hostile input.
-pub fn decode(bytes: &[u8]) -> Result<Module, DecodeError> {
+/// The fixed 1084-byte header: title, sample headers, song length, restart
+/// byte, order table and magic.
+pub(crate) struct Header {
+    pub(crate) title_bytes: [u8; TITLE_LEN],
+    headers: [SampleHeader; NUM_SAMPLES],
+    pub(crate) song_length: u8,
+    pub(crate) restart: u8,
+    pub(crate) order_table: [u8; ORDER_TABLE_LEN],
+    pub(crate) magic: [u8; 4],
+}
+
+impl Header {
+    /// Each sample's length in bytes, as its header declares it.
+    pub(crate) fn declared_lengths(&self) -> [usize; NUM_SAMPLES] {
+        core::array::from_fn(|i| self.headers[i].data_len)
+    }
+
+    /// The highest pattern number anywhere in the 128-entry order table, plus
+    /// one: the count ProTracker 2.3F's `mt_init` uses. Unplayed entries can
+    /// hold junk, so this can over-count; see [`crate::decode_truncated`].
+    pub(crate) fn order_table_patterns(&self) -> usize {
+        usize::from(self.order_table.iter().copied().max().unwrap_or(0)) + 1
+    }
+
+    /// The highest pattern number the song actually plays, plus one: the
+    /// patterns that must be stored for the song to play at all.
+    pub(crate) fn played_patterns(&self) -> usize {
+        let played = &self.order_table[..usize::from(self.song_length)];
+        usize::from(played.iter().copied().max().unwrap_or(0)) + 1
+    }
+
+    /// Build sample `i` from its header and the PCM bytes found for it.
+    pub(crate) fn sample(&self, i: usize, data: &[u8]) -> Sample {
+        let header = &self.headers[i];
+        Sample {
+            name_bytes: header.name_bytes,
+            data: data.to_vec(),
+            volume: header.volume,
+            finetune_byte: header.finetune_byte,
+            repeat_start_words: header.repeat_start_words,
+            repeat_length_words: header.repeat_length_words,
+        }
+    }
+}
+
+/// Read and check the fixed header.
+pub(crate) fn read_header(bytes: &[u8]) -> Result<Header, DecodeError> {
     if bytes.len() < MAGIC_OFFSET + 4 {
         return Err(DecodeError::Truncated {
             what: "MOD header (title, sample headers, order table, magic)",
@@ -125,6 +159,71 @@ pub fn decode(bytes: &[u8]) -> Result<Module, DecodeError> {
     let mut order_table = [0u8; ORDER_TABLE_LEN];
     order_table.copy_from_slice(&bytes[ORDERS_OFFSET..ORDERS_OFFSET + ORDER_TABLE_LEN]);
 
+    Ok(Header {
+        title_bytes,
+        headers,
+        song_length,
+        restart,
+        order_table,
+        magic,
+    })
+}
+
+/// Read `count` patterns starting at the end of the header. The caller has
+/// checked that they lie inside `bytes`.
+pub(crate) fn read_patterns(
+    bytes: &[u8],
+    count: usize,
+) -> Vec<[[Note; CHANNELS]; ROWS_PER_PATTERN]> {
+    let patterns_offset = MAGIC_OFFSET + 4;
+    let mut patterns = Vec::with_capacity(count);
+    for p in 0..count {
+        let pattern_start = patterns_offset + p * PATTERN_LEN;
+        let pattern: [[Note; CHANNELS]; ROWS_PER_PATTERN] = core::array::from_fn(|r| {
+            let row_start = pattern_start + r * CHANNELS * 4;
+            core::array::from_fn(|c| {
+                let cell = row_start + c * 4;
+                let b0 = bytes[cell];
+                let b1 = bytes[cell + 1];
+                let b2 = bytes[cell + 2];
+                let b3 = bytes[cell + 3];
+                Note {
+                    sample: (b0 & 0xF0) | (b2 >> 4),
+                    period: (u16::from(b0 & 0x0F) << 8) | u16::from(b1),
+                    effect: b2 & 0x0F,
+                    param: b3,
+                }
+            })
+        });
+        patterns.push(pattern);
+    }
+    patterns
+}
+
+/// Decode a ProTracker MOD module from raw bytes.
+///
+/// # Errors
+///
+/// [`DecodeError::Truncated`] when `bytes` is shorter than the fixed 1084-byte
+/// header, or shorter than the pattern or sample data the header declares.
+/// [`DecodeError::BadMagic`] when no recognised magic sits at
+/// [`MAGIC_OFFSET`]. [`DecodeError::UnsupportedChannelCount`] for a 6- or
+/// 8-channel module (`6CHN`/`8CHN`/`FLT8`) — see the crate documentation's Scope
+/// section. [`DecodeError::Corrupt`] when a header field is out of range for
+/// the format (a song length longer than the order table can hold) or an
+/// offset computation would overflow — never a panic, even on hostile input.
+pub fn decode(bytes: &[u8]) -> Result<Module, DecodeError> {
+    let header = read_header(bytes)?;
+    let Header {
+        title_bytes,
+        song_length,
+        restart,
+        order_table,
+        magic,
+        ..
+    } = header;
+    let headers = &header.headers;
+
     // The pattern count is NOT reliably derivable from the order table —
     // neither the played prefix (`order_table[..song_length]`) nor even the
     // whole 128-entry table. Some real files store pattern data referenced
@@ -162,7 +261,7 @@ pub fn decode(bytes: &[u8]) -> Result<Module, DecodeError> {
         // count, and a player logging this should not be pointed at the
         // wrong part of the file.
         return Err(DecodeError::Corrupt {
-            what: "the file size does not divide into whole patterns plus the declared sample data — the file is truncated or has trailing bytes",
+            what: "the file size does not divide into whole patterns plus the declared sample data — the file is truncated (see decode_truncated) or has trailing bytes",
         });
     }
 
@@ -195,7 +294,7 @@ pub fn decode(bytes: &[u8]) -> Result<Module, DecodeError> {
     // nothing is in dispute — that is the hidden-pattern/garbage-tail
     // situation above, where the table over-counts and the size rule is
     // right — so the size rule stands unchanged.
-    let table_max = usize::from(order_table.iter().copied().max().unwrap_or(0)) + 1;
+    let table_max = header.order_table_patterns();
     let size_count = available_for_patterns / PATTERN_LEN;
     let pattern_count = if size_count > table_max {
         let disputed = patterns_offset + table_max * PATTERN_LEN;
@@ -214,28 +313,8 @@ pub fn decode(bytes: &[u8]) -> Result<Module, DecodeError> {
     let patterns_end = patterns_offset + pattern_count * PATTERN_LEN;
 
     // `patterns_end` is bounded by the file length above, so every cell
-    // index below is inside the input.
-    let mut patterns = Vec::with_capacity(pattern_count);
-    for p in 0..pattern_count {
-        let pattern_start = patterns_offset + p * PATTERN_LEN;
-        let pattern: [[Note; CHANNELS]; ROWS_PER_PATTERN] = core::array::from_fn(|r| {
-            let row_start = pattern_start + r * CHANNELS * 4;
-            core::array::from_fn(|c| {
-                let cell = row_start + c * 4;
-                let b0 = bytes[cell];
-                let b1 = bytes[cell + 1];
-                let b2 = bytes[cell + 2];
-                let b3 = bytes[cell + 3];
-                Note {
-                    sample: (b0 & 0xF0) | (b2 >> 4),
-                    period: (u16::from(b0 & 0x0F) << 8) | u16::from(b1),
-                    effect: b2 & 0x0F,
-                    param: b3,
-                }
-            })
-        });
-        patterns.push(pattern);
-    }
+    // index `read_patterns` touches is inside the input.
+    let patterns = read_patterns(bytes, pattern_count);
 
     // Resolve where each sample's PCM lives before building any of them,
     // so a length that overruns the file is a typed error rather than a
@@ -250,7 +329,7 @@ pub fn decode(bytes: &[u8]) -> Result<Module, DecodeError> {
             })?;
         if bytes.len() < end {
             return Err(DecodeError::Truncated {
-                what: "sample data",
+                what: "sample data (see decode_truncated)",
             });
         }
         *range = (cursor, end);
@@ -258,14 +337,7 @@ pub fn decode(bytes: &[u8]) -> Result<Module, DecodeError> {
     }
     let samples: [Sample; NUM_SAMPLES] = core::array::from_fn(|i| {
         let (start, end) = ranges[i];
-        Sample {
-            name_bytes: headers[i].name_bytes,
-            data: bytes[start..end].to_vec(),
-            volume: headers[i].volume,
-            finetune_byte: headers[i].finetune_byte,
-            repeat_start_words: headers[i].repeat_start_words,
-            repeat_length_words: headers[i].repeat_length_words,
-        }
+        header.sample(i, &bytes[start..end])
     });
 
     let trailing = bytes[cursor..].to_vec();

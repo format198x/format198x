@@ -16,7 +16,7 @@
 //! longer compiles.
 
 use crate::error::EncodeError;
-use crate::{CHANNELS, MAGIC_OFFSET, MAGICS, Module, ORDER_TABLE_LEN, ROWS_PER_PATTERN};
+use crate::{CHANNELS, MAGIC_OFFSET, MAGICS, Module, ORDER_TABLE_LEN, ROWS_PER_PATTERN, Sample};
 
 /// The fixed header every module starts with: title, 31 sample headers,
 /// song length, restart byte, order table and magic.
@@ -36,6 +36,17 @@ const HEADER_LEN: usize = MAGIC_OFFSET + 4; // 1084
 /// [`EncodeError::PatternDataTooLarge`] if the pattern count overflows while
 /// computing the pattern data size.
 pub fn encode(module: &Module) -> Result<Vec<u8>, EncodeError> {
+    encode_with_lengths(module, |_, sample| to_word_count(sample.data.len()))
+}
+
+/// [`encode`], with each sample's header length in words given by
+/// `length_words` (index, sample), which returns `None` for a sample it
+/// cannot describe. [`encode`] derives it from the data;
+/// [`encode_truncated`](crate::encode_truncated) takes the declared length.
+pub(crate) fn encode_with_lengths(
+    module: &Module,
+    length_words: impl Fn(usize, &Sample) -> Option<u16>,
+) -> Result<Vec<u8>, EncodeError> {
     // `encode` rejects what `decode` rejects. Without this a hand-built
     // module with an 8-channel magic or a song length past the order table
     // encoded happily and then failed this crate's own `decode` — bytes
@@ -70,9 +81,8 @@ pub fn encode(module: &Module) -> Result<Vec<u8>, EncodeError> {
     for (index, sample) in module.samples.iter().enumerate() {
         out.extend_from_slice(&sample.name_bytes);
 
-        let length_words =
-            to_word_count(sample.data.len()).ok_or(EncodeError::SampleDataInvalid { index })?;
-        out.extend_from_slice(&length_words.to_be_bytes());
+        let words = length_words(index, sample).ok_or(EncodeError::SampleDataInvalid { index })?;
+        out.extend_from_slice(&words.to_be_bytes());
 
         out.push(sample.finetune_byte);
         out.push(sample.volume);
