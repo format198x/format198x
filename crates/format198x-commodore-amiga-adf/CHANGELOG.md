@@ -26,7 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   formatted-but-not-installed, like an all-zero one; one longword of code
   in it is still a broken bootstrap.
 
-All 26 TOSEC Workbench disks, 1.2 to 3.1, now pass `check` and `verify`.
+All 26 TOSEC Workbench disks, 1.2 to 3.1, pass `check` and `verify` with this
+release. That is a local run over private media, recorded in
+[#118](https://github.com/format198x/format198x/pull/118); public CI checks
+synthetic bytes only.
 
 ## [0.3.7](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.6...format198x-commodore-amiga-adf-v0.3.7) - 2026-11-30
 
