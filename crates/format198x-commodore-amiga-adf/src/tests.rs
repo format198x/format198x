@@ -587,6 +587,32 @@ fn geometry_derives_hd_from_the_same_formula() {
     assert_eq!(HD.root_block(), 1760);
 }
 
+/// The boot block's third longword stays 880 on HD, even though HD's root is
+/// at 1760, because that is what Commodore's `Install` writes. Install copies
+/// a fixed template to offset 8 and never reads the disk's size, so the field
+/// is part of the boot code, not a live pointer. xdftool writes 1760 instead.
+///
+/// The bytes are Install 39.1's KS1.2/1.3 template (Workbench 3.1, `C/Install`,
+/// code hunk offset `$4a2`, 42 bytes); Install 37.5 (Workbench 2.04) holds the
+/// same 880 in its templates. Install's CHECK compares a boot block against
+/// these bytes, so writing 1760 would make it say "May not be a standard
+/// bootblock".
+#[test]
+fn hd_boot_block_root_pointer_matches_commodore_install() {
+    const INSTALL_13_TEMPLATE: [u8; 42] = [
+        0x00, 0x00, 0x03, 0x70, 0x43, 0xfa, 0x00, 0x18, 0x4e, 0xae, 0xff, 0xa0, 0x4a, 0x80, 0x67,
+        0x0a, 0x20, 0x40, 0x20, 0x68, 0x00, 0x16, 0x70, 0x00, 0x4e, 0x75, 0x70, 0xff, 0x60, 0xfa,
+        0x64, 0x6f, 0x73, 0x2e, 0x6c, 0x69, 0x62, 0x72, 0x61, 0x72, 0x79, 0x00,
+    ];
+    for geometry in [DD, HD] {
+        let mut vol = Volume::new("Boot", FileSystem::Ofs);
+        vol.set_bootable(true).set_geometry(geometry);
+        let img = vol.build().unwrap();
+        assert_eq!(read_u32(&img, 8), 880, "{geometry:?}");
+        assert_eq!(img[8..50], INSTALL_13_TEMPLATE, "{geometry:?}");
+    }
+}
+
 /// One bitmap block still covers an HD disk. A bitmap block holds 508 bytes of
 /// allocation bits — 4064 blocks' worth — and HD needs 3518. Stated because a
 /// reader would otherwise reasonably expect a bitmap-extension chain.

@@ -42,6 +42,11 @@ pub(crate) const EXE_PROTECT: u32 = 0x00;
 /// The standard KS1.2+ OFS boot block: `DOS\0`, its checksum, the boot code,
 /// and `dos.library`. 49 nonzero bytes; the rest of the 1024-byte boot area is
 /// zero. Volume-independent — verified to boot on A500/KS1.3.
+///
+/// From offset 8 these are Commodore `Install`'s KS1.2/1.3 template, byte for
+/// byte. That includes the root-block pointer at offset 8, which is 880 even
+/// on HD disks, whose root is at 1760: Install writes the template unchanged
+/// whatever the disk's size, and the system does not read the field.
 pub(crate) const BOOT_PREFIX: [u8; 49] = [
     0x44, 0x4f, 0x53, 0x00, 0xc0, 0x20, 0x0f, 0x19, 0x00, 0x00, 0x03, 0x70, 0x43, 0xfa, 0x00, 0x18,
     0x4e, 0xae, 0xff, 0xa0, 0x4a, 0x80, 0x67, 0x0a, 0x20, 0x40, 0x20, 0x68, 0x00, 0x16, 0x70, 0x00,
