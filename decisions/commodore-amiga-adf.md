@@ -99,9 +99,17 @@ header and extension pointer tables.
 
 ## Scope
 
-Out, each its own later scope: the International and Dir-Cache variants,
-hard-disk (RDB) layouts, multi-disk sets, copy protection, and custom bootblocks
-or trackloaders.
+Out, each its own later scope: the Dir-Cache and long-name variants (`DOS\4`
+to `DOS\7`), hard-disk (RDB) layouts, multi-disk sets, copy protection, and
+custom bootblocks or trackloaders. An unsupported DOS type is reported as
+`Error::UnsupportedFilesystem`, never as corruption.
+
+Amended 2026-11-30 for issue #113: reading International volumes (`DOS\2`,
+`DOS\3`) moved in. Every Commodore Workbench 3.0 disk is `DOS\3`, and
+rejecting them as corrupt was the larger fault. International mode shares
+the OFS/FFS block layout; only name matching changes, folding the Latin-1
+letters `0xE0`–`0xFE` except `0xF7`, as amitools does. The writer still makes
+only `DOS\0` and `DOS\1`.
 
 ## Drift triggers
 

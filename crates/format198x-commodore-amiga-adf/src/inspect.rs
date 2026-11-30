@@ -136,7 +136,7 @@ impl Disk<'_> {
 
         for (index, name) in names.iter().enumerate() {
             let parent_bytes = self.cblock(parent)?;
-            let hash_bucket = name_hash(name);
+            let hash_bucket = name_hash(name, self.is_international());
             let mut candidate = read_u32(parent_bytes, 24 + 4 * hash_bucket);
             let mut collision_hops = Vec::new();
             let mut seen = BTreeSet::new();
@@ -154,7 +154,7 @@ impl Disk<'_> {
                 collision_hops.push(candidate);
                 let header = self.cblock(candidate)?;
                 let stored = header_name(self.bytes(), candidate);
-                if name_eq(&stored, name) {
+                if name_eq(&stored, name, self.is_international()) {
                     break (candidate, stored);
                 }
                 candidate = read_u32(header, BSIZE - 16);

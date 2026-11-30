@@ -6,6 +6,7 @@ use crate::write::*;
 
 mod bitmap_slack;
 mod check_reports;
+mod international;
 mod latin1_names;
 
 /// Follow the on-disk structure to read a top-level file's bytes back —
@@ -13,7 +14,7 @@ mod latin1_names;
 /// OFS data-block chain the way a real filesystem would.
 fn read_file(img: &[u8], name: &str) -> Vec<u8> {
     let root = &img[DD.root_block() as usize * BSIZE..][..BSIZE];
-    let hdr_blk = read_u32(root, 24 + 4 * name_hash(name));
+    let hdr_blk = read_u32(root, 24 + 4 * name_hash(name, false));
     let hdr = &img[hdr_blk as usize * BSIZE..][..BSIZE];
     let size = read_u32(hdr, BSIZE - 188) as usize;
     let mut blk = read_u32(hdr, 16); // first_data
@@ -30,7 +31,7 @@ fn read_file(img: &[u8], name: &str) -> Vec<u8> {
 
 /// Find `name` in directory `dir`, following the hash chain on a collision.
 fn lookup(img: &[u8], dir: u32, name: &str) -> u32 {
-    let mut e = read_u32(block(img, dir), 24 + 4 * name_hash(name));
+    let mut e = read_u32(block(img, dir), 24 + 4 * name_hash(name, false));
     while e != 0 {
         if header_name(img, e) == name {
             return e;
@@ -192,7 +193,10 @@ fn round_trips_a_file_needing_extension_blocks() {
     assert_eq!(read_file(&img, "huge"), exe);
 
     // The extension chain is well-formed and self-checksummed.
-    let hdr = read_u32(block(&img, DD.root_block()), 24 + 4 * name_hash("huge"));
+    let hdr = read_u32(
+        block(&img, DD.root_block()),
+        24 + 4 * name_hash("huge", false),
+    );
     let mut ext = read_u32(block(&img, hdr), BSIZE - 8);
     let mut ext_seen = 0;
     while ext != 0 {
@@ -214,7 +218,7 @@ fn dir_insert_chains_on_hash_collision() {
     let (mut first, mut second) = (None, None);
     for i in 0..4000u32 {
         let n = format!("f{i}");
-        let slot = name_hash(&n);
+        let slot = name_hash(&n, false);
         if let Some((_, prev)) = seen.iter().find(|(s, _)| *s == slot) {
             first = Some(prev.clone());
             second = Some(n);
@@ -223,13 +227,13 @@ fn dir_insert_chains_on_hash_collision() {
         seen.push((slot, n));
     }
     let (first, second) = (first.unwrap(), second.unwrap());
-    assert_eq!(name_hash(&first), name_hash(&second));
+    assert_eq!(name_hash(&first, false), name_hash(&second, false));
 
     let mut img = vec![0u8; DD.blocks() as usize * BSIZE];
     let parent = DD.root_block();
-    dir_insert(&mut img, parent, 100, &first);
-    dir_insert(&mut img, parent, 101, &second);
-    let slot = 24 + 4 * name_hash(&first);
+    dir_insert(&mut img, parent, 100, &first, false);
+    dir_insert(&mut img, parent, 101, &second, false);
+    let slot = 24 + 4 * name_hash(&first, false);
     assert_eq!(read_u32(block(&img, parent), slot), 100, "slot holds first");
     assert_eq!(
         read_u32(block(&img, 100), BSIZE - 16),
@@ -1240,7 +1244,7 @@ fn removing_from_the_middle_of_a_hash_chain_mends_it() {
     let mut trio = None;
     for i in 0..20_000u32 {
         let n = format!("f{i}");
-        let e = by_slot.entry(name_hash(&n)).or_default();
+        let e = by_slot.entry(name_hash(&n, false)).or_default();
         e.push(n);
         if e.len() == 3 {
             trio = Some(e.clone());
@@ -1248,7 +1252,7 @@ fn removing_from_the_middle_of_a_hash_chain_mends_it() {
         }
     }
     let trio = trio.expect("three colliding names");
-    assert_eq!(name_hash(&trio[0]), name_hash(&trio[2]));
+    assert_eq!(name_hash(&trio[0], false), name_hash(&trio[2], false));
 
     let mut img = Volume::new("Hash", FileSystem::Ofs).build().unwrap();
     let mut disk = DiskMut::open(&mut img).unwrap();
@@ -1447,7 +1451,7 @@ fn check_reports_every_fault_not_the_first() {
     let headers: Vec<u32> = (0..6)
         .map(|i| {
             let root = block(&img, DD.root_block());
-            read_u32(root, 24 + 4 * name_hash(&format!("f{i}")))
+            read_u32(root, 24 + 4 * name_hash(&format!("f{i}"), false))
         })
         .collect();
     for &h in &headers {
@@ -1711,7 +1715,7 @@ fn check_catches_a_pointer_off_the_disk() {
     let mut img = vol.build().unwrap();
 
     let root = DD.root_block();
-    let slot = 24 + 4 * name_hash("f");
+    let slot = 24 + 4 * name_hash("f", false);
     put_u32(block_mut(&mut img, root), slot, 99_999);
     let c = checksum(block(&img, root), 20);
     put_u32(block_mut(&mut img, root), 20, c);
@@ -1742,7 +1746,7 @@ fn check_survives_a_cycle() {
     // Point a's hash_chain back at a.
     let a = {
         let root = block(&img, DD.root_block());
-        read_u32(root, 24 + 4 * name_hash("a"))
+        read_u32(root, 24 + 4 * name_hash("a", false))
     };
     put_u32(block_mut(&mut img, a), BSIZE - 16, a);
     let c = checksum(block(&img, a), 20);
@@ -1768,7 +1772,7 @@ fn check_catches_a_file_shorter_than_it_claims() {
 
     let hdr = {
         let root = block(&img, DD.root_block());
-        read_u32(root, 24 + 4 * name_hash("f"))
+        read_u32(root, 24 + 4 * name_hash("f", false))
     };
     put_u32(block_mut(&mut img, hdr), BSIZE - 188, 9_000); // claim far more
     let c = checksum(block(&img, hdr), 20);
@@ -1799,7 +1803,7 @@ fn check_reads_ofs_data_checksums_and_expects_none_from_ffs() {
         // Flip a byte in the file's first data block.
         let hdr = {
             let root = block(&img, DD.root_block());
-            read_u32(root, 24 + 4 * name_hash("f"))
+            read_u32(root, 24 + 4 * name_hash("f", false))
         };
         let first = read_u32(block(&img, hdr), 16);
         let target = if first != 0 { first } else { hdr + 1 };

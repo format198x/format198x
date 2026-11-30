@@ -11,7 +11,7 @@ fn reseal(image: &mut [u8], blk: u32) {
 }
 
 fn header_of(image: &[u8], dir: u32, name: &str) -> u32 {
-    read_u32(block(image, dir), 24 + 4 * name_hash(name))
+    read_u32(block(image, dir), 24 + 4 * name_hash(name, false))
 }
 
 #[test]
@@ -66,7 +66,7 @@ fn a_directory_that_contains_itself_is_still_a_directory_cycle() {
     let mut image = vol.build().unwrap();
     let dir = header_of(&image, DD.root_block(), "d");
     // Any slot of d's own table pointing back at d.
-    let slot = (name_hash("d") + 1) % HT_SIZE;
+    let slot = (name_hash("d", false) + 1) % HT_SIZE;
     put_u32(block_mut(&mut image, dir), 24 + 4 * slot, dir);
     reseal(&mut image, dir);
 

@@ -35,7 +35,7 @@ pub enum Error {
         /// Why it was rejected.
         reason: &'static str,
     },
-    /// The image is not a valid ADF — wrong size, unknown filesystem, a block
+    /// The image is not a valid ADF — wrong size, a block
     /// pointer out of range, a structural loop, or a bad checksum ([`Disk`](crate::Disk)).
     Corrupt {
         /// What was malformed.
@@ -79,6 +79,13 @@ pub enum Error {
         /// not read".
         detail: &'static str,
     },
+    /// The boot block names an AmigaDOS filesystem this crate does not read,
+    /// such as `DOS\4`/`DOS\5` (directory cache) or `DOS\6`/`DOS\7` (long
+    /// names) ([`Disk::open`](crate::Disk::open)). The disk is not damaged.
+    UnsupportedFilesystem {
+        /// The type byte after `DOS`.
+        dos_type: u8,
+    },
 }
 
 impl core::fmt::Display for Error {
@@ -104,6 +111,17 @@ impl core::fmt::Display for Error {
                 f,
                 "not an ADF: the file is {format} — {detail}, which this crate does not read"
             ),
+            Self::UnsupportedFilesystem { dos_type } => {
+                let kind = match dos_type {
+                    4 | 5 => " (directory cache)",
+                    6 | 7 => " (long names)",
+                    _ => "",
+                };
+                write!(
+                    f,
+                    "AmigaDOS filesystem DOS\\{dos_type}{kind}, which this crate does not read"
+                )
+            }
         }
     }
 }

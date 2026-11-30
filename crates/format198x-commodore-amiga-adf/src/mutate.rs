@@ -36,6 +36,8 @@ use crate::write::{dir_insert, ext_count, split_path, write_file_data, write_fil
 pub struct DiskMut<'a> {
     image: ImageMut<'a>,
     fs: FileSystem,
+    /// International mode (`DOS\2`/`DOS\3`), which changes how names hash.
+    intl: bool,
     /// Where the next allocation scan starts. A hint only — correctness never
     /// depends on it, so freeing a block simply resets it.
     hint: u32,
@@ -45,13 +47,18 @@ impl<'a> DiskMut<'a> {
     /// Open an existing ADF image for modification. Validates it exactly as
     /// [`Disk::open`] does.
     pub fn open(bytes: &'a mut [u8]) -> Result<Self, Error> {
-        let fs = {
-            let image = Image::open(bytes)?;
-            Disk::from_image(image)?.filesystem()
+        let (fs, intl) = {
+            let disk = Disk::from_image(Image::open(bytes)?)?;
+            (disk.filesystem(), disk.is_international())
         };
         let image = ImageMut::open(bytes)?;
         let hint = image.geometry().first_free();
-        Ok(DiskMut { image, fs, hint })
+        Ok(DiskMut {
+            image,
+            fs,
+            intl,
+            hint,
+        })
     }
 
     /// Format `bytes` as an empty volume and open it — boot block, root block
@@ -103,7 +110,13 @@ impl<'a> DiskMut<'a> {
             }
         }
         let hint = geometry.first_free();
-        let mut disk = DiskMut { image, fs, hint };
+        // `format` writes DOS\0/DOS\1, which are not international.
+        let mut disk = DiskMut {
+            image,
+            fs,
+            intl: false,
+            hint,
+        };
         disk.set_free(root_blk, false);
         disk.set_free(bitmap_blk, false);
         for n in geometry.blocks()..(RESERVED + words as u32 * 32) {
@@ -259,7 +272,7 @@ impl<'a> DiskMut<'a> {
             bytes.len() as u32,
             protect,
         );
-        let touched = dir_insert(img, parent, hdr, name);
+        let touched = dir_insert(img, parent, hdr, name, self.intl);
         self.seal(hdr);
         self.seal(touched);
         Ok(hdr)
@@ -280,7 +293,7 @@ impl<'a> DiskMut<'a> {
             put_u32(b, BSIZE - 12, parent);
             put_u32(b, BSIZE - 4, ST_USERDIR);
         }
-        let touched = dir_insert(img, parent, hdr, name);
+        let touched = dir_insert(img, parent, hdr, name, self.intl);
         self.seal(hdr);
         self.seal(touched);
         Ok(hdr)
@@ -340,7 +353,7 @@ impl<'a> DiskMut<'a> {
     /// Take `child` out of `parent`'s hash table, mending the sibling chain
     /// around it, and clear the removed header's own chain pointer.
     fn unlink(&mut self, parent: u32, name: &str) -> Result<u32, Error> {
-        let slot = 24 + 4 * name_hash(name);
+        let slot = 24 + 4 * name_hash(name, self.intl);
         let disk = self.as_disk();
         let head = read_u32(disk.cblock(parent)?, slot);
 
@@ -353,7 +366,7 @@ impl<'a> DiskMut<'a> {
                     path: name.to_owned(),
                 });
             }
-            if name_eq(&disk.entry_name(cur)?, name) {
+            if name_eq(&disk.entry_name(cur)?, name, self.intl) {
                 break cur;
             }
             prev = Some(cur);

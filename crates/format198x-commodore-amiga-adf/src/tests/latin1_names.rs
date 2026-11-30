@@ -17,14 +17,14 @@ const STRASSE: (&[u8], usize) = (b"Stra\xdfe", 28); // "Straße"
 const CAFE: (&[u8], usize) = (b"Caf\xe9", 35); // "Café"; slot 3 when international
 
 /// The ASCII stand-in the writer accepts: each high byte becomes `x`.
-fn stand_in(latin1: &[u8]) -> String {
+pub(super) fn stand_in(latin1: &[u8]) -> String {
     latin1
         .iter()
         .map(|&b| if b.is_ascii() { char::from(b) } else { 'x' })
         .collect()
 }
 
-fn latin1(bytes: &[u8]) -> String {
+pub(super) fn latin1(bytes: &[u8]) -> String {
     bytes.iter().map(|&b| char::from(b)).collect()
 }
 
@@ -35,7 +35,7 @@ fn reseal(image: &mut [u8], blk: u32) {
 
 /// Rename the only entry in `parent`'s hash table slot for `stand_in(name)` to
 /// `name`, moving it to `slot`. Returns the entry's header block.
-fn rename_on_disk(image: &mut [u8], parent: u32, (name, slot): (&[u8], usize)) -> u32 {
+pub(super) fn rename_on_disk(image: &mut [u8], parent: u32, (name, slot): (&[u8], usize)) -> u32 {
     let ascii = stand_in(name);
     let table = (0..72)
         .map(|s| read_u32(block(image, parent), 24 + 4 * s))
@@ -136,6 +136,10 @@ fn latin1_names_fold_only_ascii_letters_on_non_international_volumes() {
 #[test]
 fn name_hash_matches_amitools_for_latin1_names() {
     for (name, slot) in [DEMO_DIR, STRASSE, CAFE] {
-        assert_eq!(crate::layout::name_hash(&latin1(name)), slot, "{name:x?}");
+        assert_eq!(
+            crate::layout::name_hash(&latin1(name), false),
+            slot,
+            "{name:x?}"
+        );
     }
 }
