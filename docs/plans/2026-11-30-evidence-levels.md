@@ -41,3 +41,22 @@ against the reference runner's table, so the runner comes first.
 
 Out of scope here: raising any other crate, MOD's #119, and level-3 criteria
 beyond what the record states.
+
+## Verification
+
+All six steps landed on 2026-11-30: #122 (decision), #123 (runner), #124
+(levels), #125 (ADF witness and level 2), format198x.github.io#7 (site),
+plus #126, apt retries after a mirror outage failed the newly required check.
+
+- The runner passed every check locally (VICE 3.10, Netpbm 10.86, CPython
+  3.15 with zlib 1.2.12, amitools 0.10.0) and in CI (VICE 3.9, Netpbm
+  11.10.2, CPython 3.14 with zlib 1.3.1). `hmsa` compared all three synthetic
+  images. Do-nothing `c1541` and `hmsa` fail `d71`, `d81` and `msa`.
+- The xdftool witness fails on a reader that reads a file one byte short
+  and, separately, on a writer that records it one byte long.
+- `levels.py --check` fails, with its own message, on each of: a missing
+  crate, an unknown crate, a level outside 0–3, level 1 without evidence or
+  a reference check, an evidence path that does not exist, level 2 without
+  a decision record, and a stale `levels.json`.
+- Reference checks and Evidence levels are required on `main`. The live site
+  shows 46 crates at level 0, 5 at level 1 and ADF at level 2.
