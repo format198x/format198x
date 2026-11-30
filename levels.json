@@ -1,0 +1,285 @@
+{
+  "source": "levels.toml",
+  "crates": {
+    "format198x-acorn-adfs": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-acorn-atom-atm": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-acorn-uef": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-amstrad-cpc-dsk": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-apple-ii-woz": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-atari-8bit-atr": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-atari-8bit-xex": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-atari-st-msa": {
+      "level": 1,
+      "name": "witnessed",
+      "evidence": [
+        "scripts/check-reference.py",
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+        "https://github.com/format198x/format198x/pull/123"
+      ]
+    },
+    "format198x-atari-st-st": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-amiga-adf": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-amiga-hunk": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-amiga-ilbm": {
+      "level": 1,
+      "name": "witnessed",
+      "evidence": [
+        "scripts/check-reference.py",
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+        "https://github.com/format198x/format198x/pull/99"
+      ]
+    },
+    "format198x-commodore-amiga-mod": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-amiga-powerpacker": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-c128-d71": {
+      "level": 1,
+      "name": "witnessed",
+      "evidence": [
+        "scripts/check-reference.py",
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+        "https://github.com/format198x/format198x/pull/123"
+      ]
+    },
+    "format198x-commodore-c64-art-studio": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-c64-bas": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-c64-crt": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-c64-d64": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-c64-d81": {
+      "level": 1,
+      "name": "witnessed",
+      "evidence": [
+        "scripts/check-reference.py",
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+        "https://github.com/format198x/format198x/pull/123"
+      ]
+    },
+    "format198x-commodore-c64-g64": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-c64-koala": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-c64-p00": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-c64-prg": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-c64-t64": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-c64-tap": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-commodore-vic-20-crt": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-deflate": {
+      "level": 1,
+      "name": "witnessed",
+      "evidence": [
+        "scripts/check-reference.py",
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+        "https://github.com/format198x/format198x/pull/123"
+      ]
+    },
+    "format198x-dragon-data-dragon-bin": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-dragon-data-dragon-cas": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-dragon-data-dragon-disk": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-dragon-data-dragon-pak": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-jupiter-ace-ace": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-memotech-mtx-mtx": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-nintendo-famicom-fds": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-nintendo-game-boy-cartridge": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-nintendo-nes-ines": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-nintendo-snes-sfc": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sinclair-zx-spectrum-bas": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sinclair-zx-spectrum-mdr": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sinclair-zx-spectrum-rzx": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sinclair-zx-spectrum-scr": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sinclair-zx-spectrum-sna": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sinclair-zx-spectrum-szx": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sinclair-zx-spectrum-tap": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sinclair-zx-spectrum-z80": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sinclair-zx80-o": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sinclair-zx81-p": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-snk-neo-geo-romset": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-spectravideo-svi-cas": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-tangerine-oric-tap": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-tzx": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    }
+  }
+}

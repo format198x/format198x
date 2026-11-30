@@ -84,6 +84,17 @@ standalone consumer. Emu198x's format layouts all move here regardless; see
 - **Deterministic** — the same inputs always produce identical bytes.
 - **Panic-free reads** — malformed input yields a typed error, never a panic.
 
+## Evidence levels
+
+Every crate stands at an evidence level, from 0 (graduated) to 3 (stable,
+which is what 1.0 means), defined in
+[`decisions/format-maturity-levels.md`](decisions/format-maturity-levels.md).
+`levels.toml` records each crate's level and the evidence it rests on.
+`scripts/levels.py --check` holds the file to the rules: a crate above 0 needs
+evidence and a reference check, one above 1 a decision record naming its period
+authority. It also checks `levels.json`, the copy the site reads, is current;
+`--write` regenerates it. CI's **Evidence levels** job runs the check.
+
 ## Reference validation
 
 Some crates are checked against an independent implementation of their

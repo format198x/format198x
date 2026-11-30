@@ -24,6 +24,17 @@ jobs:
       # Measured 81.64% on 2026-10-19. Ratchet up as tests grow; never down.
       coverage-floor: 80
 
+  # Holds every crate to the evidence level levels.toml claims for it, and
+  # keeps the levels.json the site reads in step (format-maturity-levels.md).
+  levels:
+    name: Evidence levels
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check levels.toml and levels.json
+        run: python3 scripts/levels.py --check
+
   # Compares formats against independent reference tools, in both directions.
   # Each runner prints a JSON evidence record; --strict fails the job when a
   # tool is missing, so a pass means the comparison ran.

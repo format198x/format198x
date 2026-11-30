@@ -1,0 +1,184 @@
+# Each crate's evidence level, as decisions/format-maturity-levels.md defines it.
+# A level states evidence that exists. scripts/levels.py checks this file and
+# writes levels.json; CI fails if either is out of step.
+
+[acorn-adfs]
+level = 0
+
+[acorn-atom-atm]
+level = 0
+
+[acorn-uef]
+level = 0
+
+[amstrad-cpc-dsk]
+level = 0
+
+[apple-ii-woz]
+level = 0
+
+[atari-8bit-atr]
+level = 0
+
+[atari-8bit-xex]
+level = 0
+
+[atari-st-msa]
+level = 1
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+  "https://github.com/format198x/format198x/pull/123",
+]
+
+[atari-st-st]
+level = 0
+
+[commodore-amiga-adf]
+level = 0
+
+[commodore-amiga-hunk]
+level = 0
+
+[commodore-amiga-ilbm]
+level = 1
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+  "https://github.com/format198x/format198x/pull/99",
+]
+
+[commodore-amiga-mod]
+level = 0
+
+[commodore-amiga-powerpacker]
+level = 0
+
+[commodore-c128-d71]
+level = 1
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+  "https://github.com/format198x/format198x/pull/123",
+]
+
+[commodore-c64-art-studio]
+level = 0
+
+[commodore-c64-bas]
+level = 0
+
+[commodore-c64-crt]
+level = 0
+
+[commodore-c64-d64]
+level = 0
+
+[commodore-c64-d81]
+level = 1
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+  "https://github.com/format198x/format198x/pull/123",
+]
+
+[commodore-c64-g64]
+level = 0
+
+[commodore-c64-koala]
+level = 0
+
+[commodore-c64-p00]
+level = 0
+
+[commodore-c64-prg]
+level = 0
+
+[commodore-c64-t64]
+level = 0
+
+[commodore-c64-tap]
+level = 0
+
+[commodore-vic-20-crt]
+level = 0
+
+[deflate]
+level = 1
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+  "https://github.com/format198x/format198x/pull/123",
+]
+
+[dragon-data-dragon-bin]
+level = 0
+
+[dragon-data-dragon-cas]
+level = 0
+
+[dragon-data-dragon-disk]
+level = 0
+
+[dragon-data-dragon-pak]
+level = 0
+
+[jupiter-ace-ace]
+level = 0
+
+[memotech-mtx-mtx]
+level = 0
+
+[nintendo-famicom-fds]
+level = 0
+
+[nintendo-game-boy-cartridge]
+level = 0
+
+[nintendo-nes-ines]
+level = 0
+
+[nintendo-snes-sfc]
+level = 0
+
+[sinclair-zx-spectrum-bas]
+level = 0
+
+[sinclair-zx-spectrum-mdr]
+level = 0
+
+[sinclair-zx-spectrum-rzx]
+level = 0
+
+[sinclair-zx-spectrum-scr]
+level = 0
+
+[sinclair-zx-spectrum-sna]
+level = 0
+
+[sinclair-zx-spectrum-szx]
+level = 0
+
+[sinclair-zx-spectrum-tap]
+level = 0
+
+[sinclair-zx-spectrum-z80]
+level = 0
+
+[sinclair-zx80-o]
+level = 0
+
+[sinclair-zx81-p]
+level = 0
+
+[snk-neo-geo-romset]
+level = 0
+
+[spectravideo-svi-cas]
+level = 0
+
+[tangerine-oric-tap]
+level = 0
+
+[tzx]
+level = 0
