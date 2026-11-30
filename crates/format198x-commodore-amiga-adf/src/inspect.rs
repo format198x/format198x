@@ -12,7 +12,9 @@ use std::collections::BTreeSet;
 pub struct VolumeProvenance {
     /// Boot-block DOS type.
     pub filesystem: FileSystem,
-    /// Whether a present boot-block checksum is valid.
+    /// Whether a present boot-block checksum is valid. Also true for a disk
+    /// that was formatted but never installed, whose boot area holds no
+    /// bootstrap or only `Format`'s filler, since the ROM checks nothing there.
     pub boot_checksum_valid: bool,
     /// Root header block.
     pub root_block: u32,
