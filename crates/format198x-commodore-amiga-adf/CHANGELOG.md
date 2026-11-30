@@ -18,7 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(amiga-adf)* accept 1.x Format's filler in an uninstalled boot block
+- `Disk::check` and `Disk::verify` accept Commodore's own Workbench 1.2 and
+  1.3 Extras disks. They reported a broken bootstrap, but those disks were
+  formatted and never had `Install` run, so their boot area holds the
+  filler Kickstart 1.x `Format` wrote to every sector (each longword `DOS`
+  plus a byte). A boot area that is all such filler now counts as
+  formatted-but-not-installed, like an all-zero one; one longword of code
+  in it is still a broken bootstrap.
+
+All 26 TOSEC Workbench disks, 1.2 to 3.1, now pass `check` and `verify`.
 
 ## [0.3.7](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.6...format198x-commodore-amiga-adf-v0.3.7) - 2026-11-30
 
