@@ -181,7 +181,11 @@ level = 0
 level = 0
 
 [sinclair-zx-spectrum-tap]
-level = 0
+level = 1
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+]
 
 [sinclair-zx-spectrum-z80]
 level = 0
@@ -202,4 +206,8 @@ level = 0
 level = 0
 
 [tzx]
-level = 0
+level = 1
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+]
