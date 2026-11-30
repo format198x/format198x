@@ -17,7 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(amiga-ilbm)* decode an image to its bitplanes
+- Decode an image to its bitplanes with `decode_planar(bytes)`. It returns a
+  `Planar`: the planes stored one after another, each `row_bytes(width) ×
+  height` bytes, with the palette, CAMG and pixel aspect. `plane_mut` edits a
+  plane in place — what an ANIM player needs to apply byte-column deltas —
+  and `write_chunky` converts to chunky pixels into a buffer the caller
+  reuses.
+
+`decode` is now `decode_planar` followed by that conversion, so the two can't
+disagree. Its output is unchanged. This is an additive patch release; existing
+`0.1` Cargo requirements accept it.
 
 ## [0.1.2](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-ilbm-v0.1.1...format198x-commodore-amiga-ilbm-v0.1.2) - 2026-08-27
 
