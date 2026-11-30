@@ -18,7 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(amiga-adf)* read files whose names use Latin-1 characters
+- `Disk::read` and `Disk::inspect` now find entries whose names contain
+  Latin-1 characters such as `ß`, `é` or `©`. `Disk::list` returned those
+  names, but looking them up said "not found". Names are now decoded as
+  ISO-8859-1, as AmigaDOS stores them, so a listed name always reads back. Matching still ignores case only for ASCII letters,
+  as on the `DOS\0` and `DOS\1` volumes this crate opens.
+
+### Documented
+
+- An HD disk's boot block keeps 880 at offset 8, even though its root block
+  is at 1760. Commodore's `Install` writes that value whatever the disk size;
+  xdftool writes 1760. A test now pins it.
+
+Creating, writing and deleting still accept ASCII names only, so an entry
+with a Latin-1 name can be read but not yet deleted.
 
 ## [0.3.5](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.4...format198x-commodore-amiga-adf-v0.3.5) - 2026-11-07
 
