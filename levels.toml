@@ -56,7 +56,13 @@ evidence = [
 ]
 
 [commodore-amiga-mod]
-level = 0
+level = 1
+exemption = "decisions/commodore-amiga-mod.md"
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+  "https://github.com/format198x/format198x/issues/57#issuecomment-7275712033",
+]
 
 [commodore-amiga-powerpacker]
 level = 0
