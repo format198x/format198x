@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-mod-v0.1.2...format198x-commodore-amiga-mod-v0.1.3) - 2026-11-30
+
+### Added
+
+- *(amiga-mod)* decode modules whose sample data runs past the file's end
+
 ## [0.1.2](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-mod-v0.1.1...format198x-commodore-amiga-mod-v0.1.2) - 2026-08-27
 
 ### Other
