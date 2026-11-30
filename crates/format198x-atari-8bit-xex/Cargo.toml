@@ -1,7 +1,7 @@
 [package]
 name = "format198x-atari-8bit-xex"
 description = "Atari 8-bit XEX segmented executable parser"
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
