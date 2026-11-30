@@ -17,7 +17,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(amiga-mod)* decode modules whose sample data runs past the file's end
+- `decode_truncated` reads a module whose sample data stops short of the
+  lengths its header declares, as OpenMPT and xmp do. It returns the module
+  and a `Truncation` with each declared length and the bytes missing.
+  `encode_truncated` writes the same short file back byte for byte. Nothing
+  is padded or repaired. `decode` still refuses such a file, and its error
+  now names `decode_truncated`.
+- The pattern count of a short file comes from the order table, but junk in
+  entries the song never plays cannot inflate it: the played entries set
+  the minimum, and each further block counts only while it reads as pattern
+  data.
+
+Additive: `Module`, `Sample`, `decode` and `encode` are unchanged. All 15
+modules from TOSEC's Gathering '95 archive decode and round-trip byte for
+byte, one of them truncated by 4,454 bytes; that is a local run over private
+media, recorded in [#130](https://github.com/format198x/format198x/pull/130).
+OpenMPT and xmp loading this crate's modules runs in CI.
 
 ## [0.1.2](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-mod-v0.1.1...format198x-commodore-amiga-mod-v0.1.2) - 2026-08-27
 
