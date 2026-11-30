@@ -72,7 +72,7 @@ fn unused_words_remain_part_of_the_bitmap_checksum() {
 }
 
 #[test]
-fn slack_does_not_hide_allocation_disagreements_or_final_word_padding() {
+fn slack_does_not_hide_allocation_disagreements() {
     for geometry in [DD, HD] {
         for fs in [FileSystem::Ofs, FileSystem::Ffs] {
             let (image, bitmap) = fixture(fs, geometry);
@@ -89,20 +89,37 @@ fn slack_does_not_hide_allocation_disagreements_or_final_word_padding() {
                 assert_eq!(disk.check().problems, [expected]);
                 assert!(disk.verify().is_err());
             }
+        }
+    }
+}
+
+/// The padding bits past the last block, in the final allocation word, are
+/// sound either way. Commodore's Workbench 1.2 and 1.3 disks leave them clear;
+/// every Workbench 2.04, 2.05, 3.0 and 3.1 disk marks them free, as xdftool
+/// does. The bytes here are synthetic, not copied from those disks.
+#[test]
+fn final_word_padding_is_sound_set_or_clear() {
+    for geometry in [DD, HD] {
+        for fs in [FileSystem::Ofs, FileSystem::Ffs] {
+            let (image, bitmap) = fixture(fs, geometry);
             let padded_end = RESERVED + (geometry.blocks() - RESERVED).div_ceil(32) * 32;
+            assert!(
+                padded_end > geometry.blocks(),
+                "{geometry:?} has padding bits"
+            );
+            let mut kickstart_2 = image.clone();
             for number in geometry.blocks()..padded_end {
-                let mut corrupt = image.clone();
-                set_free(&mut corrupt, bitmap, number, true);
-                rechecksum(&mut corrupt, bitmap);
-                let disk = Disk::open(&corrupt).unwrap();
-                assert_eq!(
-                    disk.check().problems,
-                    [Problem::BitmapTailFree {
-                        bitmap,
-                        block: number
-                    }]
+                set_free(&mut kickstart_2, bitmap, number, true);
+            }
+            rechecksum(&mut kickstart_2, bitmap);
+            for padded in [&image, &kickstart_2] {
+                let disk = Disk::open(padded).unwrap();
+                assert!(
+                    disk.check().is_sound(),
+                    "{geometry:?} {fs:?}: {}",
+                    disk.check()
                 );
-                assert!(disk.verify().is_err());
+                disk.verify().unwrap();
             }
         }
     }

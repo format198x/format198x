@@ -95,6 +95,12 @@ pub enum Problem {
         found: u32,
     },
     /// The final allocation word offers a bit beyond the media as free.
+    ///
+    /// No longer reported. Commodore's own filesystem marks those padding bits
+    /// free on Kickstart 2.04 and later, so every Workbench 2.x and 3.x disk
+    /// would fail; Kickstart 1.x leaves them clear. Both are sound. The variant
+    /// stays so code that names it still compiles, and goes in the next
+    /// breaking release.
     BitmapTailFree {
         /// Bitmap block containing the invalid tail.
         bitmap: u32,
@@ -254,6 +260,10 @@ struct Walk<'a, 'b> {
     /// Entry headers already visited, so a cycle is reported once and not
     /// followed.
     seen: BTreeSet<u32>,
+    /// Blocks whose checksum has been checked, by checksum offset. An OFS data
+    /// block is reached through both the pointer table and the linked chain,
+    /// and a fault in it is one fault.
+    checksummed: BTreeSet<(u32, usize)>,
 }
 
 impl<'a> Disk<'a> {
@@ -288,6 +298,7 @@ impl<'a> Disk<'a> {
             owners: BTreeMap::new(),
             bitmap_blocks: Vec::new(),
             seen: BTreeSet::new(),
+            checksummed: BTreeSet::new(),
         };
 
         if self.boot_fault().is_some() {
@@ -354,6 +365,9 @@ impl Walk<'_, '_> {
 
     /// Check one block's stored checksum against its contents.
     fn checksum_of(&mut self, block: u32, off: usize, what: &'static str, path: &str) {
+        if !self.checksummed.insert((block, off)) {
+            return;
+        }
         let Ok(b) = self.disk.cblock(block) else {
             return;
         };
@@ -385,7 +399,17 @@ impl Walk<'_, '_> {
         for slot in 0..HT_SIZE {
             let mut entry = read_u32(b, 24 + 4 * slot);
             let mut guard = 0u32;
+            let mut chain = BTreeSet::new();
             while entry != 0 {
+                // A repeat within this chain is a hash-chain loop; a header
+                // already walked from elsewhere is a directory cycle.
+                if !chain.insert(entry) {
+                    self.problems.push(Problem::Cycle {
+                        block: entry,
+                        what: "hash chain",
+                    });
+                    break;
+                }
                 if !self.reach(
                     entry,
                     dir,
@@ -621,21 +645,9 @@ impl Walk<'_, '_> {
                 _ => {}
             }
         }
-
-        let represented = (geometry.blocks() - RESERVED) as usize;
-        // Native AmigaDOS can leave nonzero whole words after the map. Only
-        // padding within the final allocation word is part of this check;
-        // the bitmap checksum still covers the entire block.
-        let padded_end = represented.div_ceil(32) * 32;
-        for index in represented..padded_end {
-            let free = read_u32(bitmap, 4 + 4 * (index / 32)) & (1 << (index % 32)) != 0;
-            if free {
-                self.problems.push(Problem::BitmapTailFree {
-                    bitmap: bitmap_blk,
-                    block: RESERVED + index as u32,
-                });
-                break;
-            }
-        }
+        // Bits past the last block, in the final allocation word and after it,
+        // are not checked: Kickstart 1.x leaves the padding clear and 2.04+
+        // marks it free, and native disks leave data in later words. The
+        // bitmap checksum still covers the whole block.
     }
 }

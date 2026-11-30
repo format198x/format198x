@@ -400,7 +400,14 @@ impl<'a> Disk<'a> {
         for slot in 0..HT_SIZE {
             let mut e = read_u32(b, 24 + 4 * slot);
             let mut guard = 0;
+            let mut chain = Vec::new();
             while e != 0 {
+                if chain.contains(&e) {
+                    return Err(Error::Corrupt {
+                        what: "hash chain loop",
+                    });
+                }
+                chain.push(e);
                 if seen.contains(&e) {
                     return Err(Error::Corrupt {
                         what: "directory cycle",

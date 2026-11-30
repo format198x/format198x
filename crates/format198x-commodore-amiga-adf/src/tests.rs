@@ -5,6 +5,7 @@ use crate::read::*;
 use crate::write::*;
 
 mod bitmap_slack;
+mod check_reports;
 mod latin1_names;
 
 /// Follow the on-disk structure to read a top-level file's bytes back —
@@ -1596,7 +1597,7 @@ fn deep_ofs_check_rejects_checksum_preserving_semantic_mutations() {
 }
 
 #[test]
-fn bitmap_location_comes_from_the_root_and_tail_bits_are_closed() {
+fn bitmap_location_comes_from_the_root_and_tail_bits_may_be_free() {
     let mut volume = Volume::new("Bitmap", FileSystem::Ofs);
     volume.add_file("file", b"payload").unwrap();
     let mut image = volume.build().unwrap();
@@ -1641,11 +1642,9 @@ fn bitmap_location_comes_from_the_root_and_tail_bits_are_closed() {
     put_u32(block_mut(&mut image, new_bitmap), offset, word);
     let bitmap_sum = checksum(block(&image, new_bitmap), 0);
     put_u32(block_mut(&mut image, new_bitmap), 0, bitmap_sum);
+    // A free padding bit past the disk's end is how Kickstart 2.04+ formats.
     let report = Disk::open(&image).unwrap().check();
-    assert!(report.problems.iter().any(|problem| matches!(
-        problem,
-        Problem::BitmapTailFree { block, .. } if *block == first_tail
-    )));
+    assert!(report.is_sound(), "{report}");
 }
 
 /// A bitmap that disagrees with what is actually allocated — the classic mark
