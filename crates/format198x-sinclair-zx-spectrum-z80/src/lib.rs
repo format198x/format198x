@@ -331,8 +331,10 @@ impl Z80Snapshot {
         self.extension.first().copied()
     }
 
-    /// The machine the hardware mode names, read with the table for this
-    /// snapshot's version.
+    /// The machine the hardware mode names. Modes 3 to 6 mean different
+    /// machines in versions 2 and 3; modes 7 and up, the extensions other
+    /// emulators added, mean the same in both, since some of those emulators
+    /// write version 2 files.
     #[must_use]
     pub fn machine(&self) -> Machine {
         let Some(mode) = self.hardware_mode() else {
@@ -349,11 +351,12 @@ impl Z80Snapshot {
             return machine;
         }
         if self.version == Version::V2 {
-            return match mode {
-                3 => Machine::Spectrum128K,
-                4 => Machine::Spectrum128KInterface1,
-                other => Machine::Unknown(other),
-            };
+            match mode {
+                3 => return Machine::Spectrum128K,
+                4 => return Machine::Spectrum128KInterface1,
+                5 | 6 => return Machine::Unknown(mode),
+                _ => {}
+            }
         }
         match mode {
             3 => Machine::Spectrum48KMgt,
@@ -729,11 +732,24 @@ mod tests {
             snap.extension[0] = mode;
             assert_eq!(snap.machine(), machine, "v3 mode {mode}");
         }
+        // Version 2 differs from 3 at modes 3 to 6 only.
         snap.version = Version::V2;
-        snap.extension[0] = 4;
-        assert_eq!(snap.machine(), Machine::Spectrum128KInterface1);
-        snap.extension[0] = 9;
-        assert_eq!(snap.machine(), Machine::Unknown(9));
+        let v2 = [
+            (3, Machine::Spectrum128K),
+            (4, Machine::Spectrum128KInterface1),
+            (5, Machine::Unknown(5)),
+            (6, Machine::Unknown(6)),
+        ];
+        for (mode, machine) in v2 {
+            snap.extension[0] = mode;
+            assert_eq!(snap.machine(), machine, "v2 mode {mode}");
+        }
+        for (mode, machine) in cases {
+            if !(3..=6).contains(&mode) {
+                snap.extension[0] = mode;
+                assert_eq!(snap.machine(), machine, "v2 mode {mode}");
+            }
+        }
     }
 
     #[test]
