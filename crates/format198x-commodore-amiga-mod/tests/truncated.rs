@@ -3,7 +3,8 @@
 //! and `encode_truncated` writes the same short file back.
 
 use format198x_commodore_amiga_mod::{
-    DecodeError, Module, Note, Sample, decode, decode_truncated, encode, encode_truncated,
+    DecodeError, EncodeError, Module, Note, Sample, decode, decode_truncated, encode,
+    encode_truncated,
 };
 
 /// Three samples of 100, 200 and 300 bytes, and two patterns the order table
@@ -227,4 +228,19 @@ fn a_cut_of_whole_patterns_is_not_read_as_fewer_patterns() {
             "{cut}-byte cut"
         );
     }
+}
+
+#[test]
+fn encode_truncated_refuses_a_song_that_plays_a_missing_pattern() {
+    let (bytes, _) = with_orders(2, 2, &[(1, 1)]);
+    let short = &bytes[..bytes.len() - 100];
+    let (mut module, truncation) = decode_truncated(short).expect("decode_truncated");
+    module.patterns.pop();
+    assert_eq!(
+        encode_truncated(&module, &truncation),
+        Err(EncodeError::MissingPattern {
+            position: 1,
+            pattern: 1
+        })
+    );
 }

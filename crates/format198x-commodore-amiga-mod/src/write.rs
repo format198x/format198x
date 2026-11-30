@@ -30,6 +30,8 @@ const HEADER_LEN: usize = MAGIC_OFFSET + 4; // 1084
 /// write back (unrecognised, or a wider-than-4-channel variant).
 /// [`EncodeError::SongLengthOutOfRange`] if the song length is past the
 /// 128-entry order table.
+/// [`EncodeError::MissingPattern`] if the song plays a pattern the module
+/// does not hold.
 /// [`EncodeError::SampleDataInvalid`] if a sample's data length is odd or
 /// too large for the header's 16-bit word field. [`EncodeError::NoteOutOfRange`]
 /// if a note's period exceeds 12 bits or its effect exceeds 4 bits.
@@ -60,6 +62,15 @@ pub(crate) fn encode_with_lengths(
         return Err(EncodeError::SongLengthOutOfRange {
             found: module.song_length,
         });
+    }
+
+    let played = &module.order_table[..usize::from(module.song_length)];
+    if let Some((position, &pattern)) = played
+        .iter()
+        .enumerate()
+        .find(|&(_, &pattern)| usize::from(pattern) >= module.patterns.len())
+    {
+        return Err(EncodeError::MissingPattern { position, pattern });
     }
 
     let pattern_data_len = module
