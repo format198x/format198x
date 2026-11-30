@@ -134,9 +134,12 @@ if report.is_sound() {
   chain, so a corrupt image returns `Error::Corrupt`, never a panic.
 - **Scope.** Double-density (880 KB) and high-density (1.76 MB) floppies, OFS
   and FFS. HD support was checked against images written by amitools'
-  `xdftool`, not derived from the root-block formula alone. The
-  International/Dir-Cache filesystem variants, hard-disk (RDB) layouts, and
-  multi-disk sets are not yet covered.
+  `xdftool`, not derived from the root-block formula alone. International
+  volumes (`DOS\2`/`DOS\3`, as on Workbench 3.0) are read, matching names
+  the way they do; the writer makes `DOS\0`/`DOS\1`. Directory-cache and
+  long-name volumes (`DOS\4` to `DOS\7`), hard-disk (RDB) layouts, and
+  multi-disk sets are not yet covered; the first are reported as
+  `Error::UnsupportedFilesystem` rather than as corrupt.
 - **Raw verification is limited by the format.** An ADF stores decoded sectors
   with no per-sector check data — that absence is what distinguishes it from a
   flux image like IPF. So `Image::verify` can confirm the file is an ADF of a

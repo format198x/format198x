@@ -139,29 +139,36 @@ pub(crate) fn has_boot_code(img: &[u8]) -> bool {
 /// h = (h*13 + toupper(c)) & 0x7ff; slot = h % 72`.
 ///
 /// The bytes are the name's ISO-8859-1 bytes, which are its `char` values (see
-/// [`header_name`](crate::read::header_name)), not its UTF-8 encoding. On the
-/// `DOS\0` and `DOS\1` volumes this crate opens, `toupper` folds only `a`–`z`;
-/// the Latin-1 letters fold only on international volumes (`DOS\2` and up).
-/// A `char` above U+00FF cannot be on disk; it hashes to some slot, and
-/// [`name_eq`] then matches nothing there.
-pub(crate) fn name_hash(name: &str) -> usize {
+/// [`header_name`](crate::read::header_name)), not its UTF-8 encoding, folded
+/// by [`fold`]. A `char` above U+00FF cannot be on disk; it hashes to some
+/// slot, and [`name_eq`] then matches nothing there.
+pub(crate) fn name_hash(name: &str, intl: bool) -> usize {
     let mut h = name.chars().count() as u32;
     for c in name.chars() {
-        h = h
-            .wrapping_mul(13)
-            .wrapping_add(c.to_ascii_uppercase() as u32)
-            & 0x7ff;
+        h = h.wrapping_mul(13).wrapping_add(fold(c, intl) as u32) & 0x7ff;
     }
     (h as usize) % HT_SIZE
 }
 
-/// AmigaDOS pathname equality, folding only ASCII letters, as `DOS\0` and
-/// `DOS\1` volumes do. Compares `char`s, so Latin-1 names read from disk match
-/// exactly; locale and Unicode folding are not part of the on-disk contract.
-pub(crate) fn name_eq(left: &str, right: &str) -> bool {
+/// AmigaDOS's `toupper` for names. Every volume folds `a`–`z`. International
+/// volumes (`DOS\2` and `DOS\3`) also fold the Latin-1 lower-case letters
+/// `0xE0`–`0xFE`, except `0xF7` (÷), to the capitals `0x20` below them, as
+/// amitools does for an international volume.
+pub(crate) fn fold(c: char, intl: bool) -> char {
+    let c = c.to_ascii_uppercase();
+    match c as u32 {
+        code @ 0xE0..=0xFE if intl && code != 0xF7 => char::from((code - 0x20) as u8),
+        _ => c,
+    }
+}
+
+/// AmigaDOS pathname equality under [`fold`]. Compares `char`s, so Latin-1
+/// names read from disk match exactly; locale and Unicode folding are not part
+/// of the on-disk contract.
+pub(crate) fn name_eq(left: &str, right: &str, intl: bool) -> bool {
     left.chars()
-        .map(|c| c.to_ascii_uppercase())
-        .eq(right.chars().map(|c| c.to_ascii_uppercase()))
+        .map(|c| fold(c, intl))
+        .eq(right.chars().map(|c| fold(c, intl)))
 }
 
 /// Write a `name_len`-prefixed AmigaDOS name into `block` ending at its tail

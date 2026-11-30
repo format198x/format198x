@@ -76,6 +76,7 @@ pub struct Disk<'a> {
     image: Image<'a>,
     img: &'a [u8],
     fs: FileSystem,
+    intl: bool,
 }
 
 impl<'a> Disk<'a> {
@@ -103,20 +104,25 @@ impl<'a> Disk<'a> {
         if &img[0..3] != b"DOS" {
             return Err(Error::NotAFilesystem);
         }
-        let fs = match img[3] {
-            0 => FileSystem::Ofs,
-            1 => FileSystem::Ffs,
-            _ => {
-                return Err(Error::Corrupt {
-                    what: "unsupported filesystem type",
-                });
-            }
+        // DOS\2 and DOS\3 are DOS\0 and DOS\1 in international mode: the same
+        // blocks, with Latin-1 letters folded when names are matched.
+        let (fs, intl) = match img[3] {
+            0 => (FileSystem::Ofs, false),
+            1 => (FileSystem::Ffs, false),
+            2 => (FileSystem::Ofs, true),
+            3 => (FileSystem::Ffs, true),
+            dos_type => return Err(Error::UnsupportedFilesystem { dos_type }),
         };
         let root = image.block(geometry.root_block())?;
         if read_u32(root, 0) != T_HEADER || read_u32(root, BSIZE - 4) != ST_ROOT {
             return Err(Error::Corrupt { what: "root block" });
         }
-        Ok(Disk { image, img, fs })
+        Ok(Disk {
+            image,
+            img,
+            fs,
+            intl,
+        })
     }
 
     /// The raw sectors beneath the filesystem.
@@ -132,6 +138,13 @@ impl<'a> Disk<'a> {
     /// The volume's filesystem.
     pub fn filesystem(&self) -> FileSystem {
         self.fs
+    }
+
+    /// Whether the volume is in international mode (`DOS\2` or `DOS\3`), where
+    /// name matching also ignores the case of Latin-1 letters such as `é`/`É`.
+    /// Workbench 3.0's disks are international.
+    pub fn is_international(&self) -> bool {
+        self.intl
     }
 
     /// The volume label.
@@ -321,11 +334,11 @@ impl<'a> Disk<'a> {
     /// Find `name` in directory `dir`, following the hash chain on a collision.
     pub(crate) fn lookup(&self, dir: u32, name: &str) -> Result<Option<u32>, Error> {
         let b = self.cblock(dir)?;
-        let mut e = read_u32(b, 24 + 4 * name_hash(name));
+        let mut e = read_u32(b, 24 + 4 * name_hash(name, self.intl));
         let mut guard = 0;
         while e != 0 {
             let eb = self.cblock(e)?;
-            if name_eq(&header_name(self.img, e), name) {
+            if name_eq(&header_name(self.img, e), name, self.intl) {
                 return Ok(Some(e));
             }
             e = read_u32(eb, BSIZE - 16);

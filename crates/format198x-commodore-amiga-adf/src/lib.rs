@@ -50,7 +50,10 @@
 //! size chains into extension blocks (not just the 72 that fit a header), names
 //! that hash to the same slot chain through the hash table, nested directories
 //! to any depth, and a tree too large for the disk is a typed error
-//! rather than a corrupt image. The International/Dir-Cache variants, hard-disk
+//! rather than a corrupt image. International volumes (`DOS\2`/`DOS\3`, as on
+//! Workbench 3.0) are read, with their Latin-1 name folding; the writer makes
+//! `DOS\0`/`DOS\1`. Directory-cache and long-name volumes (`DOS\4` to
+//! `DOS\7`) are reported as [`Error::UnsupportedFilesystem`]. Those, hard-disk
 //! (RDB) layouts, and multi-disk sets are the remaining generality frontier —
 //! each its own later scope.
 //!

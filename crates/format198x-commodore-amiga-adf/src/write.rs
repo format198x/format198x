@@ -14,8 +14,8 @@ use crate::mutate::DiskMut;
 /// last sibling in the chain when it was not. Does not checksum: the whole-disk
 /// builder checksums every header once at the end, and a mutator checksums the
 /// one block this names.
-pub(crate) fn dir_insert(img: &mut [u8], parent: u32, child: u32, name: &str) -> u32 {
-    let slot = 24 + 4 * name_hash(name);
+pub(crate) fn dir_insert(img: &mut [u8], parent: u32, child: u32, name: &str, intl: bool) -> u32 {
+    let slot = 24 + 4 * name_hash(name, intl);
     let head = read_u32(block(img, parent), slot);
     if head == 0 {
         put_u32(block_mut(img, parent), slot, child);
@@ -171,7 +171,11 @@ impl DirNode {
     /// Get-or-create a child directory named `name`; error if a *file* already
     /// occupies that name.
     fn dir_child(&mut self, name: &str, path: &str) -> Result<&mut DirNode, Error> {
-        if let Some(i) = self.entries.iter().position(|(n, _)| name_eq(n, name)) {
+        if let Some(i) = self
+            .entries
+            .iter()
+            .position(|(n, _)| name_eq(n, name, false))
+        {
             match &mut self.entries[i].1 {
                 Child::Dir(d) => Ok(d),
                 Child::File { .. } => Err(Error::BadPath {
@@ -191,7 +195,7 @@ impl DirNode {
     }
 
     fn has(&self, name: &str) -> bool {
-        self.entries.iter().any(|(n, _)| name_eq(n, name))
+        self.entries.iter().any(|(n, _)| name_eq(n, name, false))
     }
 }
 
