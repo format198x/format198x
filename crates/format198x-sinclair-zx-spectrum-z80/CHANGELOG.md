@@ -9,9 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.1.1...format198x-sinclair-zx-spectrum-z80-v0.2.0) - 2026-11-30
 
-### Added
+### Changed (breaking)
 
-- *(z80)* [**breaking**] report 16K, +2 and +2A snapshots, with interfaces apart from the machine
+- `machine()` honours bit 7 of byte 37, "modify hardware": a 48K mode
+  reads as the new `Machine::Spectrum16K`, a 128K mode as
+  `SpectrumPlus2`, and a +3 mode as `SpectrumPlus2A`. These snapshots
+  used to be reported as 48K, 128K and +3.
+- `Machine` names the computer alone. The new `interface()` returns
+  `Interface::Interface1` or `Interface::Mgt` when the hardware mode names
+  one, so a 16K or +2 with an interface can be expressed. The variants
+  `Spectrum48KInterface1`, `Spectrum48KMgt`, `Spectrum128KInterface1` and
+  `Spectrum128KMgt` are removed: test `machine()` and `interface()`
+  together instead, for example `Spectrum48K` with
+  `Some(Interface::Interface1)`.
+- `Machine`, `Interface` and `Z80Error` are `#[non_exhaustive]`, so a
+  future machine or error will not be a breaking change. A `match` on any
+  of them needs a wildcard arm.
 
 ## [0.1.1](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.1.0...format198x-sinclair-zx-spectrum-z80-v0.1.1) - 2026-11-30
 
