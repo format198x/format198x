@@ -15,9 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-mod-v0.1.4...format198x-commodore-amiga-mod-v0.2.0) - 2026-11-30
 
-### Added
+### Changed (breaking)
 
-- *(mod)* [**breaking**] refuse to encode a song that plays a pattern the module does not hold
+- `encode` and `encode_truncated` refuse a module whose song plays a
+  pattern it does not hold: an order-table entry within the song length
+  that names a pattern past the end of `patterns`. They return the new
+  `EncodeError::MissingPattern { position, pattern }`. Since 0.1.4
+  `decode` refuses such bytes as truncated, so `encode` could write a
+  module this crate would not read back; this closes 0.1.4's known gap.
+  Entries past the song length are still written as given, since real
+  modules leave junk there.
+- `DecodeError` and `EncodeError` are `#[non_exhaustive]`, so a future
+  variant will not be a breaking change. A `match` on either needs a
+  wildcard arm.
 
 ## [0.1.4](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-mod-v0.1.3...format198x-commodore-amiga-mod-v0.1.4) - 2026-11-30
 
