@@ -75,9 +75,13 @@
       ]
     },
     "format198x-commodore-amiga-mod": {
-      "level": 0,
-      "name": "graduated",
-      "evidence": []
+      "level": 1,
+      "name": "witnessed",
+      "evidence": [
+        "scripts/check-reference.py",
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+        "https://github.com/format198x/format198x/issues/57#issuecomment-7275712033"
+      ]
     },
     "format198x-commodore-amiga-powerpacker": {
       "level": 0,

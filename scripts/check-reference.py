@@ -31,6 +31,8 @@ PYTHON_VERSION = [
 #   version the tool's own interpreter reports, when the tool has no flag.
 # env: variables for the test; {tool}, {scratch} and {fixtures} are filled in.
 # fixtures: a generator that writes public synthetic inputs into {fixtures}.
+# also: further tools the test needs, each {tool, version, variable}: it must
+#   be on PATH, its path goes in the variable, and its version is recorded.
 # evidence: files the test leaves in {scratch} whose hashes the record keeps.
 CHECKS = {
     "ilbm-decode": {
@@ -137,6 +139,16 @@ CHECKS = {
         "direction": "format198x-write/xdftool-fsck-and-read",
         "env": {"FORMAT198X_XDFTOOL": "{tool}"},
     },
+    "mod-encode": {
+        "crate": "commodore-amiga-mod",
+        "tool": "openmpt123",
+        "version": ["--version"],
+        "also": [{"tool": "xmp", "version": ["--version"], "variable": "XMP"}],
+        "target": ["--test", "players"],
+        "test": "modules_this_crate_writes_load_in_openmpt_and_xmp",
+        "direction": "format198x-encode/openmpt-and-xmp-load",
+        "env": {"OPENMPT123": "{tool}"},
+    },
     "deflate-decode": {
         "crate": "deflate",
         "tool": "python3",
@@ -232,6 +244,24 @@ def run_check(name, selected):
             record, status="skipped", reason=f"{spec['tool']} was not found on PATH"
         )
     record["tool"]["sha256"] = sha256(Path(executable))
+    also_env = {}
+    for also in spec.get("also", []):
+        path = shutil.which(also["tool"])
+        if path is None:
+            return dict(
+                record, status="skipped", reason=f"{also['tool']} was not found on PATH"
+            )
+        version = subprocess.run(
+            [path, *also["version"]], capture_output=True, text=True, check=False
+        )
+        record.setdefault("also", []).append(
+            {
+                "name": also["tool"],
+                "sha256": sha256(Path(path)),
+                "version": (version.stdout + version.stderr).strip(),
+            }
+        )
+        also_env[also["variable"]] = path
     with (
         tempfile.TemporaryDirectory(prefix="format198x-ref-") as scratch,
         tempfile.TemporaryDirectory(prefix="format198x-fix-") as fixtures,
@@ -272,6 +302,7 @@ def run_check(name, selected):
                 ]
             values = {"tool": executable, "scratch": scratch, "fixtures": fixtures}
             env = {key: value.format(**values) for key, value in spec["env"].items()}
+            env.update(also_env)
             run = subprocess.run(
                 [
                     "cargo",
