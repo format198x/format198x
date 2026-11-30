@@ -53,6 +53,15 @@ CHECKS = {
         "env": {"FORMAT198X_REFERENCE_EVIDENCE_DIR": "{scratch}"},
         "evidence": ["out-uncompressed.iff", "out-byterun1.iff"],
     },
+    "d64": {
+        "crate": "commodore-c64-d64",
+        "tool": "c1541",
+        "version": ["-version"],
+        "target": ["--test", "c1541"],
+        "test": "independent_images_extract_and_validate_without_allocation_repairs",
+        "direction": "both",
+        "env": {"C1541": "{tool}"},
+    },
     "d71": {
         "crate": "commodore-c128-d71",
         "tool": "c1541",

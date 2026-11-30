@@ -79,7 +79,11 @@ level = 0
 level = 0
 
 [commodore-c64-d64]
-level = 0
+level = 1
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+]
 
 [commodore-c64-d81]
 level = 1
