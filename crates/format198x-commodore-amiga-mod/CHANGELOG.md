@@ -17,7 +17,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(mod)* refuse modules cut short by whole patterns instead of misreading them
+- `decode` no longer misreads a module cut short by exactly 1,024 bytes
+  (one pattern) or a multiple of that. Such a file still divides into whole
+  patterns, so `decode` used to count too few patterns and return every
+  sample read from the wrong place, with no error. It now returns
+  `DecodeError::Truncated` when the song plays a pattern the file has no
+  room for, and `decode_truncated` reads the file correctly. A cut that
+  removes only patterns the song never plays still cannot be detected:
+  nothing in the file says those patterns should be there.
+- A module with a song length of 0 no longer counts as needing a pattern.
+
+### Known gap
+
+- `encode` still writes a module whose song plays a pattern it does not
+  hold, and `decode` now refuses those bytes.
 
 ## [0.1.3](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-mod-v0.1.2...format198x-commodore-amiga-mod-v0.1.3) - 2026-11-30
 
