@@ -48,6 +48,13 @@ def sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def redact(text, path, variable):
+    """Replace a fixture's local path, as given and resolved, with `$variable`."""
+    for form in {str(path.resolve()), str(path)}:
+        text = text.replace(form, f"${variable}")
+    return text
+
+
 def describe_fixture(path, kind):
     """Identify a fixture by content. A directory gets a manifest hash over
     each regular file's SHA-256 and name, so an empty corpus shows as zero
@@ -109,14 +116,17 @@ def run_check(check, selected):
         )
     except OSError as error:
         return dict(record, status="failed", reason=str(error))
-    observations = [line for line in run.stderr.splitlines() if line.strip()]
+    # The test's own messages can quote the fixture path; the record names
+    # fixtures by hash, so the path becomes its variable.
+    stdout, stderr = (
+        redact(text, path, spec["variable"]) for text in (run.stdout, run.stderr)
+    )
+    observations = [line for line in stderr.splitlines() if line.strip()]
     record["observations"] = observations[:OBSERVATION_LINES]
     if len(observations) > OBSERVATION_LINES:
         record["observations_truncated"] = len(observations) - OBSERVATION_LINES
     if run.returncode:
-        return dict(
-            record, status="failed", reason=(run.stdout + run.stderr).strip()[-2000:]
-        )
+        return dict(record, status="failed", reason=(stdout + stderr).strip()[-2000:])
     if "1 passed" not in run.stdout:
         return dict(record, status="failed", reason="the test did not run")
     return dict(record, status="passed", reason=None)
