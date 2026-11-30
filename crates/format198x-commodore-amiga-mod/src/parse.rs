@@ -93,7 +93,11 @@ impl Header {
     /// patterns that must be stored for the song to play at all.
     pub(crate) fn played_patterns(&self) -> usize {
         let played = &self.order_table[..usize::from(self.song_length)];
-        usize::from(played.iter().copied().max().unwrap_or(0)) + 1
+        played
+            .iter()
+            .copied()
+            .max()
+            .map_or(0, |n| usize::from(n) + 1)
     }
 
     /// Build sample `i` from its header and the PCM bytes found for it.
@@ -205,7 +209,9 @@ pub(crate) fn read_patterns(
 /// # Errors
 ///
 /// [`DecodeError::Truncated`] when `bytes` is shorter than the fixed 1084-byte
-/// header, or shorter than the pattern or sample data the header declares.
+/// header, or shorter than the pattern or sample data the header declares,
+/// including a file cut short by exactly a whole number of patterns, which
+/// shows as the song playing a pattern the file does not hold.
 /// [`DecodeError::BadMagic`] when no recognised magic sits at
 /// [`MAGIC_OFFSET`]. [`DecodeError::UnsupportedChannelCount`] for a 6- or
 /// 8-channel module (`6CHN`/`8CHN`/`FLT8`) — see the crate documentation's Scope
@@ -310,6 +316,16 @@ pub fn decode(bytes: &[u8]) -> Result<Module, DecodeError> {
     } else {
         size_count
     };
+    // A file cut short by a whole number of patterns' worth of bytes still
+    // divides evenly, so the size rule comes out short by that many patterns
+    // and every sample would be read from too early, without complaint. The
+    // played part of the order table catches it: every pattern the song
+    // plays must be stored.
+    if pattern_count < header.played_patterns() {
+        return Err(DecodeError::Truncated {
+            what: "pattern and sample data: the song plays a pattern the file does not hold (see decode_truncated)",
+        });
+    }
     let patterns_end = patterns_offset + pattern_count * PATTERN_LEN;
 
     // `patterns_end` is bounded by the file length above, so every cell
