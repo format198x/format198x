@@ -48,6 +48,12 @@
 //!   `graphics/view.h` mode bits; write 0 for a lores non-laced image.
 //!   The value is carried, not interpreted.
 //!
+//! [`decode`] returns chunky indexed pixels. [`decode_planar`] returns the
+//! same image as the BODY stores it — one bitplane per plane, rows padded to
+//! a word — for consumers that work on bitplanes directly, such as an ANIM
+//! player applying byte-column deltas. [`decode`] is [`decode_planar`]
+//! followed by [`Planar::write_chunky`], so the two cannot disagree.
+//!
 //! Decode is tolerant where the wild demands it: unknown chunks are
 //! skipped; `masking = 1` mask scanlines are skipped; a missing CMAP yields
 //! an empty palette; bytes after the FORM's declared end are ignored.
@@ -114,6 +120,148 @@ pub fn row_bytes(width: u16) -> usize {
     (usize::from(width)).div_ceil(16) * 2
 }
 
+/// A decoded ILBM image in planar form: the bitplanes as the BODY describes
+/// them, before conversion to chunky pixels.
+///
+/// The bitplanes are stored plane-major. Plane `p` is [`Planar::plane_len`]
+/// bytes: `height` rows, top to bottom, of [`Planar::row_bytes`] bytes each,
+/// MSB = leftmost pixel. Bits past `width` in a row's last word are carried
+/// as the BODY held them. A `masking = 1` mask plane is not included.
+///
+/// Fields are private so that the bitplane buffer always matches the
+/// geometry. [`Planar::plane_mut`] edits pixels without changing either.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Planar {
+    width: u16,
+    height: u16,
+    n_planes: u8,
+    palette: Vec<[u8; 3]>,
+    camg: u32,
+    x_aspect: u8,
+    y_aspect: u8,
+    bitplanes: Vec<u8>,
+}
+
+impl Planar {
+    /// Width in pixels (1..=[`MAX_DIMENSION`]).
+    #[must_use]
+    pub fn width(&self) -> u16 {
+        self.width
+    }
+
+    /// Height in pixels (1..=[`MAX_DIMENSION`]).
+    #[must_use]
+    pub fn height(&self) -> u16 {
+        self.height
+    }
+
+    /// Bitplane count, 1..=8.
+    #[must_use]
+    pub fn n_planes(&self) -> u8 {
+        self.n_planes
+    }
+
+    /// CMAP palette as RGB triples; empty when the file carried no CMAP.
+    #[must_use]
+    pub fn palette(&self) -> &[[u8; 3]] {
+        &self.palette
+    }
+
+    /// The CAMG viewmode longword; 0 when the file carried no CAMG.
+    #[must_use]
+    pub fn camg(&self) -> u32 {
+        self.camg
+    }
+
+    /// BMHD `xAspect`, carried verbatim.
+    #[must_use]
+    pub fn x_aspect(&self) -> u8 {
+        self.x_aspect
+    }
+
+    /// BMHD `yAspect`, carried verbatim.
+    #[must_use]
+    pub fn y_aspect(&self) -> u8 {
+        self.y_aspect
+    }
+
+    /// Bytes per row of one plane — [`row_bytes`] of the width.
+    #[must_use]
+    pub fn row_bytes(&self) -> usize {
+        row_bytes(self.width)
+    }
+
+    /// Bytes in one plane: [`Planar::row_bytes`] × `height`.
+    #[must_use]
+    pub fn plane_len(&self) -> usize {
+        self.row_bytes() * usize::from(self.height)
+    }
+
+    /// Plane `index` (0 = least significant bit of the pixel index), or
+    /// `None` when `index >= n_planes`.
+    #[must_use]
+    pub fn plane(&self, index: u8) -> Option<&[u8]> {
+        let range = self.plane_range(index)?;
+        self.bitplanes.get(range)
+    }
+
+    /// Plane `index` for editing in place, or `None` when
+    /// `index >= n_planes`.
+    pub fn plane_mut(&mut self, index: u8) -> Option<&mut [u8]> {
+        let range = self.plane_range(index)?;
+        self.bitplanes.get_mut(range)
+    }
+
+    /// Write the image as chunky indexed pixels into `pixels`, row-major,
+    /// `width × height` entries. The buffer is cleared and resized, so a
+    /// caller converting many frames can reuse one allocation.
+    pub fn write_chunky(&self, pixels: &mut Vec<u8>) {
+        let width = usize::from(self.width);
+        let row_len = self.row_bytes();
+        pixels.clear();
+        pixels.resize(width * usize::from(self.height), 0);
+        let plane_len = self.plane_len();
+        for (bit, plane) in self.bitplanes.chunks_exact(plane_len).enumerate() {
+            for (row_pixels, row) in pixels
+                .chunks_exact_mut(width)
+                .zip(plane.chunks_exact(row_len))
+            {
+                for (x, pixel) in row_pixels.iter_mut().enumerate() {
+                    if row[x / 8] & (0x80 >> (x % 8)) != 0 {
+                        *pixel |= 1 << bit;
+                    }
+                }
+            }
+        }
+    }
+
+    /// The same image in chunky form, as [`decode`] returns it.
+    #[must_use]
+    pub fn to_ilbm(&self) -> Ilbm {
+        let mut pixels = Vec::new();
+        self.write_chunky(&mut pixels);
+        Ilbm {
+            width: self.width,
+            height: self.height,
+            n_planes: self.n_planes,
+            palette: self.palette.clone(),
+            pixels,
+            camg: self.camg,
+            x_aspect: self.x_aspect,
+            y_aspect: self.y_aspect,
+        }
+    }
+
+    fn plane_range(&self, index: u8) -> Option<core::ops::Range<usize>> {
+        if index >= self.n_planes {
+            return None;
+        }
+        let plane_len = self.plane_len();
+        let start = usize::from(index) * plane_len;
+        Some(start..start + plane_len)
+    }
+}
+
 /// Encode an [`Ilbm`] into a FORM ILBM byte stream with chunks BMHD, CMAP
 /// (omitted when the palette is empty), CAMG, and BODY, in that order.
 ///
@@ -173,6 +321,8 @@ pub fn encode(image: &Ilbm, compression: Compression) -> Result<Vec<u8>, EncodeE
 
 /// Decode a FORM ILBM byte stream into chunky indexed form.
 ///
+/// This is [`decode_planar`] followed by [`Planar::to_ilbm`].
+///
 /// # Errors
 ///
 /// - [`DecodeError::BadMagic`] — not a `FORM`, or the form type is not
@@ -189,6 +339,16 @@ pub fn encode(image: &Ilbm, compression: Compression) -> Result<Vec<u8>, EncodeE
 /// - [`DecodeError::Corrupt`] — CMAP length not a multiple of 3, or a
 ///   ByteRun1 run overrunning its scanline.
 pub fn decode(bytes: &[u8]) -> Result<Ilbm, DecodeError> {
+    decode_planar(bytes).map(|planar| planar.to_ilbm())
+}
+
+/// Decode a FORM ILBM byte stream into planar form, keeping the bitplanes
+/// as the BODY stores them. See [`Planar`] for the layout.
+///
+/// # Errors
+///
+/// The same as [`decode`], which is built on this function.
+pub fn decode_planar(bytes: &[u8]) -> Result<Planar, DecodeError> {
     if bytes.len() < 12 {
         return Err(DecodeError::Truncated {
             what: "FORM header",
@@ -214,7 +374,7 @@ pub fn decode(bytes: &[u8]) -> Result<Ilbm, DecodeError> {
     let mut camg = 0u32;
     // The decoded BODY with the BMHD geometry it was decoded against
     // (`header` may in principle be replaced by a later BMHD chunk):
-    // (width, height, n_planes, x_aspect, y_aspect, pixels).
+    // (width, height, n_planes, x_aspect, y_aspect, bitplanes).
     let mut body: Option<(u16, u16, u8, u8, u8, Vec<u8>)> = None;
 
     while pos + 8 <= form_end {
@@ -274,17 +434,17 @@ pub fn decode(bytes: &[u8]) -> Result<Ilbm, DecodeError> {
         pos = data_end + (size & 1); // Even-length chunk padding.
     }
 
-    let (width, height, n_planes, x_aspect, y_aspect, pixels) =
+    let (width, height, n_planes, x_aspect, y_aspect, bitplanes) =
         body.ok_or(DecodeError::MissingChunk { id: "BODY" })?;
-    Ok(Ilbm {
+    Ok(Planar {
         width,
         height,
         n_planes,
         palette,
-        pixels,
         camg,
         x_aspect,
         y_aspect,
+        bitplanes,
     })
 }
 
@@ -357,24 +517,30 @@ fn parse_bmhd(data: &[u8]) -> Result<Bmhd, DecodeError> {
     })
 }
 
-/// Decode a BODY chunk's scanlines into chunky indexed pixels, row-major
-/// `width × height` entries.
+/// Decode a BODY chunk's scanlines into plane-major bitplanes, the layout
+/// [`Planar`] documents.
 fn decode_body(bmhd: &Bmhd, body: &[u8]) -> Result<Vec<u8>, DecodeError> {
-    let width = usize::from(bmhd.width);
     let height = usize::from(bmhd.height);
     let planes = usize::from(bmhd.n_planes);
     let row_len = row_bytes(bmhd.width);
+    let plane_len = row_len * height;
     // masking = 1 (hasMask) interleaves one extra mask scanline per row,
-    // which this chunky decoder skips. masking = 2/3 (transparent colour /
+    // which is read and discarded. masking = 2/3 (transparent colour /
     // lasso) carry no extra plane data.
     let scanlines_per_row = planes + usize::from(bmhd.masking == 1);
 
-    let mut pixels = vec![0u8; width * height];
+    let mut bitplanes = vec![0u8; plane_len * planes];
+    let mut mask_row = vec![0u8; row_len];
     let mut cursor = 0usize;
-    let mut plane_row = vec![0u8; row_len];
 
     for y in 0..height {
         for scanline in 0..scanlines_per_row {
+            let out = if scanline < planes {
+                let start = scanline * plane_len + y * row_len;
+                &mut bitplanes[start..start + row_len]
+            } else {
+                &mut mask_row[..]
+            };
             match bmhd.compression {
                 0 => {
                     let end = cursor
@@ -383,25 +549,16 @@ fn decode_body(bmhd: &Bmhd, body: &[u8]) -> Result<Vec<u8>, DecodeError> {
                         .ok_or(DecodeError::Truncated {
                             what: "BODY scanline",
                         })?;
-                    plane_row.copy_from_slice(&body[cursor..end]);
+                    out.copy_from_slice(&body[cursor..end]);
                     cursor = end;
                 }
-                _ => unpack_byte_run1(body, &mut cursor, &mut plane_row)?,
-            }
-            if scanline >= planes {
-                continue; // Mask scanline: skipped.
-            }
-            let row_pixels = &mut pixels[y * width..(y + 1) * width];
-            for (x, pixel) in row_pixels.iter_mut().enumerate() {
-                if plane_row[x / 8] & (0x80 >> (x % 8)) != 0 {
-                    *pixel |= 1 << scanline;
-                }
+                _ => unpack_byte_run1(body, &mut cursor, out)?,
             }
         }
     }
     // Trailing BODY bytes (some writers over-pad) are tolerated.
 
-    Ok(pixels)
+    Ok(bitplanes)
 }
 
 /// Unpack exactly one ByteRun1 scanline (`out.len()` bytes) from `body`,
