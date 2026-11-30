@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.5...format198x-commodore-amiga-adf-v0.3.6) - 2026-11-30
+
+### Fixed
+
+- *(amiga-adf)* read files whose names use Latin-1 characters
+
 ## [0.3.5](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.4...format198x-commodore-amiga-adf-v0.3.5) - 2026-11-07
 
 ### Added
