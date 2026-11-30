@@ -50,9 +50,11 @@ jobs:
         # Netpbm for ILBM, VICE's c1541 for D71/D81, Hatari's hmsa for MSA,
         # amitools' xdftool for ADF. CPython's zlib, for DEFLATE, is already on
         # the runner.
+        # Retry each download: this check is required, and one unreachable
+        # mirror should not block a merge.
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends netpbm vice hatari
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install --yes --no-install-recommends netpbm vice hatari
           pipx install amitools
       - name: Compare with the reference tools
         run: |
