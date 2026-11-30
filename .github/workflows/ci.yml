@@ -47,11 +47,13 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
       - name: Install reference tools
-        # Netpbm for ILBM, VICE's c1541 for D71/D81, Hatari's hmsa for MSA.
-        # CPython's zlib, for DEFLATE, is already on the runner.
+        # Netpbm for ILBM, VICE's c1541 for D71/D81, Hatari's hmsa for MSA,
+        # amitools' xdftool for ADF. CPython's zlib, for DEFLATE, is already on
+        # the runner.
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends netpbm vice hatari
+          pipx install amitools
       - name: Compare with the reference tools
         run: |
           set +e

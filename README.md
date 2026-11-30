@@ -114,6 +114,7 @@ comparison actually ran. These checks are the evidence for level 1 in
 | Check | Crate | Tool | Direction |
 |---|---|---|---|
 | `ilbm-decode`, `ilbm-encode` | Amiga ILBM | Netpbm (`ppmtoilbm`, `ilbmtoppm`) | each way |
+| `adf-read`, `adf-write` | Amiga ADF | amitools' `xdftool` (`fsck` and `read` for our disks) | each way |
 | `d71` | C128 D71 | VICE `c1541` | both |
 | `d81` | C64 D81 | VICE `c1541` | both |
 | `msa` | Atari ST MSA | Hatari `hmsa`, over three synthetic `.st` images the runner generates | both |

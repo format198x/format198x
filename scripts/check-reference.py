@@ -27,6 +27,8 @@ PYTHON_VERSION = [
 
 # crate: the crate the check exercises, without its format198x- prefix.
 # version: arguments that make the tool print its version, or None.
+# package: for a tool installed with pip or pipx, the Python distribution whose
+#   version the tool's own interpreter reports, when the tool has no flag.
 # env: variables for the test; {tool}, {scratch} and {fixtures} are filled in.
 # fixtures: a generator that writes public synthetic inputs into {fixtures}.
 # evidence: files the test leaves in {scratch} whose hashes the record keeps.
@@ -78,6 +80,26 @@ CHECKS = {
         "direction": "both",
         "env": {"FORMAT198X_HMSA": "{tool}", "FORMAT198X_ST_CORPUS_DIR": "{fixtures}"},
         "fixtures": "synthetic_st",
+    },
+    "adf-read": {
+        "crate": "commodore-amiga-adf",
+        "tool": "xdftool",
+        "version": None,
+        "package": "amitools",
+        "target": ["--test", "xdftool"],
+        "test": "disks_xdftool_writes_read_back_here",
+        "direction": "xdftool-write/format198x-read",
+        "env": {"FORMAT198X_XDFTOOL": "{tool}"},
+    },
+    "adf-write": {
+        "crate": "commodore-amiga-adf",
+        "tool": "xdftool",
+        "version": None,
+        "package": "amitools",
+        "target": ["--test", "xdftool"],
+        "test": "disks_this_crate_writes_pass_xdftool",
+        "direction": "format198x-write/xdftool-fsck-and-read",
+        "env": {"FORMAT198X_XDFTOOL": "{tool}"},
     },
     "deflate-decode": {
         "crate": "deflate",
@@ -188,6 +210,20 @@ def run_check(name, selected):
             if spec["version"] is not None:
                 version = subprocess.run(
                     [executable, *spec["version"]],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                record["tool"]["version"] = (version.stdout + version.stderr).strip()
+            if "package" in spec:
+                interpreter = Path(executable).resolve().parent / "python"
+                version = subprocess.run(
+                    [
+                        str(interpreter),
+                        "-I",
+                        "-c",
+                        f"import importlib.metadata as m; print('{spec['package']}', m.version('{spec['package']}'))",
+                    ],
                     capture_output=True,
                     text=True,
                     check=False,
