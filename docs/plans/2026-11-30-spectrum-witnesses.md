@@ -40,3 +40,14 @@ deliberate mutation of the crate fails it.
    read, compressed pages flagged plain, the compression flag ignored. One
    mutation survived: swapping version 2's machine modes, because `snapconv`
    writes only version 3. The Z80 version 1 and 2 readers have no witness.
+3. **RZX:** `rzxdump` reads our uncompressed recordings: header, creator,
+   snapshot and input blocks, and each frame's instruction count, `IN`
+   count and repeat marker. `rzxtool -u` inflates our compressed recordings
+   and writes our frames back, and the snapshot `rzxtool -e` extracts from
+   them carries our registers and memory, read by `snapdump`. The compressed
+   recordings `rzxtool` writes decode here, frames and snapshot. `rzxdump`
+   does not print `IN` bytes, so those are checked through the round trips.
+   `rzxcheck` verifies signatures only and is not used. Do-nothing tools
+   fail all three checks. Mutations that failed them: repeat marker never
+   written, reserved byte moved after the T-states, snapshot length one
+   short, repeats read as no inputs, T-states read a byte early.

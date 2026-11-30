@@ -169,7 +169,11 @@ level = 0
 level = 0
 
 [sinclair-zx-spectrum-rzx]
-level = 0
+level = 1
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+]
 
 [sinclair-zx-spectrum-scr]
 level = 0
