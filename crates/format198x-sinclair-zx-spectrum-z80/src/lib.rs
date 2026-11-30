@@ -24,8 +24,9 @@
 //! # What this crate does not decide
 //!
 //! The hardware mode's meaning depends on the version; [`Z80Snapshot::machine`]
-//! applies the published table. How a machine loads a snapshot is the
-//! emulator's business.
+//! and [`Z80Snapshot::interface`] apply the published table and the
+//! "modify hardware" bit. How a machine loads a snapshot is the emulator's
+//! business.
 
 /// One 16K memory page.
 pub const PAGE_LEN: usize = 0x4000;
@@ -65,23 +66,26 @@ impl Version {
     }
 }
 
-/// The machine a hardware mode names, per the published table.
+/// The computer a snapshot was taken on, per the published hardware table
+/// and byte 37's "modify hardware" bit. An interface attached to it is
+/// [`Interface`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Machine {
+    /// 16K Spectrum: a 48K mode with the "modify hardware" bit set.
+    Spectrum16K,
     /// 48K Spectrum.
     Spectrum48K,
-    /// 48K with Interface 1.
-    Spectrum48KInterface1,
     /// 48K with a SamRam.
     SamRam,
-    /// 48K with an M.G.T. disk interface (version 3 only).
-    Spectrum48KMgt,
     /// 128K Spectrum.
     Spectrum128K,
-    /// 128K with Interface 1.
-    Spectrum128KInterface1,
-    /// 128K with an M.G.T. disk interface (version 3 only).
-    Spectrum128KMgt,
+    /// Spectrum +2: mode 12, or a 128K mode with the "modify hardware" bit
+    /// set.
+    SpectrumPlus2,
+    /// Spectrum +2A: mode 13, or a +3 mode with the "modify hardware" bit
+    /// set.
+    SpectrumPlus2A,
     /// Spectrum +3 (mode 7, and mode 8 as some emulators wrongly wrote it).
     SpectrumPlus3,
     /// Pentagon 128K.
@@ -90,10 +94,6 @@ pub enum Machine {
     Scorpion256,
     /// Didaktik Kompakt.
     DidaktikKompakt,
-    /// Spectrum +2.
-    SpectrumPlus2,
-    /// Spectrum +2A.
-    SpectrumPlus2A,
     /// Timex Computer 2048.
     Tc2048,
     /// Timex Computer 2068.
@@ -102,6 +102,17 @@ pub enum Machine {
     Ts2068,
     /// A mode the table does not list.
     Unknown(u8),
+}
+
+/// An interface the hardware mode says is attached.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Interface {
+    /// Sinclair Interface 1.
+    Interface1,
+    /// An M.G.T. disk interface, a DISCiPLE or +D (version 3 only; byte 86
+    /// says which).
+    Mgt,
 }
 
 /// The register set, with every bit the format keeps.
@@ -168,6 +179,7 @@ pub struct Z80Snapshot {
 
 /// Why a snapshot could not be read or written.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Z80Error {
     /// Shorter than the 30-byte header.
     TooShort,
@@ -331,47 +343,65 @@ impl Z80Snapshot {
         self.extension.first().copied()
     }
 
-    /// The machine the hardware mode names. Modes 3 to 6 mean different
+    /// The computer the snapshot was taken on. Modes 3 to 6 mean different
     /// machines in versions 2 and 3; modes 7 and up, the extensions other
     /// emulators added, mean the same in both, since some of those emulators
-    /// write version 2 files.
+    /// write version 2 files. Bit 7 of byte 37, "modify hardware", makes a
+    /// 48K a 16K, a 128K a +2 and a +3 a +2A.
     #[must_use]
     pub fn machine(&self) -> Machine {
-        let Some(mode) = self.hardware_mode() else {
-            return Machine::Spectrum48K;
-        };
-        let common = match mode {
-            0 => Some(Machine::Spectrum48K),
-            1 => Some(Machine::Spectrum48KInterface1),
-            2 => Some(Machine::SamRam),
-            128 => Some(Machine::Ts2068),
-            _ => None,
-        };
-        if let Some(machine) = common {
-            return machine;
+        let (machine, _) = self.hardware();
+        if self.extension.get(3).is_some_and(|flags| flags & 0x80 != 0) {
+            return match machine {
+                Machine::Spectrum48K | Machine::SamRam => Machine::Spectrum16K,
+                Machine::Spectrum128K => Machine::SpectrumPlus2,
+                Machine::SpectrumPlus3 => Machine::SpectrumPlus2A,
+                other => other,
+            };
         }
+        machine
+    }
+
+    /// The interface the hardware mode says is attached, if any.
+    #[must_use]
+    pub fn interface(&self) -> Option<Interface> {
+        self.hardware().1
+    }
+
+    /// The hardware mode read with the table for this snapshot's version,
+    /// before the "modify hardware" bit.
+    fn hardware(&self) -> (Machine, Option<Interface>) {
+        let Some(mode) = self.hardware_mode() else {
+            return (Machine::Spectrum48K, None);
+        };
+        let interface1 = Some(Interface::Interface1);
+        let mgt = Some(Interface::Mgt);
         if self.version == Version::V2 {
             match mode {
-                3 => return Machine::Spectrum128K,
-                4 => return Machine::Spectrum128KInterface1,
-                5 | 6 => return Machine::Unknown(mode),
+                3 => return (Machine::Spectrum128K, None),
+                4 => return (Machine::Spectrum128K, interface1),
+                5 | 6 => return (Machine::Unknown(mode), None),
                 _ => {}
             }
         }
         match mode {
-            3 => Machine::Spectrum48KMgt,
-            4 => Machine::Spectrum128K,
-            5 => Machine::Spectrum128KInterface1,
-            6 => Machine::Spectrum128KMgt,
-            7 | 8 => Machine::SpectrumPlus3,
-            9 => Machine::Pentagon128,
-            10 => Machine::Scorpion256,
-            11 => Machine::DidaktikKompakt,
-            12 => Machine::SpectrumPlus2,
-            13 => Machine::SpectrumPlus2A,
-            14 => Machine::Tc2048,
-            15 => Machine::Tc2068,
-            other => Machine::Unknown(other),
+            0 => (Machine::Spectrum48K, None),
+            1 => (Machine::Spectrum48K, interface1),
+            2 => (Machine::SamRam, None),
+            3 => (Machine::Spectrum48K, mgt),
+            4 => (Machine::Spectrum128K, None),
+            5 => (Machine::Spectrum128K, interface1),
+            6 => (Machine::Spectrum128K, mgt),
+            7 | 8 => (Machine::SpectrumPlus3, None),
+            9 => (Machine::Pentagon128, None),
+            10 => (Machine::Scorpion256, None),
+            11 => (Machine::DidaktikKompakt, None),
+            12 => (Machine::SpectrumPlus2, None),
+            13 => (Machine::SpectrumPlus2A, None),
+            14 => (Machine::Tc2048, None),
+            15 => (Machine::Tc2068, None),
+            128 => (Machine::Ts2068, None),
+            other => (Machine::Unknown(other), None),
         }
     }
 
@@ -708,48 +738,84 @@ mod tests {
 
     #[test]
     fn the_hardware_table_depends_on_the_version() {
+        use Interface::{Interface1, Mgt};
         let mut snap = v3(0);
         let cases = [
-            (0, Machine::Spectrum48K),
-            (1, Machine::Spectrum48KInterface1),
-            (2, Machine::SamRam),
-            (3, Machine::Spectrum48KMgt),
-            (5, Machine::Spectrum128KInterface1),
-            (6, Machine::Spectrum128KMgt),
-            (7, Machine::SpectrumPlus3),
-            (8, Machine::SpectrumPlus3),
-            (9, Machine::Pentagon128),
-            (10, Machine::Scorpion256),
-            (11, Machine::DidaktikKompakt),
-            (12, Machine::SpectrumPlus2),
-            (13, Machine::SpectrumPlus2A),
-            (14, Machine::Tc2048),
-            (15, Machine::Tc2068),
-            (128, Machine::Ts2068),
-            (77, Machine::Unknown(77)),
+            (0, Machine::Spectrum48K, None),
+            (1, Machine::Spectrum48K, Some(Interface1)),
+            (2, Machine::SamRam, None),
+            (3, Machine::Spectrum48K, Some(Mgt)),
+            (4, Machine::Spectrum128K, None),
+            (5, Machine::Spectrum128K, Some(Interface1)),
+            (6, Machine::Spectrum128K, Some(Mgt)),
+            (7, Machine::SpectrumPlus3, None),
+            (8, Machine::SpectrumPlus3, None),
+            (9, Machine::Pentagon128, None),
+            (10, Machine::Scorpion256, None),
+            (11, Machine::DidaktikKompakt, None),
+            (12, Machine::SpectrumPlus2, None),
+            (13, Machine::SpectrumPlus2A, None),
+            (14, Machine::Tc2048, None),
+            (15, Machine::Tc2068, None),
+            (128, Machine::Ts2068, None),
+            (77, Machine::Unknown(77), None),
         ];
-        for (mode, machine) in cases {
+        for (mode, machine, interface) in cases {
             snap.extension[0] = mode;
             assert_eq!(snap.machine(), machine, "v3 mode {mode}");
+            assert_eq!(snap.interface(), interface, "v3 mode {mode}");
         }
         // Version 2 differs from 3 at modes 3 to 6 only.
         snap.version = Version::V2;
         let v2 = [
-            (3, Machine::Spectrum128K),
-            (4, Machine::Spectrum128KInterface1),
-            (5, Machine::Unknown(5)),
-            (6, Machine::Unknown(6)),
+            (3, Machine::Spectrum128K, None),
+            (4, Machine::Spectrum128K, Some(Interface1)),
+            (5, Machine::Unknown(5), None),
+            (6, Machine::Unknown(6), None),
         ];
-        for (mode, machine) in v2 {
+        for (mode, machine, interface) in v2 {
             snap.extension[0] = mode;
             assert_eq!(snap.machine(), machine, "v2 mode {mode}");
+            assert_eq!(snap.interface(), interface, "v2 mode {mode}");
         }
-        for (mode, machine) in cases {
+        for (mode, machine, interface) in cases {
             if !(3..=6).contains(&mode) {
                 snap.extension[0] = mode;
                 assert_eq!(snap.machine(), machine, "v2 mode {mode}");
+                assert_eq!(snap.interface(), interface, "v2 mode {mode}");
             }
         }
+    }
+
+    #[test]
+    fn the_modify_hardware_bit_makes_a_16k_a_plus_2_or_a_plus_2a() {
+        let mut snap = v3(0);
+        snap.extension[3] = 0x80;
+        let cases = [
+            (0, Machine::Spectrum16K, None),
+            (1, Machine::Spectrum16K, Some(Interface::Interface1)),
+            (2, Machine::Spectrum16K, None),
+            (3, Machine::Spectrum16K, Some(Interface::Mgt)),
+            (4, Machine::SpectrumPlus2, None),
+            (5, Machine::SpectrumPlus2, Some(Interface::Interface1)),
+            (6, Machine::SpectrumPlus2, Some(Interface::Mgt)),
+            (7, Machine::SpectrumPlus2A, None),
+            (8, Machine::SpectrumPlus2A, None),
+            (9, Machine::Pentagon128, None),
+            (14, Machine::Tc2048, None),
+            (128, Machine::Ts2068, None),
+        ];
+        for (mode, machine, interface) in cases {
+            snap.extension[0] = mode;
+            assert_eq!(snap.machine(), machine, "mode {mode}");
+            assert_eq!(snap.interface(), interface, "mode {mode}");
+        }
+        snap.version = Version::V2;
+        snap.extension[0] = 3;
+        assert_eq!(snap.machine(), Machine::SpectrumPlus2, "v2 mode 3");
+        // The other bits of byte 37 change nothing.
+        snap.extension[3] = 0x7F;
+        assert_eq!(snap.machine(), Machine::Spectrum128K, "v2 mode 3, bits 0-6");
     }
 
     #[test]

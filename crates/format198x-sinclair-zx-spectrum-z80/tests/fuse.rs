@@ -8,8 +8,9 @@
 //! - this crate, reading those same bytes, reports what `snapdump` reports;
 //! - the `.z80` `snapconv` writes from them decodes here to the same machine
 //!   state;
-//! - for every hardware mode in version 2 and 3 headers, this crate names
-//!   the machine libspectrum loads, or both refuse it.
+//! - for every hardware mode in version 2 and 3 headers, with byte 37's
+//!   "modify hardware" bit clear and set, this crate names the machine and
+//!   interface libspectrum loads, or both refuse the mode.
 //!
 //! Each page mixes noise with the runs the compression treats specially, so
 //! a compression mistake shows as a wrong page.
@@ -22,9 +23,6 @@
 //! - libspectrum loads a SamRam as a plain 48K, so it cannot tell mode 2
 //!   from mode 0;
 //! - libspectrum has no Didaktik Kompakt and refuses mode 11;
-//! - libspectrum applies bit 7 of byte 37 (a 48K becomes a 16K, a 128K a
-//!   +2, a +3 a +2A) and this crate does not, so every header here leaves
-//!   that bit clear;
 //! - libspectrum ignores the rule that a byte 12 of `$FF` reads as 1, so no
 //!   header here uses it.
 //!
@@ -34,7 +32,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use format198x_sinclair_zx_spectrum_z80::{Machine, Registers, Version, Z80Snapshot};
+use format198x_sinclair_zx_spectrum_z80::{Interface, Machine, Registers, Version, Z80Snapshot};
 
 /// One 16K page: noise that differs from page to page, with the runs the
 /// compression has rules for laid over it.
@@ -234,27 +232,32 @@ fn run(variable: &str, default: &str, args: &[&str]) -> String {
     text
 }
 
-/// How libspectrum reports a machine this crate names: the machine name
-/// `snapdump` prints, and whether it marks Interface 1 or an M.G.T.
-/// interface active. `None` for a machine libspectrum does not have.
-fn libspectrum_view(machine: Machine) -> Option<(&'static str, bool, bool)> {
-    Some(match machine {
-        Machine::Spectrum48K | Machine::SamRam => ("Spectrum 48K", false, false),
-        Machine::Spectrum48KInterface1 => ("Spectrum 48K", true, false),
-        Machine::Spectrum48KMgt => ("Spectrum 48K", false, true),
-        Machine::Spectrum128K => ("Spectrum 128K", false, false),
-        Machine::Spectrum128KInterface1 => ("Spectrum 128K", true, false),
-        Machine::Spectrum128KMgt => ("Spectrum 128K", false, true),
-        Machine::SpectrumPlus3 => ("Spectrum +3", false, false),
-        Machine::Pentagon128 => ("Pentagon 128K", false, false),
-        Machine::Scorpion256 => ("Scorpion ZS 256", false, false),
-        Machine::SpectrumPlus2 => ("Spectrum +2", false, false),
-        Machine::SpectrumPlus2A => ("Spectrum +2A", false, false),
-        Machine::Tc2048 => ("Timex TC2048", false, false),
-        Machine::Tc2068 => ("Timex TC2068", false, false),
-        Machine::Ts2068 => ("Timex TS2068", false, false),
-        Machine::DidaktikKompakt | Machine::Unknown(_) => return None,
-    })
+/// How libspectrum reports a machine and interface this crate names: the
+/// machine name `snapdump` prints, and whether it marks Interface 1 or an
+/// M.G.T. interface active. `None` for a machine libspectrum does not have.
+fn libspectrum_view(
+    machine: Machine,
+    interface: Option<Interface>,
+) -> Option<(&'static str, bool, bool)> {
+    let name = match machine {
+        Machine::Spectrum16K => "Spectrum 16K",
+        Machine::Spectrum48K | Machine::SamRam => "Spectrum 48K",
+        Machine::Spectrum128K => "Spectrum 128K",
+        Machine::SpectrumPlus2 => "Spectrum +2",
+        Machine::SpectrumPlus2A => "Spectrum +2A",
+        Machine::SpectrumPlus3 => "Spectrum +3",
+        Machine::Pentagon128 => "Pentagon 128K",
+        Machine::Scorpion256 => "Scorpion ZS 256",
+        Machine::Tc2048 => "Timex TC2048",
+        Machine::Tc2068 => "Timex TC2068",
+        Machine::Ts2068 => "Timex TS2068",
+        _ => return None,
+    };
+    Some((
+        name,
+        interface == Some(Interface::Interface1),
+        interface == Some(Interface::Mgt),
+    ))
 }
 
 /// The machine `snapdump` reports, as [`libspectrum_view`] describes it.
@@ -272,12 +275,13 @@ fn dumped_machine(dump: &str) -> (&str, bool, bool) {
 /// and every RAM page.
 fn assert_reads_alike(dump: &str, snap: &Z80Snapshot, label: &str) {
     let machine = snap.machine();
-    let view = libspectrum_view(machine)
+    let interface = snap.interface();
+    let view = libspectrum_view(machine, interface)
         .unwrap_or_else(|| panic!("{label}: libspectrum has no {machine:?}"));
     assert_eq!(
         dumped_machine(dump),
         view,
-        "{label}: our machine {machine:?}"
+        "{label}: our {machine:?} with {interface:?}"
     );
     let r = snap.registers;
     for (name, value) in [
@@ -326,7 +330,7 @@ fn assert_reads_alike(dump: &str, snap: &Z80Snapshot, label: &str) {
         format!("{:02X}", snap.border),
         "{label}: our border"
     );
-    if view.0 != "Spectrum 48K" {
+    if !matches!(view.0, "Spectrum 16K" | "Spectrum 48K") {
         let port = snap.port_7ffd().expect("a 128K header");
         assert_eq!(
             field(dump, "128 mem:"),
@@ -520,41 +524,50 @@ fn every_hardware_mode_names_the_machine_libspectrum_loads() {
     let scratch = Scratch::new("modes");
     let modes = (0..=16).chain([127, 128, 129, 255]);
     for version in [Version::V2, Version::V3] {
-        for mode in modes.clone() {
-            let label = format!("{version:?} mode {mode}");
-            let mut extension = extension(version, mode, 0x1B, 0);
-            if version == Version::V3 {
-                // An M.G.T. interface of type 16, a +D, which libspectrum
-                // marks active; other modes ignore the byte.
-                extension[49] = 16;
-            }
-            let snapshot = Z80Snapshot {
-                version,
-                registers: registers(),
-                border: 5,
-                samrom: false,
-                emulator_flags: 0,
-                extension,
-                pages: Vec::new(),
-            };
-            let file = scratch.path(&format!("{version:?}-{mode}.z80"));
-            let bytes = snapshot.encode(false).expect("encode");
-            std::fs::write(&file, &bytes).expect("our snapshot");
-            let (loaded, dump) = try_run("SNAPDUMP", "snapdump", &[text(&file)]);
-            let ours = Z80Snapshot::parse(&bytes).expect("parse").machine();
-            match libspectrum_view(ours) {
-                Some(view) => {
-                    assert!(
-                        loaded,
-                        "{label}: we read {ours:?}, libspectrum refused:\n{dump}"
-                    );
-                    assert_eq!(dumped_machine(&dump), view, "{label}: we read {ours:?}");
+        // Byte 37 clear, then with "modify hardware" set.
+        for flags in [0x00, 0x80] {
+            for mode in modes.clone() {
+                let label = format!("{version:?} mode {mode} byte 37 {flags:#04X}");
+                let mut extension = extension(version, mode, 0x1B, 0);
+                extension[3] = flags;
+                if version == Version::V3 {
+                    // An M.G.T. interface of type 16, a +D, which
+                    // libspectrum marks active; other modes ignore the byte.
+                    extension[49] = 16;
                 }
-                None => assert!(
-                    !loaded,
-                    "{label}: we read {ours:?}, libspectrum loaded {:?}",
-                    dumped_machine(&dump)
-                ),
+                let snapshot = Z80Snapshot {
+                    version,
+                    registers: registers(),
+                    border: 5,
+                    samrom: false,
+                    emulator_flags: 0,
+                    extension,
+                    pages: Vec::new(),
+                };
+                let file = scratch.path(&format!("{version:?}-{flags}-{mode}.z80"));
+                let bytes = snapshot.encode(false).expect("encode");
+                std::fs::write(&file, &bytes).expect("our snapshot");
+                let (loaded, dump) = try_run("SNAPDUMP", "snapdump", &[text(&file)]);
+                let read = Z80Snapshot::parse(&bytes).expect("parse");
+                let (machine, interface) = (read.machine(), read.interface());
+                match libspectrum_view(machine, interface) {
+                    Some(view) => {
+                        assert!(
+                            loaded,
+                            "{label}: we read {machine:?} with {interface:?}, libspectrum refused:\n{dump}"
+                        );
+                        assert_eq!(
+                            dumped_machine(&dump),
+                            view,
+                            "{label}: we read {machine:?} with {interface:?}"
+                        );
+                    }
+                    None => assert!(
+                        !loaded,
+                        "{label}: we read {machine:?}, libspectrum loaded {:?}",
+                        dumped_machine(&dump)
+                    ),
+                }
             }
         }
     }

@@ -52,8 +52,10 @@ deliberate mutation of the crate fails it.
    read as version 3, version 1 pages reordered, version 1 border bits
    shifted, version 1 R bit 7 dropped. Not comparable: SamRam (libspectrum
    loads it as a 48K), the Didaktik Kompakt (libspectrum refuses mode 11,
-   and the check requires that), byte 37's "modify hardware" bit, and
-   byte 12 of `$FF`.
+   and the check requires that), and byte 12 of `$FF`. Byte 37's "modify
+   hardware" bit was not comparable either until 0.2.0 (#142) gave the
+   crate a 16K machine and split interfaces out of `Machine`; the sweep
+   now runs every mode with the bit clear and set.
 3. **RZX:** `rzxdump` reads our uncompressed recordings: header, creator,
    snapshot and input blocks, and each frame's instruction count, `IN`
    count and repeat marker. `rzxtool -u` inflates our compressed recordings
