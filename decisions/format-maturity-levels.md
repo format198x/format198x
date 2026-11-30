@@ -1,8 +1,8 @@
 # Every crate carries an evidence level
 
-**Status:** Proposed — draft for review, not yet binding
+**Status:** Active
 
-**Proposed:** 2026-11-30
+**Decided:** 2026-11-30
 
 ## Decision
 
@@ -23,6 +23,9 @@ for the next level.
 
 Levels are cumulative. A crate states its level as a fact about evidence
 that exists, never as a target.
+
+Steve accepted this on 2026-11-30, with the four answers under "Settled
+questions" below.
 
 ## Why
 
@@ -52,17 +55,24 @@ each crate can actually be trusted to do.
 
 ## How a level is recorded
 
-Each crate states its level in its `Cargo.toml`:
+`levels.toml`, at the workspace root, holds one entry per crate:
 
 ```toml
-[package.metadata.format198x]
+[commodore-amiga-ilbm]
 level = 1
 evidence = ["https://github.com/format198x/format198x/actions/workflows/ci.yml"]
 ```
 
 `evidence` links what the level rests on: the CI job for a witness, and the
-posted corpus record and decision records for level 2. The format198x.github.io
-crate list shows each crate's level beside its version.
+posted corpus record and decision records for level 2. The file sits outside
+every crate's package, so recording or changing a level never triggers a
+release. Keeping it in each crate's `Cargo.toml` was considered and rejected:
+it would have released all 52 crates to add the field, and released a crate
+again every time its level changed.
+
+`scripts/levels.py` validates the file and writes `levels.json`, which the
+format198x.github.io crate list reads to show each crate's level beside its
+version.
 
 ## Where every crate stands today
 
@@ -133,24 +143,22 @@ The quickest gains are D71, D81, MSA and DEFLATE, whose witnesses already
 exist and only need to run in CI, and ADF, which needs only an xdftool check
 to stand at level 2.
 
-## Open questions for review
+## Settled questions
 
-1. **Cumulative, or separate marks?** A single cumulative level is simplest
-   to read, but it puts ADF at 0 today despite period evidence most crates
-   lack. The alternative is three separate marks per crate (witnessed,
-   grounded, stable). I recommend the single level, because the fix for ADF
-   is cheap and the rule stays easy to state.
-2. **Where the site reads levels.** crates.io's API does not return
-   `[package.metadata]`. The site could fetch each published `Cargo.toml`
-   from GitHub, or the workspace could generate one `levels.json` in CI.
-   I recommend the generated file, checked in CI against the manifests.
-3. **Enforcement.** A CI check could refuse a level above 0 without an
-   `evidence` link, and a level above 1 without a decision record naming the
-   period authority. I recommend adding it once the first crates move.
-4. **A crate with no possible witness.** Some formats have no independent
-   implementation that can run. I recommend allowing level 1 by an explicit
-   exemption in the crate's decision record, naming why, rather than
-   capping those crates at 0.
+1. **One cumulative level, not separate marks.** It is the simplest to read
+   and to state. ADF stands at 0 until its witness runs, which is cheap to
+   fix, and the rule stays the same for every crate.
+2. **The site reads a generated `levels.json`.** crates.io's API does not
+   return package metadata. CI checks that the committed `levels.json`
+   matches `levels.toml`.
+3. **CI enforces the evidence.** `levels.py --check` fails for a crate
+   missing from `levels.toml` or unknown to the workspace, for a level above
+   0 without an `evidence` link or a Reference check that exercises it, and
+   for a level above 1 without a decision record naming its period
+   authority.
+4. **A format with no runnable independent implementation** may stand at
+   level 1 by an explicit exemption in its decision record, which names why
+   no witness can run. It is never capped at 0 for want of one.
 
 ## Drift triggers
 
