@@ -71,7 +71,9 @@ fn identifies_by_magic_at_1080_not_by_extension() {
 #[test]
 #[ignore = "needs a real MOD corpus on disk; set MOD198X_CORPUS"]
 fn decodes_a_directory_of_real_modules() {
-    use format198x_commodore_amiga_mod::{MAGIC_OFFSET, decode, encode};
+    use format198x_commodore_amiga_mod::{
+        MAGIC_OFFSET, decode, decode_truncated, encode, encode_truncated,
+    };
 
     const HEADER_LEN: usize = MAGIC_OFFSET + 4;
     const PATTERN_LEN: usize = 1024;
@@ -93,6 +95,7 @@ fn decodes_a_directory_of_real_modules() {
     let mut differing = Vec::new();
     let mut with_trailing: Vec<(String, usize, usize, usize)> = Vec::new();
     let mut short_of_orders: Vec<String> = Vec::new();
+    let mut truncated: Vec<(String, usize)> = Vec::new();
 
     for entry in std::fs::read_dir(&corpus).expect("read the corpus directory") {
         let entry = entry.expect("read directory entry");
@@ -112,7 +115,19 @@ fn decodes_a_directory_of_real_modules() {
             .into_owned();
 
         checked += 1;
-        let module = decode(&bytes).unwrap_or_else(|e| panic!("decode {path:?}: {e}"));
+        // A module cut short of its sample data is read as the players read
+        // it, and reported by name; anything else decode refuses fails here.
+        let (module, truncation) = match decode(&bytes) {
+            Ok(module) => (module, None),
+            Err(refusal) => {
+                let (module, truncation) = decode_truncated(&bytes).unwrap_or_else(|e| {
+                    panic!("decode {path:?}: {refusal}; decode_truncated: {e}")
+                });
+                assert!(truncation.is_truncated(), "decode {path:?}: {refusal}");
+                truncated.push((name.clone(), truncation.missing_bytes()));
+                (module, Some(truncation))
+            }
+        };
 
         // The decoded pattern count has to cover every pattern the song
         // plays. A count clamped below what the order table plays is the
@@ -141,7 +156,11 @@ fn decodes_a_directory_of_real_modules() {
             ));
         }
 
-        let reencoded = encode(&module).unwrap_or_else(|e| panic!("encode {path:?}: {e}"));
+        let reencoded = match &truncation {
+            None => encode(&module),
+            Some(truncation) => encode_truncated(&module, truncation),
+        }
+        .unwrap_or_else(|e| panic!("encode {path:?}: {e}"));
         if reencoded == bytes {
             identical += 1;
         } else {
@@ -158,6 +177,13 @@ fn decodes_a_directory_of_real_modules() {
         eprintln!(
             "  trailing: {name} ({len} bytes); kept {kept} patterns where the size rule alone wanted {size_rule}"
         );
+    }
+    eprintln!(
+        "{}/{checked} were truncated, read with decode_truncated",
+        truncated.len()
+    );
+    for (name, missing) in &truncated {
+        eprintln!("  truncated: {name} ({missing} sample bytes missing)");
     }
     eprintln!("{identical}/{checked} round-tripped byte-identical");
 
