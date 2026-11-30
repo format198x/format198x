@@ -5,9 +5,10 @@ EA-IFF-85 `FORM ILBM` chunk container Amiga paint programs (DPaint and
 others) save natively. Dependency-free (`core`/`std` only), deterministic,
 and panic-free on malformed input.
 
-It handles interleaved bitplane images in chunky indexed form: the `BMHD`
-header, an optional `CMAP` palette, the `CAMG` viewmode longword, and a
-`BODY` of per-plane scanlines, either raw or ByteRun1 (PackBits) packed.
+It handles interleaved bitplane images in chunky indexed form, or as the
+bitplanes themselves: the `BMHD` header, an optional `CMAP` palette, the
+`CAMG` viewmode longword, and a `BODY` of per-plane scanlines, either raw or
+ByteRun1 (PackBits) packed.
 
 ## Decode an image
 
@@ -17,6 +18,19 @@ use format198x_commodore_amiga_ilbm::decode;
 let bytes = std::fs::read("picture.iff")?;
 let image = decode(&bytes)?;
 let pixel_index = image.pixels[0]; // chunky indexed, row-major
+```
+
+## Decode the bitplanes
+
+```rust
+use format198x_commodore_amiga_ilbm::decode_planar;
+
+let bytes = std::fs::read("picture.iff")?;
+let mut image = decode_planar(&bytes)?;
+let plane = image.plane_mut(0).expect("every image has plane 0");
+plane[0] ^= 0x80; // flip bit 0 of the top-left pixel's index
+let mut pixels = Vec::new();
+image.write_chunky(&mut pixels); // reuses `pixels` on the next call
 ```
 
 ## Encode an image
@@ -49,10 +63,14 @@ call, rather than the format carrying only one option.
   chunk; its first four payload bytes are the form type (`ILBM` here). This
   codec's errors reflect that: there is no `DecodeError::WrongLength` because
   there is no single fixed file length to check — see [`DecodeError`].
-- **Chunky, not planar, at the API boundary.** [`Ilbm::pixels`] holds one
+- **Chunky by default, planar on request.** [`Ilbm::pixels`] holds one
   index per pixel, row-major. `encode`/`decode` do the interleave into (and
   out of) per-plane scanlines, word-padded per the ILBM row format —
   [`row_bytes`] computes a scanline's padded length for a given width.
+  [`decode_planar`] stops before that step and returns a [`Planar`] whose
+  planes are stored one after another, each `row_bytes × height` bytes, for
+  work that edits bitplanes directly, such as applying ANIM deltas. `decode`
+  is `decode_planar` followed by the chunky conversion, so the two agree.
 - **ByteRun1 (PackBits).** `compression = 1` packs each plane scanline
   independently: a non-negative control byte copies `n + 1` literal bytes, a
   negative one repeats the next byte `1 - n` times. This crate's packer only
