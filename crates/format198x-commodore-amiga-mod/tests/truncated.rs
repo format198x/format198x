@@ -198,3 +198,33 @@ fn a_stored_pattern_only_unplayed_entries_name_is_kept() {
     assert_eq!(module.patterns.len(), 2);
     assert_eq!(module.samples[0].data[..], pcm[..2900]);
 }
+
+#[test]
+fn a_cut_of_whole_patterns_is_not_read_as_fewer_patterns() {
+    // Cut 1024 or 2048 bytes, one or two patterns' worth, from the end of
+    // the sample: what is left still divides into whole patterns, so file
+    // size alone would read one or zero patterns and take the sample from
+    // pattern 1's bytes. The song plays pattern 1, so the file is short.
+    let (bytes, pcm) = with_orders(2, 2, &[(1, 1)]);
+    for cut in [1024, 2048] {
+        let short = &bytes[..bytes.len() - cut];
+        assert!(
+            matches!(decode(short), Err(DecodeError::Truncated { .. })),
+            "decode must refuse a {cut}-byte cut"
+        );
+
+        let (module, truncation) = decode_truncated(short).expect("decode_truncated");
+        assert_eq!(module.patterns.len(), 2, "{cut}-byte cut");
+        assert_eq!(
+            module.samples[0].data[..],
+            pcm[..3000 - cut],
+            "{cut}-byte cut"
+        );
+        assert_eq!(truncation.missing_bytes(), cut);
+        assert_eq!(
+            encode_truncated(&module, &truncation).expect("encode"),
+            short,
+            "{cut}-byte cut"
+        );
+    }
+}
