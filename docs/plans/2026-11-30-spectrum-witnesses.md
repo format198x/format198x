@@ -39,7 +39,21 @@ deliberate mutation of the crate fails it.
    bit 7 dropped, run counts one short; SZX IFFs swapped on write and on
    read, compressed pages flagged plain, the compression flag ignored. One
    mutation survived: swapping version 2's machine modes, because `snapconv`
-   writes only version 3. The Z80 version 1 and 2 readers have no witness.
+   writes only version 3, so the Z80 version 1 and 2 readers had no witness.
+
+   Follow-up: this crate now reads the same files `snapdump` reads and must
+   report what it reports, field by field, and a new check, `z80-modes`,
+   sweeps hardware modes 0 to 16, 127 to 129 and 255 in version 2 and 3
+   headers. The sweep found a real bug: the crate read version 2 modes 7
+   and up (+3, Pentagon, Scorpion, +2, +2A and the Timex machines) as
+   unknown, though World of Spectrum's table says they can appear in either
+   version, as libspectrum reads them. Mutations that now fail: the old
+   version 2 table, version 2's modes 3 and 4 swapped, a version 2 header
+   read as version 3, version 1 pages reordered, version 1 border bits
+   shifted, version 1 R bit 7 dropped. Not comparable: SamRam (libspectrum
+   loads it as a 48K), the Didaktik Kompakt (libspectrum refuses mode 11,
+   and the check requires that), byte 37's "modify hardware" bit, and
+   byte 12 of `$FF`.
 3. **RZX:** `rzxdump` reads our uncompressed recordings: header, creator,
    snapshot and input blocks, and each frame's instruction count, `IN`
    count and repeat marker. `rzxtool -u` inflates our compressed recordings
