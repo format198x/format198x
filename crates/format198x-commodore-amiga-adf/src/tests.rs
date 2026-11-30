@@ -5,6 +5,7 @@ use crate::read::*;
 use crate::write::*;
 
 mod bitmap_slack;
+mod latin1_names;
 
 /// Follow the on-disk structure to read a top-level file's bytes back —
 /// validating the root hash table, file header, data-pointer table, and
