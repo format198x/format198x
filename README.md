@@ -121,6 +121,8 @@ comparison actually ran. These checks are the evidence for level 1 in
 | `d71` | C128 D71 | VICE `c1541` | both |
 | `d81` | C64 D81 | VICE `c1541` | both |
 | `msa` | Atari ST MSA | Hatari `hmsa`, over three synthetic `.st` images the runner generates | both |
+| `tap-list`, `tap-convert` | Spectrum TAP | Fuse's `tzxlist` and `tapeconv` (libspectrum) | each way |
+| `tzx-list`, `tzx-convert` | TZX | Fuse's `tzxlist` and `tapeconv` (libspectrum) | each way |
 | `deflate-decode`, `deflate-encode` | DEFLATE | CPython's `zlib` and `gzip` | each way |
 
 To run them locally, install the tools and Python 3.11 or later, then:

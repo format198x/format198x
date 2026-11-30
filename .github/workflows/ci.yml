@@ -48,14 +48,14 @@ jobs:
         run: rustup toolchain install
       - name: Install reference tools
         # Netpbm for ILBM, VICE's c1541 and petcat for D64/D71/D81/BASIC,
-        # Hatari's hmsa for MSA, OpenMPT and xmp for MOD, amitools' xdftool
-        # for ADF. CPython's zlib, for DEFLATE, is already on
+        # Hatari's hmsa for MSA, OpenMPT and xmp for MOD, Fuse's utilities
+        # (libspectrum) for Spectrum tapes, amitools' xdftool for ADF. CPython's zlib, for DEFLATE, is already on
         # the runner.
         # Retry each download: this check is required, and one unreachable
         # mirror should not block a merge.
         run: |
           sudo apt-get -o Acquire::Retries=5 update
-          sudo apt-get -o Acquire::Retries=5 install --yes --no-install-recommends netpbm vice hatari openmpt123 xmp
+          sudo apt-get -o Acquire::Retries=5 install --yes --no-install-recommends netpbm vice hatari openmpt123 xmp fuse-emulator-utils
           pipx install amitools
       - name: Compare with the reference tools
         run: |
