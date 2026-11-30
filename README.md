@@ -125,6 +125,7 @@ round-tripped.
 |---|---|---|
 | `pp20` | `FORMAT198X_PP20_ADF_FIXTURE` | The Gathering '92 music disk ADF (Disk 1 of 3) |
 | `mod` | `MOD198X_CORPUS` | A directory of real ProTracker-family modules |
+| `wb30` | `FORMAT198X_WB30_ADF_FIXTURE` | Commodore's Workbench 3.0 Workbench disk (Disk 2 of 6), which is `DOS\3` |
 
 ```sh
 FORMAT198X_PP20_ADF_FIXTURE=/path/to/disk.adf MOD198X_CORPUS=/path/to/modules \

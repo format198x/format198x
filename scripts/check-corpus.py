@@ -18,7 +18,7 @@ OBSERVATION_LINES = 40
 CHECKS = {
     "pp20": {
         "crate": "format198x-commodore-amiga-powerpacker",
-        "test_file": "pp20",
+        "target": ["--test", "pp20"],
         "test": "decrunches_a_genuine_pp20_module",
         "variable": "FORMAT198X_PP20_ADF_FIXTURE",
         "kind": "file",
@@ -26,11 +26,19 @@ CHECKS = {
     },
     "mod": {
         "crate": "format198x-commodore-amiga-mod",
-        "test_file": "mod_format",
+        "target": ["--test", "mod_format"],
         "test": "decodes_a_directory_of_real_modules",
         "variable": "MOD198X_CORPUS",
         "kind": "directory",
         "describes": "directory of real ProTracker-family modules",
+    },
+    "wb30": {
+        "crate": "format198x-commodore-amiga-adf",
+        "target": ["--lib"],
+        "test": "tests::international::reads_every_file_on_the_workbench_3_0_disk",
+        "variable": "FORMAT198X_WB30_ADF_FIXTURE",
+        "kind": "file",
+        "describes": "Commodore Workbench 3.0 Workbench disk (DOS\\3, international)",
     },
 }
 
@@ -60,7 +68,7 @@ def run_check(check, selected):
     record = {
         "check": check,
         "crate": spec["crate"],
-        "test": f"tests/{spec['test_file']}.rs::{spec['test']}",
+        "test": " ".join([*spec["target"], spec["test"]]),
         "fixture": {"variable": spec["variable"], "describes": spec["describes"]},
     }
     if not selected:
@@ -86,8 +94,7 @@ def run_check(check, selected):
                 "--locked",
                 "-p",
                 spec["crate"],
-                "--test",
-                spec["test_file"],
+                *spec["target"],
                 "--",
                 "--ignored",
                 "--exact",
