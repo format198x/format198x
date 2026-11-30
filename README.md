@@ -110,7 +110,38 @@ python3 scripts/check-ilbm-reference.py --strict
 
 Use `--check decode` or `--check encode` to select one direction; the other
 is recorded as `not_run`. Each runner covers only its own generated, public
-fixture. Private corpora need their own evidence and never run in public CI.
+fixture.
+
+### Private corpora
+
+Some checks need real media this repository never commits, so they run only
+where the media is, never in public CI. `scripts/check-corpus.py` runs them
+and prints the same kind of JSON record. It identifies each fixture by
+SHA-256, or a directory by a manifest hash over its files, never by local
+path. It also keeps what the test reported, such as how many modules
+round-tripped.
+
+| Check | Fixture variable | What it needs |
+|---|---|---|
+| `pp20` | `FORMAT198X_PP20_ADF_FIXTURE` | The Gathering '92 music disk ADF (Disk 1 of 3) |
+| `mod` | `MOD198X_CORPUS` | A directory of real ProTracker-family modules |
+
+```sh
+FORMAT198X_PP20_ADF_FIXTURE=/path/to/disk.adf MOD198X_CORPUS=/path/to/modules \
+    python3 scripts/check-corpus.py --strict
+```
+
+Without `--strict`, an unset fixture is recorded as `skipped`. The runner sets
+`FORMAT198X_REQUIRE_FIXTURES`, which makes the tests themselves fail rather than
+skip when their fixture is missing. Running the ignored tests directly with
+`cargo test -- --ignored` still skips quietly.
+
+### Evidence in release notes
+
+A release note that claims a check against a reference tool or real media
+links its evidence: the CI run for a reference check, or a strict local
+record, from a clean checkout, for a private corpus. A green CI run alone
+does not show that a corpus check ran.
 
 ## Licence
 

@@ -249,10 +249,18 @@ fn malformed_input_never_panics() {
 /// FORMAT198X_PP20_ADF_FIXTURE="/path/to/10 Best Tunes ... (Disk 1 of 3).adf" \
 ///     cargo test -p format198x-commodore-amiga-powerpacker -- --ignored
 /// ```
+///
+/// or use `scripts/check-corpus.py --check pp20` for an evidence record.
 #[test]
 #[ignore = "needs a real Gathering '92 ADF on disk; set FORMAT198X_PP20_ADF_FIXTURE"]
 fn decrunches_a_genuine_pp20_module() {
     let Ok(path) = std::env::var("FORMAT198X_PP20_ADF_FIXTURE") else {
+        // `scripts/check-corpus.py` sets this, so an evidence run whose
+        // fixture went missing fails instead of reporting a pass.
+        assert!(
+            std::env::var_os("FORMAT198X_REQUIRE_FIXTURES").is_none(),
+            "FORMAT198X_PP20_ADF_FIXTURE is not set, but fixtures are required"
+        );
         eprintln!("skipping: FORMAT198X_PP20_ADF_FIXTURE not set");
         return;
     };
