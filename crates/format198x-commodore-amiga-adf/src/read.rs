@@ -8,11 +8,18 @@ use crate::layout::*;
 // Read side
 // ---------------------------------------------------------------------------
 
-/// A directory / file header's AmigaDOS name (length-capped, lossy UTF-8).
+/// A directory / file header's AmigaDOS name (length-capped).
+///
+/// AmigaDOS names are ISO-8859-1, and every Latin-1 byte is the Unicode code
+/// point of the same value, so each byte maps to one `char` and the stored
+/// bytes can be recovered exactly. [`name_hash`] and [`name_eq`] rely on that.
 pub(crate) fn header_name(img: &[u8], blk: u32) -> String {
     let b = block(img, blk);
     let len = (b[BSIZE - 80] as usize).min(MAX_NAME);
-    String::from_utf8_lossy(&b[BSIZE - 79..BSIZE - 79 + len]).into_owned()
+    b[BSIZE - 79..BSIZE - 79 + len]
+        .iter()
+        .map(|&byte| char::from(byte))
+        .collect()
 }
 
 /// Append a header/extension block's data-block pointers, in file order (the

@@ -132,9 +132,16 @@ pub(crate) fn has_boot_code(img: &[u8]) -> bool {
 
 /// AmigaDOS filename hash → slot in a 72-entry table. `h = len; for each byte
 /// h = (h*13 + toupper(c)) & 0x7ff; slot = h % 72`.
+///
+/// The bytes are the name's ISO-8859-1 bytes, which are its `char` values (see
+/// [`header_name`](crate::read::header_name)), not its UTF-8 encoding. On the
+/// `DOS\0` and `DOS\1` volumes this crate opens, `toupper` folds only `a`–`z`;
+/// the Latin-1 letters fold only on international volumes (`DOS\2` and up).
+/// A `char` above U+00FF cannot be on disk; it hashes to some slot, and
+/// [`name_eq`] then matches nothing there.
 pub(crate) fn name_hash(name: &str) -> usize {
-    let mut h = name.len() as u32;
-    for c in name.bytes() {
+    let mut h = name.chars().count() as u32;
+    for c in name.chars() {
         h = h
             .wrapping_mul(13)
             .wrapping_add(c.to_ascii_uppercase() as u32)
@@ -143,15 +150,13 @@ pub(crate) fn name_hash(name: &str) -> usize {
     (h as usize) % HT_SIZE
 }
 
-/// AmigaDOS pathname equality: deterministic byte-oriented ASCII case folding.
-/// Names are validated as ASCII on write; locale and Unicode folding are not
-/// part of the on-disk filesystem contract.
+/// AmigaDOS pathname equality, folding only ASCII letters, as `DOS\0` and
+/// `DOS\1` volumes do. Compares `char`s, so Latin-1 names read from disk match
+/// exactly; locale and Unicode folding are not part of the on-disk contract.
 pub(crate) fn name_eq(left: &str, right: &str) -> bool {
-    left.len() == right.len()
-        && left
-            .bytes()
-            .zip(right.bytes())
-            .all(|(a, b)| a.eq_ignore_ascii_case(&b))
+    left.chars()
+        .map(|c| c.to_ascii_uppercase())
+        .eq(right.chars().map(|c| c.to_ascii_uppercase()))
 }
 
 /// Write a `name_len`-prefixed AmigaDOS name into `block` ending at its tail
