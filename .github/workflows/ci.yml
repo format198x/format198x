@@ -36,20 +36,22 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
       - name: Install reference tools
+        # Netpbm for ILBM, VICE's c1541 for D71/D81, Hatari's hmsa for MSA.
+        # CPython's zlib, for DEFLATE, is already on the runner.
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends netpbm
-      - name: Amiga ILBM against Netpbm
+          sudo apt-get install --yes --no-install-recommends netpbm vice hatari
+      - name: Compare with the reference tools
         run: |
           set +e
-          python3 scripts/check-ilbm-reference.py --strict > "$RUNNER_TEMP/ilbm.json"
+          python3 scripts/check-reference.py --strict > "$RUNNER_TEMP/reference.json"
           status=$?
           set -e
-          cat "$RUNNER_TEMP/ilbm.json"
+          cat "$RUNNER_TEMP/reference.json"
           {
-            echo '### Amiga ILBM against Netpbm'
+            echo '### Reference checks'
             echo '```json'
-            cat "$RUNNER_TEMP/ilbm.json"
+            cat "$RUNNER_TEMP/reference.json"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"

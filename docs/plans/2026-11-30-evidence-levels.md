@@ -5,6 +5,9 @@ the recommended answer to each open question. Levels live in one workspace
 file, not in each crate's `Cargo.toml`, so recording or changing a level never
 triggers a release. One PR per step; each is verified before the next.
 
+Steps 2 and 3 run in the other order: `levels.py` checks each level-1 crate
+against the reference runner's table, so the runner comes first.
+
 1. **Accept the decision.** Mark it Active, settle the four open questions as
    recommended, and describe `levels.toml` as the record. *Verify:* the record
    reads as binding and names every mechanism the later steps build.

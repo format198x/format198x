@@ -86,31 +86,37 @@ standalone consumer. Emu198x's format layouts all move here regardless; see
 
 ## Reference validation
 
-Some crates are checked against an independent tool that reads and writes
-the same format, in both directions: their encoder with our decoder, and our
-encoder with their decoder. Each such format has a runner in `scripts/` that
-prints a JSON evidence record: the result of each direction, the tool's
-version and binary SHA-256, the hashes of the inputs actually used, and the
-Git revision. `--strict` makes a missing tool a failure rather than a skip.
+Some crates are checked against an independent implementation of their
+format, in both directions where the format has two: their encoder with our
+decoder, and our encoder with their decoder. `scripts/check-reference.py`
+runs every such check and prints a JSON evidence record: each check's result
+and direction, the tool's version and binary SHA-256, the hashes of any
+inputs it generated, and the Git revision. `--strict` makes a missing tool a
+failure rather than a skip.
 
-CI's **Reference checks** job installs the tools and runs every runner with
-`--strict` on each pull request and push to `main`, and shows the evidence
-record in the run summary. A missing tool there fails the job, so a green run
-means the comparison actually ran.
+CI's **Reference checks** job installs the tools and runs it with `--strict`
+on each pull request and push to `main`, and shows the record in the run
+summary. A missing tool there fails the job, so a green run means every
+comparison actually ran. These checks are the evidence for level 1 in
+[`decisions/format-maturity-levels.md`](decisions/format-maturity-levels.md).
 
-| Format | Tool | Runner |
-|---|---|---|
-| Amiga ILBM | Netpbm (`ppmtoilbm`, `ilbmtoppm`) | `scripts/check-ilbm-reference.py` |
+| Check | Crate | Tool | Direction |
+|---|---|---|---|
+| `ilbm-decode`, `ilbm-encode` | Amiga ILBM | Netpbm (`ppmtoilbm`, `ilbmtoppm`) | each way |
+| `d71` | C128 D71 | VICE `c1541` | both |
+| `d81` | C64 D81 | VICE `c1541` | both |
+| `msa` | Atari ST MSA | Hatari `hmsa`, over three synthetic `.st` images the runner generates | both |
+| `deflate-decode`, `deflate-encode` | DEFLATE | CPython's `zlib` and `gzip` | each way |
 
-To run one locally, install the tool and Python 3.11 or later, then:
+To run them locally, install the tools and Python 3.11 or later, then:
 
 ```sh
-python3 scripts/check-ilbm-reference.py --strict
+python3 scripts/check-reference.py --strict
 ```
 
-Use `--check decode` or `--check encode` to select one direction; the other
-is recorded as `not_run`. Each runner covers only its own generated, public
-fixture.
+Use `--check NAME` or `--crate CRATE` (without the `format198x-` prefix) to
+select checks; the rest are recorded as `not_run`. Every check uses public,
+generated inputs.
 
 ### Private corpora
 
