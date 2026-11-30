@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.6...format198x-commodore-amiga-adf-v0.3.7) - 2026-11-30
+
+### Added
+
+- *(amiga-adf)* read Workbench 3.0's international (DOS\3) volumes
+
+### Fixed
+
+- *(amiga-adf)* accept Commodore's own Workbench 2.x and 3.1 disks in check
+
 ## [0.3.6](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.5...format198x-commodore-amiga-adf-v0.3.6) - 2026-11-30
 
 ### Fixed
