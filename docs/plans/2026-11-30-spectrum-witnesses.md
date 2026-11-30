@@ -22,3 +22,21 @@ tools run from a Docker image; CI installs the Ubuntu package.
 
 Each step: passes locally and in CI; a do-nothing tool fails it; one
 deliberate mutation of the crate fails it.
+
+## Verification
+
+1. **TAP and TZX** (#134): passed locally against fuse-emulator-utils 1.4.3
+   and in CI; do-nothing tools and crate mutations failed it.
+2. **SNA, Z80 and SZX:** `snapdump` checks every register, IFF1 and IFF2,
+   IM, border, paging, AY state and each RAM page's SHA-1; SZX adds T-states,
+   `MEMPTR` and the halted flag. `snapconv`'s output decodes here to the same
+   state and memory. Cases: SNA 48K and 128K; Z80 versions 1, 2 and 3 for a
+   48K, a 128K and a +3, compressed and not; SZX for the same machines with
+   pages at every deflate level and uncompressed. libspectrum compresses the
+   SZX pages it writes, so the family's inflater reads zlib's output.
+   Do-nothing tools fail all six checks. Mutations that failed them: SNA
+   IX/IY swapped, 128K banks misordered; Z80 a run after a literal `$ED`, R
+   bit 7 dropped, run counts one short; SZX IFFs swapped on write and on
+   read, compressed pages flagged plain, the compression flag ignored. One
+   mutation survived: swapping version 2's machine modes, because `snapconv`
+   writes only version 3. The Z80 version 1 and 2 readers have no witness.
