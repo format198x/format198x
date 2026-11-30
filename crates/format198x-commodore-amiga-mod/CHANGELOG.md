@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-mod-v0.1.4...format198x-commodore-amiga-mod-v0.2.0) - 2026-11-30
+
+### Added
+
+- *(mod)* [**breaking**] refuse to encode a song that plays a pattern the module does not hold
+
 ## [0.1.4](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-mod-v0.1.3...format198x-commodore-amiga-mod-v0.1.4) - 2026-11-30
 
 ### Fixed
