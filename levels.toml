@@ -35,7 +35,14 @@ evidence = [
 level = 0
 
 [commodore-amiga-adf]
-level = 0
+level = 2
+decision = "decisions/commodore-amiga-adf.md"
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+  "https://github.com/format198x/format198x/pull/118",
+  "https://github.com/format198x/format198x/issues/57#issuecomment-7275712033",
+]
 
 [commodore-amiga-hunk]
 level = 0

@@ -16,6 +16,27 @@ Layout was taken as ground truth from a known-good disk and cross-checked agains
 ADFlib and gadf, per the evidence rule in [`../AGENTS.md`](../AGENTS.md): prefer a
 round-trip against a real image over a restatement of a secondary source.
 
+## Period authority
+
+Added 2026-11-30 under
+[`format-maturity-levels.md`](format-maturity-levels.md): Commodore's own
+software and disks decide what a correct ADF is. That means AmigaDOS's
+filesystem in Kickstart, Workbench's `Format` and `Install`, and the disks
+Commodore shipped, read from the TOSEC-verified Workbench 1.2 to 3.1 sets.
+Modern tools, xdftool and ADFlib among them, are witnesses. They catch
+mistakes, but when they disagree with Commodore, Commodore wins.
+
+The judgement calls this has settled so far:
+
+- The HD boot block's root pointer stays 880, as `Install` writes it (#82).
+- Bitmap padding past the last block is sound free or clear: 1.x `Format`
+  leaves it clear, and 2.04 and later mark it free (#109; "Native bitmap
+  slack" below).
+- International volumes, as every Workbench 3.0 disk is, are read (#113;
+  "Scope" below).
+- 1.x `Format`'s sector filler in an uninstalled boot block is not a broken
+  bootstrap (#115).
+
 ## Constraints that bind
 
 **Deterministic output.** Dates are zeroed and images are byte-stable across
