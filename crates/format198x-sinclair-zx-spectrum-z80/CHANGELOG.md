@@ -11,7 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(z80)* read version 2 extension hardware modes as the machines they name
+- `machine()` now reads hardware modes 7 and up in a version 2 snapshot as
+  the machines they name: +3, Pentagon, Scorpion, Didaktik Kompakt, +2,
+  +2A, TC2048, TC2068 and TS2068. It used to report them as unknown. Some
+  emulators write these modes into version 2 files, so the format allows
+  them in either version, and libspectrum reads them this way.
+
+### Tests
+
+- The version 1 and 2 readers are now checked against libspectrum:
+  `snapdump` reads the same files, and the two readers must agree on the
+  machine, registers, paging, AY state and memory. A new reference check
+  sweeps every hardware mode in version 2 and 3 headers.
+
+## 0.1.0 - 2026-10-27
 
 ### Added
 
