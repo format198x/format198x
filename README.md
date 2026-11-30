@@ -124,7 +124,7 @@ comparison actually ran. These checks are the evidence for level 1 in
 | `tap-list`, `tap-convert` | Spectrum TAP | Fuse's `tzxlist` and `tapeconv` (libspectrum) | each way |
 | `tzx-list`, `tzx-convert` | TZX | Fuse's `tzxlist` and `tapeconv` (libspectrum) | each way |
 | `sna-dump`, `sna-convert` | Spectrum SNA | Fuse's `snapdump` and `snapconv` (libspectrum) | each way |
-| `z80-dump`, `z80-convert` | Spectrum Z80 | Fuse's `snapdump` and `snapconv` (libspectrum) | each way |
+| `z80-dump`, `z80-modes`, `z80-convert` | Spectrum Z80 | Fuse's `snapdump` and `snapconv` (libspectrum); `snapdump` also reads the same version 1 and 2 files as this crate, and every hardware mode | each way |
 | `szx-dump`, `szx-convert` | Spectrum SZX | Fuse's `snapdump` and `snapconv` (libspectrum) | each way |
 | `rzx-dump`, `rzx-inflate`, `rzx-convert` | Spectrum RZX | Fuse's `rzxdump`, `rzxtool` and `snapdump` (libspectrum) | each way |
 | `bas-list`, `bas-zmakebas` | Spectrum BASIC | Fuse's `listbasic` (libspectrum) against captured ROM LIST output; `zmakebas` | each way |

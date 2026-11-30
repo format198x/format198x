@@ -213,6 +213,15 @@ CHECKS = {
         "direction": "format198x-write/libspectrum-read",
         "env": {"SNAPDUMP": "{tool}"},
     },
+    "z80-modes": {
+        "crate": "sinclair-zx-spectrum-z80",
+        "tool": "snapdump",
+        "version": ["--version"],
+        "target": ["--test", "fuse"],
+        "test": "every_hardware_mode_names_the_machine_libspectrum_loads",
+        "direction": "format198x-read/libspectrum-read",
+        "env": {"SNAPDUMP": "{tool}"},
+    },
     "z80-convert": {
         "crate": "sinclair-zx-spectrum-z80",
         "tool": "snapconv",
