@@ -84,23 +84,33 @@ standalone consumer. Emu198x's format layouts all move here regardless; see
 - **Deterministic** — the same inputs always produce identical bytes.
 - **Panic-free reads** — malformed input yields a typed error, never a panic.
 
-## ILBM reference validation
+## Reference validation
 
-With Netpbm and Python 3.11 or later installed, run:
+Some crates are checked against an independent tool that reads and writes
+the same format, in both directions: their encoder with our decoder, and our
+encoder with their decoder. Each such format has a runner in `scripts/` that
+prints a JSON evidence record: the result of each direction, the tool's
+version and binary SHA-256, the hashes of the inputs actually used, and the
+Git revision. `--strict` makes a missing tool a failure rather than a skip.
+
+CI's **Reference checks** job installs the tools and runs every runner with
+`--strict` on each pull request and push to `main`, and shows the evidence
+record in the run summary. A missing tool there fails the job, so a green run
+means the comparison actually ran.
+
+| Format | Tool | Runner |
+|---|---|---|
+| Amiga ILBM | Netpbm (`ppmtoilbm`, `ilbmtoppm`) | `scripts/check-ilbm-reference.py` |
+
+To run one locally, install the tool and Python 3.11 or later, then:
 
 ```sh
 python3 scripts/check-ilbm-reference.py --strict
 ```
 
-The runner compares decoded pixels in both directions using a generated,
-public fixture. It records each result, tool version and binary SHA-256,
-input hashes, and Git revision. Use `--check decode` or `--check encode` to
-select one direction. The other direction is recorded as `not_run`.
-
-Without `--strict`, a missing tool is a reported skip. For a release claim,
-use a clean checkout and retain the strict evidence record with a passing
-result for each direction claimed. This runner covers its generated ILBM
-fixture. Private corpora and other formats need their own evidence.
+Use `--check decode` or `--check encode` to select one direction; the other
+is recorded as `not_run`. Each runner covers only its own generated, public
+fixture. Private corpora need their own evidence and never run in public CI.
 
 ## Licence
 
