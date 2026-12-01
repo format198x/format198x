@@ -9,5 +9,8 @@ readme = "README.md"
 keywords = ["csw", "cassette", "tape", "retro"]
 categories = ["encoding", "multimedia::audio"]
 
+[dependencies]
+format198x-deflate = { version = "0.1.0", path = "../format198x-deflate" }
+
 [lints]
 workspace = true
