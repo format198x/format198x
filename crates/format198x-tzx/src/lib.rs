@@ -129,16 +129,6 @@ pub enum Error {
         /// Number available there.
         available: usize,
     },
-    /// The parser does not know how to frame this block type.
-    ///
-    /// No longer returned: an unlisted ID is framed by the extension rule.
-    /// The variant stays so that code matching it still compiles.
-    UnknownBlock {
-        /// Unsupported type byte.
-        id: u8,
-        /// Absolute offset of the type byte.
-        at: usize,
-    },
     /// A caller-provided block has bytes after its declared body.
     TrailingBlockData {
         /// Block type.
@@ -177,9 +167,6 @@ impl fmt::Display for Error {
                 f,
                 "TZX block ${id:02X} needs {need} bytes at offset {at}, but only {available} remain"
             ),
-            Self::UnknownBlock { id, at } => {
-                write!(f, "unknown TZX block ${id:02X} at offset {at}")
-            }
             Self::TrailingBlockData {
                 id,
                 expected,
