@@ -1,7 +1,11 @@
 //! Full-size TR-DOS disk images. See the
 //! [TR-DOS reference](https://github.com/stevehill1981/198x/blob/main/reference/by-system/sinclair-zx-spectrum/trdos-reference.md#geometry).
 
+mod pack;
+
 use std::fmt;
+
+pub use pack::{File, PackError, pack_files};
 
 pub const SECTOR_SIZE: usize = 256;
 pub const SECTORS_PER_TRACK: usize = 16;
