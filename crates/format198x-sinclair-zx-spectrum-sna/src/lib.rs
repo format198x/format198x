@@ -104,6 +104,7 @@ pub struct Sna {
 
 /// Why a snapshot could not be read or written.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SnaError {
     /// Shorter than a 48K snapshot.
     TooShort {
@@ -131,6 +132,15 @@ pub enum SnaError {
         /// The stack pointer before the push.
         sp: u16,
     },
+    /// Bytes follow the snapshot: a 48K snapshot is 49,179 bytes, and a
+    /// 128K one 131,103 or 147,487, as its paged bank decides.
+    TrailingData {
+        /// How many.
+        len: usize,
+    },
+    /// The paged bank is 2 or 5, so it is stored twice, and the two copies
+    /// differ.
+    DuplicateBankDiffers(u8),
 }
 
 impl core::fmt::Display for SnaError {
@@ -152,6 +162,13 @@ impl core::fmt::Display for SnaError {
                 f,
                 ".SNA 128K needs five other 16K banks, or six when bank 2 or 5 is paged"
             ),
+            Self::TrailingData { len } => {
+                write!(f, ".SNA has {len} bytes after the snapshot")
+            }
+            Self::DuplicateBankDiffers(bank) => write!(
+                f,
+                ".SNA stores paged bank {bank} twice, and the copies differ"
+            ),
             Self::StackOutsideRam { sp } => write!(
                 f,
                 "cannot push PC below SP=${sp:04X}: the stack must lie in RAM above $4001"
@@ -167,6 +184,23 @@ fn other_bank_count(paged: u8) -> usize {
     if paged == 2 || paged == 5 { 6 } else { 5 }
 }
 
+/// When the paged bank is 2 or 5, the third 16K block repeats it, and the
+/// two copies must match.
+fn check_duplicate(ram: &[u8], port_7ffd: u8) -> Result<(), SnaError> {
+    let paged = port_7ffd & 0x07;
+    let first = match paged {
+        5 => 0,
+        2 => 1,
+        _ => return Ok(()),
+    };
+    let block = |n: usize| &ram[n * BANK_LEN..(n + 1) * BANK_LEN];
+    if block(first) == block(2) {
+        Ok(())
+    } else {
+        Err(SnaError::DuplicateBankDiffers(paged))
+    }
+}
+
 fn read_u16(data: &[u8], pos: usize) -> u16 {
     u16::from_le_bytes([data[pos], data[pos + 1]])
 }
@@ -174,10 +208,15 @@ fn read_u16(data: &[u8], pos: usize) -> u16 {
 impl Sna {
     /// Parse a `.sna` file. Anything longer than 48K is read as 128K.
     ///
+    /// A damaged file is refused, never repaired: the format fixes a 128K
+    /// snapshot's length by its paged bank, and a paged bank 2 or 5 is
+    /// stored twice, identically.
+    ///
     /// # Errors
     ///
-    /// Returns an error when the file is shorter than 48K, or longer but
-    /// missing the 128K fields or banks.
+    /// Returns an error when the file is shorter than 48K, longer but
+    /// missing the 128K fields or banks, longer than its paged bank allows,
+    /// or holds two different copies of the paged bank.
     pub fn parse(data: &[u8]) -> Result<Self, SnaError> {
         if data.len() < SNA_48K_LEN {
             return Err(SnaError::TooShort { len: data.len() });
@@ -225,6 +264,12 @@ impl Sna {
                 expected,
             });
         }
+        if data.len() > expected {
+            return Err(SnaError::TrailingData {
+                len: data.len() - expected,
+            });
+        }
+        check_duplicate(&ram, port_7ffd)?;
         let other_banks = data[ext_end..expected]
             .chunks(BANK_LEN)
             .map(<[u8]>::to_vec)
@@ -344,6 +389,7 @@ impl Sna {
             {
                 return Err(SnaError::BadBanks);
             }
+            check_duplicate(&self.ram, ext.port_7ffd)?;
             out.extend_from_slice(&ext.pc.to_le_bytes());
             out.push(ext.port_7ffd);
             out.push(ext.trdos);
@@ -427,10 +473,17 @@ mod tests {
 
     fn snapshot_128k(paged: u8) -> Sna {
         let count = other_bank_count(paged);
+        let mut ram: Vec<u8> = (0..RAM_LEN).map(|i| (i / BANK_LEN) as u8 + 0x10).collect();
+        // A paged bank 2 or 5 is stored twice, identically.
+        match paged {
+            5 => ram.copy_within(0..BANK_LEN, 2 * BANK_LEN),
+            2 => ram.copy_within(BANK_LEN..2 * BANK_LEN, 2 * BANK_LEN),
+            _ => {}
+        }
         Sna {
             registers: registers(),
             border: 1,
-            ram: (0..RAM_LEN).map(|i| (i / BANK_LEN) as u8 + 0x10).collect(),
+            ram,
             extension: Some(Extension128 {
                 pc: 0x1234,
                 port_7ffd: 0x10 | paged,
@@ -492,6 +545,47 @@ mod tests {
     }
 
     #[test]
+    fn bytes_after_the_snapshot_are_refused() {
+        let mut bytes = Sna::new_48k(registers(), 0x8000, 0, vec![0; RAM_LEN])
+            .expect("builds")
+            .encode()
+            .expect("encodes");
+        bytes.extend_from_slice(&[0; 10]);
+        // Too few bytes for the 128K fields.
+        assert!(matches!(
+            Sna::parse(&bytes),
+            Err(SnaError::TruncatedExtension { .. })
+        ));
+        let mut bytes = snapshot_128k(0).encode().expect("encodes");
+        bytes.push(7);
+        assert_eq!(Sna::parse(&bytes), Err(SnaError::TrailingData { len: 1 }));
+        // Six banks, but bank 0 is paged, so only five belong.
+        let mut bytes = snapshot_128k(0).encode().expect("encodes");
+        bytes.extend(std::iter::repeat_n(0, BANK_LEN));
+        assert_eq!(
+            Sna::parse(&bytes),
+            Err(SnaError::TrailingData { len: BANK_LEN })
+        );
+    }
+
+    #[test]
+    fn a_duplicated_bank_must_match() {
+        for paged in [2u8, 5] {
+            let bytes = snapshot_128k(paged).encode().expect("encodes");
+            assert!(Sna::parse(&bytes).is_ok(), "bank {paged}");
+            let mut bytes = bytes;
+            bytes[27 + 2 * BANK_LEN + 9] ^= 1;
+            assert_eq!(
+                Sna::parse(&bytes),
+                Err(SnaError::DuplicateBankDiffers(paged))
+            );
+            let mut sna = snapshot_128k(paged);
+            sna.ram[2 * BANK_LEN] ^= 1;
+            assert_eq!(sna.encode(), Err(SnaError::DuplicateBankDiffers(paged)));
+        }
+    }
+
+    #[test]
     fn a_48k_pc_outside_ram_is_none_not_a_panic() {
         let mut sna = Sna::new_48k(registers(), 0, 0, vec![0; RAM_LEN]).expect("builds");
         sna.registers.sp = 0x3FFF;
@@ -533,6 +627,8 @@ mod tests {
             SnaError::BadRamLength { len: 1 },
             SnaError::BadBanks,
             SnaError::StackOutsideRam { sp: 1 },
+            SnaError::TrailingData { len: 1 },
+            SnaError::DuplicateBankDiffers(5),
         ] {
             assert!(!e.to_string().is_empty());
         }
