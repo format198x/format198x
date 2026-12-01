@@ -9,10 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-szx-v0.1.0...format198x-sinclair-zx-spectrum-szx-v0.2.0) - 2026-12-01
 
-### Fixed
+### Changed (breaking)
 
-- *(szx)* [**breaking**] refuse SPCR and AY chunks that are not their fixed sizes
-- *(szx)* [**breaking**] refuse a Z80R chunk that is not 37 bytes
+- The `Z80R`, `SPCR` and `AY\0\0` views refuse a chunk that is not its
+  fixed size (37, 8 and 18 bytes) with the new `SzxError::ChunkLength`.
+  The zx-state specification gives each block the same size in every
+  version, and libspectrum refuses any other size. 0.1.0 read a `Z80R` of
+  29 to 36 bytes with no timing, and ignored extra bytes in `SPCR` and
+  `AY`. None of the 61 snapshots in TOSEC's Spectrum SZX sets is affected.
+- `Z80Registers::timing` is a `Z80Timing`, not an `Option`, because every
+  valid `Z80R` has it. Code that reads it drops its `Some`/`unwrap`.
+- `SzxError` is `#[non_exhaustive]`, so a future error will not be a
+  breaking change. A `match` on it needs a wildcard arm.
+
+## [0.1.0] - 2026-10-27
 
 ### Added
 
