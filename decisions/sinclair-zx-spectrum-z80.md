@@ -70,6 +70,18 @@ Kompakt (mode 11) is named. libspectrum refuses both. This crate does not
 read the M.G.T. type at byte 83 either. libspectrum refuses a type other
 than 0, 1 or 16, and four TOSEC files have 17.
 
+**SLT data is read, and kept as stored.** SLT, Damien Burke's "super level
+loader", appends a multi-load game's levels to a version 2 or 3 snapshot:
+three zero bytes, `SLT`, a table of typed entries, then their data
+(`spectrum-emulator-file-formats.txt`). `parse` keeps every block's type,
+identifier and data as stored, in table order, so the file writes back
+(0.4.0). The format says only types 0 (end) and 1 (level data) exist and
+that a reader should ignore others; this crate keeps them. libspectrum
+also knows type 3, a loading screen, and refuses any other type, a level
+numbered 256 or above, and a level or screen stored twice. The SLT data
+must end the file; a table or block cut short is refused. 0.3.0 had read
+the SLT signature as a broken memory block and refused the whole file.
+
 **Extension bytes are kept as stored.** The joystick, the T-state counter,
 the paging ports, the AY registers and the rest are the caller's to read.
 This crate decides only what it must to read the file: the version, the
@@ -93,6 +105,13 @@ libspectrum where the format leaves it a choice, such as which RAM page a
 48K's page 8 becomes. Each snapshot must also write and reread unchanged,
 compressed and not.
 
+The TOSEC `[SLT]` set (Games only, TOSEC-v2023-06-10): the DAT lists 69
+archives, and all 69 were copied and unpacked to 69 distinct snapshots,
+with 716 levels and 2 loading screens between them. They were compared
+the same way, with `snapdump`'s SLT section too: the loading screen's
+level and SHA-1, and each level's expanded size and SHA-1. 68 agree in
+full, and the other has a byte 12 of `$FF` and differs only in the border.
+
 Every disagreement has a mechanism named above or in the test. Each
 compared field was shown failing against a mutated crate, and two runs
 gave the same record. The record itself is linked from `levels.toml`.
@@ -102,12 +121,12 @@ Not compared:
 - the 1,352 snapshots the disk would not give up;
 - the interface ROM pages, where libspectrum keeps page 1 only for an
   Interface 1 or a +D, and no other ROM page;
-- SLT trailers, which this crate does not read and which TOSEC files
-  apart, as `.slt`;
 - libspectrum's own model of a running machine, such as MEMPTR or late
   timings, which a `.z80` does not store.
 
 ## Drift triggers
+
+- **"Refuse what follows the memory blocks"**: SLT data belongs there.
 
 - **"Pad a short page so the file still loads"**: the zeros are memory the
   file never held. Refuse it.
