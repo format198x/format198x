@@ -279,12 +279,14 @@
       ]
     },
     "format198x-sinclair-zx-spectrum-z80": {
-      "level": 1,
-      "name": "witnessed",
+      "level": 2,
+      "name": "grounded",
       "evidence": [
         "scripts/check-reference.py",
         "https://github.com/format198x/format198x/actions/workflows/ci.yml",
-        "https://github.com/format198x/format198x/pull/141"
+        "https://github.com/format198x/format198x/pull/141",
+        "https://github.com/format198x/format198x/pull/157",
+        "https://github.com/format198x/format198x/issues/149#issuecomment-7312116476"
       ]
     },
     "format198x-sinclair-zx80-o": {

@@ -89,6 +89,17 @@ post the corpus record on a tracking issue; raise `levels.toml` to 2.
    description, which defined the format, with the extensions later
    emulators added. Compared with `snapdump`, field by field, as the
    level-1 check already does.
+
+   *Done 2026-12-01.* Over 12,378 distinct snapshots, every one this
+   crate reads lists in `snapdump` exactly as the crate decoded it. The
+   check covers the whole listing, not a chosen few fields. The sweep
+   found the crate repairing damaged files without a word: padding
+   short memory with zeros, dropping cut-off blocks, and reading an
+   undefined extension length as version 3. 0.3.0 refuses them (#157).
+   The World of Spectrum format description is now in `reference/`.
+   1,352 Games archives could not be read from the disk they are stored
+   on. The judgement calls are in
+   `decisions/sinclair-zx-spectrum-z80.md`.
 4. **SNA.** Authority: the format's documented layout as Mirage's
    Microdriver wrote it, with the 128K extension. Compared with
    `snapdump`.
