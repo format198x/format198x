@@ -8,8 +8,12 @@ physical track.
 Sector numbers in the API are zero-based. A guest controller can translate
 its one-based sector register when calling the codec. Compact and truncated
 dumps are rejected. A validated image can be copied byte for byte, including
-unused sectors and directory records. Filesystem repair, SCL and controller
-behaviour are outside the layout.
+unused sectors and directory records.
+
+`pack_files` builds a new disk from TR-DOS file descriptors and whole data
+sectors, including the catalogue and disk information. It preserves the
+metadata on each file and allocates its sectors consecutively. The caller
+controls the geometry and the disk label.
 
 See [the TR-DOS reference](https://github.com/stevehill1981/198x/blob/main/reference/by-system/sinclair-zx-spectrum/trdos-reference.md#geometry)
 for the logical track order and information-sector fields.
