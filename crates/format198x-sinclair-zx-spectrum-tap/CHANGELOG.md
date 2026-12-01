@@ -18,7 +18,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(tap)* [**breaking**] keep a flag-only block one byte long
+- Keep a block that is a flag byte alone, with no payload and no parity
+  byte, one byte long. `decode` used to read it as needing a computed
+  parity, so `encode` and `tape_bytes()` added a byte the tape never had:
+  the file did not write back byte for byte, and a player heard an extra
+  byte. Such blocks turn up in 260 of the 31,064 distinct tapes in TOSEC's
+  Spectrum TAP sets.
+
+### Breaking changes
+
+- `TapBlock::stored_parity: Option<u8>` is now `TapBlock::parity: Parity`:
+  `Parity::Computed` (what `new` and `data` give), `Parity::Stored(byte)`
+  (as read, right or wrong) or `Parity::Missing` (no parity byte).
+  `stored_parity: None` becomes `Parity::Computed`, and `Some(byte)` becomes
+  `Parity::Stored(byte)`.
+- `TapBlock` and `Parity` are `#[non_exhaustive]`. Build a block with
+  `TapBlock::new` or `TapBlock::data`, and set a parity with
+  `.with_parity(...)` rather than a struct literal.
+- `written_parity()` returns `Option<u8>`: `None` for a block with no parity
+  byte. `parity_ok()` is false for such a block, since the ROM loader waits
+  for a parity byte that never comes.
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-tap-v0.1.1...format198x-sinclair-zx-spectrum-tap-v0.2.0) - 2026-11-07
 
