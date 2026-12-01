@@ -86,6 +86,19 @@ CHECKS = {
             "version": ["--version"],
         },
     },
+    "spectrum-szx": {
+        "crate": "format198x-sinclair-zx-spectrum-szx",
+        "target": ["--test", "corpus"],
+        "test": "real_snapshots_read_as_libspectrum_reads_them",
+        "variable": "FORMAT198X_SPECTRUM_SZX_CORPUS",
+        "kind": "directory",
+        "describes": "the TOSEC ZX Spectrum [SZX] sets, unpacked, one file per distinct snapshot",
+        "tool": {
+            "variable": "SNAPDUMP",
+            "default": "snapdump",
+            "version": ["--version"],
+        },
+    },
     "spectrum-z80": {
         "crate": "format198x-sinclair-zx-spectrum-z80",
         "target": ["--test", "corpus"],
