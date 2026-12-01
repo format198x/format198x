@@ -183,6 +183,9 @@ evidence = [
   "https://github.com/format198x/format198x/actions/workflows/ci.yml",
 ]
 
+[sinclair-zx-spectrum-scl]
+level = 0
+
 [sinclair-zx-spectrum-scr]
 level = 0
 

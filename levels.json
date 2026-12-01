@@ -252,6 +252,11 @@
         "https://github.com/format198x/format198x/actions/workflows/ci.yml"
       ]
     },
+    "format198x-sinclair-zx-spectrum-scl": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-sinclair-zx-spectrum-scr": {
       "level": 0,
       "name": "graduated",
