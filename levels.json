@@ -253,11 +253,13 @@
       "evidence": []
     },
     "format198x-sinclair-zx-spectrum-sna": {
-      "level": 1,
-      "name": "witnessed",
+      "level": 2,
+      "name": "grounded",
       "evidence": [
         "scripts/check-reference.py",
-        "https://github.com/format198x/format198x/actions/workflows/ci.yml"
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+        "https://github.com/format198x/format198x/pull/160",
+        "https://github.com/format198x/format198x/issues/149#issuecomment-7314104073"
       ]
     },
     "format198x-sinclair-zx-spectrum-szx": {

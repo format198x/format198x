@@ -103,6 +103,14 @@ post the corpus record on a tracking issue; raise `levels.toml` to 2.
 4. **SNA.** Authority: the format's documented layout as Mirage's
    Microdriver wrote it, with the 128K extension. Compared with
    `snapdump`.
+
+   *Done 2026-12-01.* Of 296 distinct snapshots, 293 list in `snapdump`
+   exactly as the crate decoded them, and 3 too-short files are refused
+   by both readers. The sweep found no bug, but the crate ignored bytes
+   after a snapshot and never checked a duplicated bank. 0.2.0 refuses
+   both, as Z80 does (#160). The emulator file formats page is now in
+   `reference/`. The judgement calls are in
+   `decisions/sinclair-zx-spectrum-sna.md`.
 5. **SZX.** Authority: Spectaculator's ZX-State specification. Compared
    with `snapdump`. The set is small, so this step is short.
 
