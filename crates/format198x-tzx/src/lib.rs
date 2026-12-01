@@ -5,12 +5,12 @@
 //! does not turn pulses into machine time. Spectrum and CPC players interpret
 //! the decoded payloads against their respective clocks.
 //!
-//! A block whose ID this crate does not list is framed by the specification's
-//! extension rule: every block added after version 1.00 starts with a 32-bit
-//! length of the rest of its body, so a reader that does not know the block
-//! can still step over it. That is how blocks newer than this crate, such as
-//! 1.20's `$18` and `$19`, keep their bytes. The 1.13 blocks that break the
-//! rule (`$34` and `$40`) are listed with their own layouts.
+//! Every block in TZX 1.20 is framed by the length its specification gives,
+//! including the four that 1.20 deprecates (`$16`, `$17`, `$34` and `$40`).
+//! A block with any other ID is framed by the specification's extension rule:
+//! every block added after version 1.00 starts with a 32-bit length of the
+//! rest of its body, so a reader that does not know the block can still step
+//! over it.
 
 use core::fmt;
 
@@ -268,6 +268,11 @@ fn framed_len(id: u8, bytes: &[u8], at: usize) -> Result<usize, Error> {
         }
         0x14 => variable_u24(id, bytes, at, 0x0a, 7),
         0x15 => variable_u24(id, bytes, at, 8, 5),
+        // The specification gives `$16` and `$17` the length `[00,01,02,03]`,
+        // counting the length field itself, but calls the field the
+        // extension rule's, which does not. Real tapes follow the rule: the
+        // data length inside the block comes to the field's value plus four.
+        0x16..=0x19 => variable_u32(id, bytes, at, 4, 0),
         0x20 | 0x23 | 0x24 => fixed(2),
         0x21 | 0x30 => variable_u8(id, bytes, at, 1, 0),
         0x22 | 0x25 | 0x27 => Ok(0),
@@ -282,6 +287,9 @@ fn framed_len(id: u8, bytes: &[u8], at: usize) -> Result<usize, Error> {
         // field, which should hold 0. A tool that wrote another value there
         // did not give the block a body.
         0x2a => fixed(4),
+        // Likewise fixed at five: a length field that should hold 1, and the
+        // signal level.
+        0x2b => fixed(5),
         0x31 => variable_u8(id, bytes, at, 2, 1),
         0x33 => {
             require(id, bytes, at, 1)?;
@@ -293,8 +301,8 @@ fn framed_len(id: u8, bytes: &[u8], at: usize) -> Result<usize, Error> {
         0x35 => variable_u32(id, bytes, at, 20, 16),
         0x40 => variable_u24(id, bytes, at, 4, 1),
         0x5a => fixed(9),
-        // The extension rule: a 32-bit length of the rest of the body.
-        // `$16`, `$17`, `$18`, `$19` and `$2B` are framed this way too.
+        // The extension rule, for blocks newer than TZX 1.20: a 32-bit
+        // length of the rest of the body.
         _ => variable_u32(id, bytes, at, 4, 0),
     }
 }
@@ -406,6 +414,10 @@ mod tests {
             (0x13, vec![2, 1, 0, 2, 0]),
             (0x14, vec![0; 0x0a]),
             (0x15, vec![0; 8]),
+            (0x16, vec![1, 0, 0, 0, 0xaa]),
+            (0x17, vec![1, 0, 0, 0, 0xaa]),
+            (0x18, vec![1, 0, 0, 0, 0xaa]),
+            (0x19, vec![1, 0, 0, 0, 0xaa]),
             (0x20, vec![0; 2]),
             (0x21, vec![2, b'o', b'k']),
             (0x22, vec![]),
@@ -455,6 +467,18 @@ mod tests {
         let image = decode(&bytes).expect("two blocks");
         let ids: Vec<u8> = image.blocks.iter().map(Block::id).collect();
         assert_eq!(ids, [0x2a, 0x10]);
+        assert_eq!(encode(&image), bytes);
+    }
+
+    #[test]
+    fn a_signal_level_block_is_five_bytes_whatever_its_length_says() {
+        let mut bytes = b"ZXTape!\x1a\x01\x14".to_vec();
+        bytes.extend_from_slice(&[0x2b, 0, 0, 0, 0, 1]);
+        bytes.extend_from_slice(&[0x20, 0xe8, 0x03]);
+        let image = decode(&bytes).expect("two blocks");
+        let ids: Vec<u8> = image.blocks.iter().map(Block::id).collect();
+        assert_eq!(ids, [0x2b, 0x20]);
+        assert_eq!(image.blocks[0].payload(), &[0, 0, 0, 0, 1]);
         assert_eq!(encode(&image), bytes);
     }
 
