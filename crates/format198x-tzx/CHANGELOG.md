@@ -20,6 +20,11 @@
   rule. The specification's formula for them counts the length field
   itself, but the one TOSEC tape with such blocks does not: each block's
   own data length comes to the field's value plus four.
+- Read a tape whatever version it declares, as libspectrum does. `decode`
+  used to refuse a major version above 1, which turned away 11 TOSEC tapes
+  that declare 10.1 (probably 1.10 with its bytes swapped) but are
+  otherwise ordinary 1.x tapes. The declared version is still in
+  `Tzx::version` for a caller that wants to judge it.
 
 ### Breaking changes
 
@@ -27,6 +32,8 @@
   neither `decode` nor `Block::new` can fail that way. A caller that used
   that refusal to reject tapes it cannot play should now check block IDs
   itself.
+- `Error::UnsupportedVersion` is removed, since `decode` no longer refuses
+  a file for its version. Check `Tzx::version` instead.
 
 ## [0.1.0] - 2026-08-28
 

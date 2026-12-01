@@ -17,6 +17,11 @@ use core::fmt;
 const SIGNATURE: &[u8; 8] = b"ZXTape!\x1a";
 
 /// A TZX format version as declared in the file header.
+///
+/// [`decode`] reads a file whatever version it declares, and keeps the
+/// declaration so a caller can judge it. Real tapes declare versions that
+/// do not exist: eleven TOSEC tapes say 10.1, probably 1.10 with its bytes
+/// swapped, and otherwise follow the 1.x grammar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Version {
     /// Major version.
@@ -116,8 +121,6 @@ impl Tzx {
 pub enum Error {
     /// The file is shorter than its ten-byte header or has the wrong signature.
     InvalidHeader,
-    /// This decoder supports the 1.x block grammar, not a later major version.
-    UnsupportedVersion(Version),
     /// A block header or body ends before the declared length.
     Truncated {
         /// Block ID being decoded.
@@ -153,11 +156,6 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidHeader => write!(f, "invalid TZX signature or truncated header"),
-            Self::UnsupportedVersion(version) => write!(
-                f,
-                "unsupported TZX version {}.{}",
-                version.major, version.minor
-            ),
             Self::Truncated {
                 id,
                 at,
@@ -193,16 +191,14 @@ impl std::error::Error for Error {}
 ///
 /// # Errors
 ///
-/// Returns a typed [`Error`] for invalid headers, unsupported versions and
-/// any block whose declared body overruns the input.
+/// Returns a typed [`Error`] for an invalid header and for any block whose
+/// declared body overruns the input. The declared version is kept, not
+/// checked (see [`Version`]).
 pub fn decode(bytes: &[u8]) -> Result<Tzx, Error> {
     if bytes.len() < 10 || &bytes[..8] != SIGNATURE {
         return Err(Error::InvalidHeader);
     }
     let version = Version::new(bytes[8], bytes[9]);
-    if version.major > 1 {
-        return Err(Error::UnsupportedVersion(version));
-    }
 
     let mut blocks = Vec::new();
     let mut pos = 10;
@@ -466,6 +462,16 @@ mod tests {
         let ids: Vec<u8> = image.blocks.iter().map(Block::id).collect();
         assert_eq!(ids, [0x2b, 0x20]);
         assert_eq!(image.blocks[0].payload(), &[0, 0, 0, 0, 1]);
+        assert_eq!(encode(&image), bytes);
+    }
+
+    #[test]
+    fn a_file_is_read_whatever_version_it_declares() {
+        let mut bytes = b"ZXTape!\x1a\x0a\x01".to_vec();
+        bytes.extend_from_slice(&[0x20, 0xe8, 0x03]);
+        let image = decode(&bytes).expect("read despite version 10.1");
+        assert_eq!(image.version, Version::new(10, 1));
+        assert_eq!(image.blocks.len(), 1);
         assert_eq!(encode(&image), bytes);
     }
 
