@@ -114,6 +114,14 @@ post the corpus record on a tracking issue; raise `levels.toml` to 2.
 5. **SZX.** Authority: Spectaculator's ZX-State specification. Compared
    with `snapdump`. The set is small, so this step is short.
 
+   *Done 2026-12-01.* Of 61 distinct snapshots, 59 list in `snapdump`
+   as the crate decoded them, and 2 written by libspectrum 0.5.0.1 agree
+   once A and F are swapped, a bug in that writer which libspectrum
+   corrects for. Every file writes back byte for byte. The sweep found no
+   bug. The zx-state 1.5 specification is now in `reference/`. The
+   judgement calls, and one open question about short `Z80R` blocks, are
+   in `decisions/sinclair-zx-spectrum-szx.md`.
+
 RZX and Spectrum BASIC are out of scope here. TOSEC holds few RZX files.
 BASIC could later reuse the TAP corpus's program blocks against
 `listbasic`.
