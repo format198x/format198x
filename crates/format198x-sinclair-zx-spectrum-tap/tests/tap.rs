@@ -7,7 +7,7 @@
 //! can round-trip its own mistakes.
 
 use format198x_sinclair_zx_spectrum_tap::{
-    DATA_FLAG, DecodeError, Header, HeaderKind, TapBlock, decode, encode,
+    DATA_FLAG, DecodeError, Header, HeaderKind, Parity, TapBlock, decode, encode,
 };
 
 const REFERENCE: &[u8] = include_bytes!("fixtures/sjasmplus-code.tap");
@@ -61,7 +61,7 @@ fn encode_then_decode_round_trips() {
         assert_eq!((read.flag, &read.data), (built.flag, &built.data));
         // A decoded block carries the parity it was read with; a built one
         // leaves it to `encode`. Both agree on what is on tape.
-        assert_eq!(read.stored_parity, Some(built.parity()));
+        assert_eq!(read.parity, Parity::Stored(built.parity()));
         assert_eq!(read.tape_bytes(), built.tape_bytes());
         assert!(read.parity_ok());
     }
@@ -89,10 +89,10 @@ fn a_damaged_block_stays_damaged() {
     assert!(blocks[0].parity_ok(), "the header block is untouched");
     assert!(!blocks[1].parity_ok());
     assert_eq!(
-        blocks[1].stored_parity,
-        Some(REFERENCE[REFERENCE.len() - 1])
+        blocks[1].parity,
+        Parity::Stored(REFERENCE[REFERENCE.len() - 1])
     );
-    assert_ne!(blocks[1].written_parity(), blocks[1].parity());
+    assert_ne!(blocks[1].written_parity(), Some(blocks[1].parity()));
     assert_eq!(encode(&blocks), damaged);
 
     let on_tape = blocks[1].tape_bytes();
@@ -102,21 +102,41 @@ fn a_damaged_block_stays_damaged() {
     );
 }
 
-/// A block built rather than read has no stored parity, so `encode` writes the
-/// correct one, and `stored_parity` set by hand overrides it.
+/// A block built rather than read has its parity computed, so `encode` writes
+/// the correct one, and a stored parity set by hand overrides it.
 #[test]
 fn a_built_block_gets_the_correct_parity_unless_told_otherwise() {
     let mut block = TapBlock::new(DATA_FLAG, vec![1, 2, 3, 4]);
-    assert_eq!(block.stored_parity, None);
+    assert_eq!(block.parity, Parity::Computed);
     assert!(block.parity_ok());
     assert_eq!(encode(&[block.clone()]).last(), Some(&block.parity()));
 
-    block.stored_parity = Some(block.parity() ^ 0xFF);
+    block.parity = Parity::Stored(block.parity() ^ 0xFF);
     assert!(!block.parity_ok());
     assert_eq!(
         encode(&[block.clone()]).last(),
         Some(&(block.parity() ^ 0xFF))
     );
+}
+
+/// A one-byte block is a flag and nothing else: no payload and no parity
+/// byte. It stays that way through decode and encode, and a player gets the
+/// flag alone; adding a parity byte would play a byte the tape never had.
+#[test]
+fn a_block_with_no_parity_byte_keeps_none() {
+    let tape = [0x01, 0x00, 0xE8, 0x02, 0x00, 0xFF, 0xFF];
+    let blocks = decode(&tape).expect("a flag alone decodes");
+    assert_eq!(blocks[0].flag, 0xE8);
+    assert!(blocks[0].data.is_empty());
+    assert_eq!(blocks[0].parity, Parity::Missing);
+    assert_eq!(blocks[0].written_parity(), None);
+    assert_eq!(blocks[0].tape_bytes(), [0xE8]);
+    // The ROM reads a parity byte after the payload, and there is none.
+    assert!(!blocks[0].parity_ok());
+    // A flag and its parity, by contrast, is an empty block the ROM accepts.
+    assert_eq!(blocks[1].parity, Parity::Stored(0xFF));
+    assert!(blocks[1].parity_ok());
+    assert_eq!(encode(&blocks), tape);
 }
 
 /// Ten bytes is what the field holds: a shorter name is space-padded, a longer
