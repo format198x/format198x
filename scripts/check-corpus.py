@@ -40,6 +40,15 @@ CHECKS = {
         "kind": "file",
         "describes": "Commodore Workbench 3.0 Workbench disk (DOS\\3, international)",
     },
+    "spectrum-tap": {
+        "crate": "format198x-sinclair-zx-spectrum-tap",
+        "target": ["--test", "corpus"],
+        "test": "real_tapes_read_as_libspectrum_reads_them",
+        "variable": "FORMAT198X_SPECTRUM_TAP_CORPUS",
+        "kind": "directory",
+        "describes": "the TOSEC ZX Spectrum [TAP] sets, unpacked, one file per distinct tape",
+        "tool": {"variable": "TZXLIST", "default": "tzxlist", "version": ["--version"]},
+    },
 }
 
 
@@ -70,6 +79,19 @@ def describe_fixture(path, kind):
     return {"files": len(lines), "bytes": total, "manifest_sha256": manifest}
 
 
+def tool_version(tool):
+    """The first line a check's witness tool prints for its version."""
+    name = os.environ.get(tool["variable"], tool["default"])
+    try:
+        run = subprocess.run(
+            [name, *tool["version"]], capture_output=True, text=True, check=False
+        )
+    except OSError as error:
+        return {"name": Path(name).name, "version": None, "error": str(error)}
+    lines = (run.stdout + run.stderr).strip().splitlines()
+    return {"name": Path(name).name, "version": lines[0] if lines else None}
+
+
 def run_check(check, selected):
     spec = CHECKS[check]
     record = {
@@ -91,6 +113,8 @@ def run_check(check, selected):
             status="skipped",
             reason=f"{spec['variable']} is not a {spec['kind']}",
         )
+    if "tool" in spec:
+        record["tool"] = tool_version(spec["tool"])
     try:
         record["fixture"].update(describe_fixture(path, spec["kind"]))
         run = subprocess.run(
