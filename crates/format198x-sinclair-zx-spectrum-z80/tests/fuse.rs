@@ -146,6 +146,7 @@ fn case(label: &'static str, version: Version, mode: u8, machine: Machine) -> Ca
             emulator_flags: 0,
             extension,
             pages,
+            slt: None,
         },
     }
 }
@@ -543,6 +544,7 @@ fn every_hardware_mode_names_the_machine_libspectrum_loads() {
                     emulator_flags: 0,
                     extension,
                     pages: Vec::new(),
+                    slt: None,
                 };
                 let file = scratch.path(&format!("{version:?}-{flags}-{mode}.z80"));
                 let bytes = snapshot.encode(false).expect("encode");
