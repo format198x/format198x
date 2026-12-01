@@ -49,6 +49,15 @@ CHECKS = {
         "describes": "the TOSEC ZX Spectrum [TAP] sets, unpacked, one file per distinct tape",
         "tool": {"variable": "TZXLIST", "default": "tzxlist", "version": ["--version"]},
     },
+    "spectrum-tzx": {
+        "crate": "format198x-tzx",
+        "target": ["--test", "corpus"],
+        "test": "real_tapes_read_as_libspectrum_reads_them",
+        "variable": "FORMAT198X_SPECTRUM_TZX_CORPUS",
+        "kind": "directory",
+        "describes": "the TOSEC ZX Spectrum [TZX] sets, unpacked, one file per distinct tape",
+        "tool": {"variable": "TZXLIST", "default": "tzxlist", "version": ["--version"]},
+    },
 }
 
 
