@@ -75,6 +75,16 @@ post the corpus record on a tracking issue; raise `levels.toml` to 2.
    Compared with `tzxlist`: block IDs in order, data lengths and pause
    lengths. TZX holds the most odd blocks (custom loaders, archive info,
    glue), so expect the most decisions here.
+
+   *Done 2026-12-01.* Over 29,533 distinct tapes, the sweep found the
+   crate refusing every block ID it did not list, reading `$2A` by its
+   length field, and refusing 11 tapes for their version. 0.2.0 frames
+   every TZX 1.20 block by its own length and anything newer by the
+   extension rule (#153), and reads a tape whatever version it declares
+   (#156). TZX 1.20 is now in `reference/`. The check grew from lengths
+   and pauses to everything `tzxlist` prints for a block, byte for byte.
+   The crate does not interpret standard-speed data, so the ROM had
+   nothing to decide. The judgement calls are in `decisions/tzx.md`.
 3. **Z80.** Authority: Gerton Lunter's Z80 emulator and its format
    description, which defined the format, with the extensions later
    emulators added. Compared with `snapdump`, field by field, as the
