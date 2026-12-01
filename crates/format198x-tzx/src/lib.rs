@@ -267,7 +267,11 @@ fn framed_len(id: u8, bytes: &[u8], at: usize) -> Result<usize, Error> {
             Ok(length)
         }
         0x28 | 0x32 => variable_u16(id, bytes, at, 2, 0),
-        0x2a | 0x2b => variable_u32(id, bytes, at, 4, 0),
+        // The specification gives `$2A` a fixed length of four: its length
+        // field, which should hold 0. A tool that wrote another value there
+        // did not give the block a body.
+        0x2a => fixed(4),
+        0x2b => variable_u32(id, bytes, at, 4, 0),
         0x31 => variable_u8(id, bytes, at, 2, 1),
         0x33 => {
             require(id, bytes, at, 1)?;
@@ -415,6 +419,17 @@ mod tests {
             .collect();
         let image = Tzx::new(Version::new(1, 20), blocks);
         assert_eq!(decode(&encode(&image)), Ok(image));
+    }
+
+    #[test]
+    fn a_stop_tape_block_is_four_bytes_whatever_its_length_says() {
+        let mut bytes = b"ZXTape!\x1a\x01\x14".to_vec();
+        bytes.extend_from_slice(&[0x2a, 4, 0, 0, 0]);
+        bytes.extend_from_slice(&[0x10, 0xe8, 0x03, 1, 0, 0xaa]);
+        let image = decode(&bytes).expect("two blocks");
+        let ids: Vec<u8> = image.blocks.iter().map(Block::id).collect();
+        assert_eq!(ids, [0x2a, 0x10]);
+        assert_eq!(encode(&image), bytes);
     }
 
     #[test]
