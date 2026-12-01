@@ -1,0 +1,15 @@
+# TR-DOS full disk images
+
+This crate checks the TR-DOS information sector and exposes raw 256-byte
+sectors from full-size TRD images. It supports 40- and 80-track media
+with one or two sides. Double-sided images interleave sides within each
+physical track.
+
+Sector numbers in the API are zero-based. A guest controller can translate
+its one-based sector register when calling the codec. Compact and truncated
+dumps are rejected. A validated image can be copied byte for byte, including
+unused sectors and directory records. Filesystem repair, SCL and controller
+behaviour are outside the layout.
+
+See [the TR-DOS reference](https://github.com/stevehill1981/198x/blob/main/reference/by-system/sinclair-zx-spectrum/trdos-reference.md#geometry)
+for the logical track order and information-sector fields.

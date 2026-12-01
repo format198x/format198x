@@ -211,6 +211,10 @@ evidence = [
   "https://github.com/format198x/format198x/issues/149#issuecomment-7306097916",
 ]
 
+[sinclair-zx-spectrum-trd]
+level = 0
+
+
 [sinclair-zx-spectrum-z80]
 level = 2
 decision = "decisions/sinclair-zx-spectrum-z80.md"
