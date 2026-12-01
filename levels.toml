@@ -207,11 +207,14 @@ evidence = [
 ]
 
 [sinclair-zx-spectrum-z80]
-level = 1
+level = 2
+decision = "decisions/sinclair-zx-spectrum-z80.md"
 evidence = [
   "scripts/check-reference.py",
   "https://github.com/format198x/format198x/actions/workflows/ci.yml",
   "https://github.com/format198x/format198x/pull/141",
+  "https://github.com/format198x/format198x/pull/157",
+  "https://github.com/format198x/format198x/issues/149#issuecomment-7312116476",
 ]
 
 [sinclair-zx80-o]
