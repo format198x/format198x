@@ -21,6 +21,16 @@
 //! the start of a run, so `ED 00 00 00 00 00` is written as `ED 00` and then
 //! a run of four zeros, which itself stays literal.
 //!
+//! # SLT
+//!
+//! A version 2 or 3 snapshot may end with SLT ("super level loader") data:
+//! three zero bytes and `SLT`, a table of entries (a 16-bit type, a 16-bit
+//! identifier and a 32-bit length, ended by an entry of type 0), then each
+//! entry's data in table order. Type 1 is a level's data, compressed like a
+//! memory block, with the level number as its identifier. Type 3 is a
+//! loading screen. The blocks are kept as stored, including types this
+//! crate does not know.
+//!
 //! # What this crate does not decide
 //!
 //! The hardware mode's meaning depends on the version; [`Z80Snapshot::machine`]
@@ -30,6 +40,16 @@
 
 /// One 16K memory page.
 pub const PAGE_LEN: usize = 0x4000;
+/// SLT data type: a level's data.
+pub const SLT_LEVEL: u16 = 1;
+/// SLT data type: a loading screen.
+pub const SLT_SCREEN: u16 = 3;
+/// A Spectrum screen: bitmap and attributes.
+const SCREEN_LEN: usize = 6912;
+/// What introduces SLT data after the memory blocks.
+const SLT_SIGNATURE: &[u8; 6] = b"\0\0\0SLT";
+/// One SLT table entry: type, identifier and length.
+const SLT_ENTRY_LEN: usize = 8;
 /// Bytes in a version 1 memory image.
 const V1_RAM_LEN: usize = 3 * PAGE_LEN;
 /// The common header.
@@ -175,6 +195,34 @@ pub struct Z80Snapshot {
     /// Memory pages in file order, each 16K, decompressed. A version 1
     /// image is pages 8, 4 and 5, the order of their addresses.
     pub pages: Vec<(u8, Vec<u8>)>,
+    /// SLT data after the memory blocks, in table order; `None` when the
+    /// file has none.
+    pub slt: Option<Vec<SltBlock>>,
+}
+
+/// One block of SLT data.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SltBlock {
+    /// The data type: [`SLT_LEVEL`], [`SLT_SCREEN`], or another value, kept
+    /// as stored.
+    pub kind: u16,
+    /// The identifier; for level data, the level number.
+    pub id: u16,
+    /// The data as stored. Level data is compressed like a memory block.
+    pub data: Vec<u8>,
+}
+
+impl SltBlock {
+    /// The data expanded: level data decompressed, and a loading screen
+    /// decompressed unless it is stored at its full 6,912 bytes.
+    #[must_use]
+    pub fn expand(&self) -> Vec<u8> {
+        if self.kind == SLT_SCREEN && self.data.len() == SCREEN_LEN {
+            self.data.clone()
+        } else {
+            expand(&self.data)
+        }
+    }
 }
 
 /// Why a snapshot could not be read or written.
@@ -208,7 +256,7 @@ pub enum Z80Error {
         /// Bytes it decompresses to.
         len: usize,
     },
-    /// Bytes follow the version 1 image.
+    /// Bytes follow the version 1 image or the SLT data.
     TrailingData {
         /// How many.
         len: usize,
@@ -229,6 +277,12 @@ pub enum Z80Error {
     UnknownPage(u8),
     /// The same page is stored twice.
     DuplicatePage(u8),
+    /// The SLT table or one of its data blocks runs past the end of the
+    /// file.
+    TruncatedSlt,
+    /// On encode: a version 1 snapshot carries SLT data, which only
+    /// versions 2 and 3 can hold.
+    SltInVersion1,
 }
 
 impl core::fmt::Display for Z80Error {
@@ -253,7 +307,7 @@ impl core::fmt::Display for Z80Error {
                 write!(f, ".z80 v1 data decompresses to {len} bytes, not 49152")
             }
             Self::TrailingData { len } => {
-                write!(f, ".z80 v1 image is followed by {len} more bytes")
+                write!(f, ".z80 data is followed by {len} more bytes")
             }
             Self::TruncatedBlock { at } => {
                 write!(
@@ -266,6 +320,8 @@ impl core::fmt::Display for Z80Error {
             }
             Self::UnknownPage(page) => write!(f, ".z80 page number {page} is above 18"),
             Self::DuplicatePage(page) => write!(f, ".z80 page {page} is stored twice"),
+            Self::TruncatedSlt => write!(f, ".z80 SLT data runs past the end of the file"),
+            Self::SltInVersion1 => write!(f, "a .z80 v1 snapshot cannot hold SLT data"),
         }
     }
 }
@@ -351,6 +407,7 @@ impl Z80Snapshot {
                 emulator_flags,
                 extension: Vec::new(),
                 pages,
+                slt: None,
             });
         }
 
@@ -372,8 +429,13 @@ impl Z80Snapshot {
 
         let mut offset = ext_end;
         let mut pages: Vec<(u8, Vec<u8>)> = Vec::new();
+        let mut slt = None;
         while offset < data.len() {
             let at = offset;
+            if data[offset..].starts_with(SLT_SIGNATURE) {
+                slt = Some(parse_slt(&data[offset + SLT_SIGNATURE.len()..])?);
+                break;
+            }
             if data.len() - offset < 3 {
                 return Err(Z80Error::TruncatedBlock { at });
             }
@@ -416,6 +478,7 @@ impl Z80Snapshot {
             emulator_flags,
             extension,
             pages,
+            slt,
         })
     }
 
@@ -575,6 +638,9 @@ impl Z80Snapshot {
                 .iter()
                 .flat_map(|(_, p)| p.iter().copied())
                 .collect();
+            if self.slt.is_some() {
+                return Err(Z80Error::SltInVersion1);
+            }
             if compress {
                 out.extend_from_slice(&compress_block(&mem));
                 out.extend_from_slice(&V1_END_MARKER);
@@ -610,8 +676,60 @@ impl Z80Snapshot {
                 }
             }
         }
+        if let Some(blocks) = &self.slt {
+            out.extend_from_slice(SLT_SIGNATURE);
+            for block in blocks {
+                out.extend_from_slice(&block.kind.to_le_bytes());
+                out.extend_from_slice(&block.id.to_le_bytes());
+                // No .z80 file holds 4G of data.
+                #[allow(clippy::cast_possible_truncation)]
+                out.extend_from_slice(&(block.data.len() as u32).to_le_bytes());
+            }
+            out.extend_from_slice(&[0; SLT_ENTRY_LEN]);
+            for block in blocks {
+                out.extend_from_slice(&block.data);
+            }
+        }
         Ok(out)
     }
+}
+
+/// Read SLT data after its signature: the table, then each entry's data.
+/// The data must end the file.
+fn parse_slt(data: &[u8]) -> Result<Vec<SltBlock>, Z80Error> {
+    let mut entries = Vec::new();
+    let mut at = 0;
+    loop {
+        let entry = data
+            .get(at..at + SLT_ENTRY_LEN)
+            .ok_or(Z80Error::TruncatedSlt)?;
+        at += SLT_ENTRY_LEN;
+        let kind = u16::from_le_bytes([entry[0], entry[1]]);
+        if kind == 0 {
+            break;
+        }
+        let id = u16::from_le_bytes([entry[2], entry[3]]);
+        let len = u32::from_le_bytes([entry[4], entry[5], entry[6], entry[7]]);
+        entries.push((kind, id, usize::try_from(len).unwrap_or(usize::MAX)));
+    }
+    let mut blocks = Vec::with_capacity(entries.len());
+    for (kind, id, len) in entries {
+        let block = data
+            .get(at..at.saturating_add(len))
+            .ok_or(Z80Error::TruncatedSlt)?;
+        at += len;
+        blocks.push(SltBlock {
+            kind,
+            id,
+            data: block.to_vec(),
+        });
+    }
+    if data.len() > at {
+        return Err(Z80Error::TrailingData {
+            len: data.len() - at,
+        });
+    }
+    Ok(blocks)
 }
 
 /// Expand every `ED ED count value` run in `data`. A run cut off by the end
@@ -726,6 +844,7 @@ mod tests {
             emulator_flags: 0x04,
             extension: Vec::new(),
             pages: V1_PAGES.iter().map(|&n| (n, patterned_page(n))).collect(),
+            slt: None,
         }
     }
 
@@ -744,6 +863,7 @@ mod tests {
             emulator_flags: 0,
             extension,
             pages: (3..11).map(|n| (n, patterned_page(n))).collect(),
+            slt: None,
         }
     }
 
@@ -1028,6 +1148,84 @@ mod tests {
         assert_eq!(Z80Snapshot::parse(&rom).expect("parses").pages.len(), 2);
     }
 
+    fn with_slt() -> Z80Snapshot {
+        let mut snap = v3(0);
+        snap.slt = Some(vec![
+            SltBlock {
+                kind: SLT_LEVEL,
+                id: 1,
+                data: vec![0xED, 0xED, 200, 0x42, 7],
+            },
+            SltBlock {
+                kind: SLT_LEVEL,
+                id: 2,
+                data: vec![1, 2, 3],
+            },
+            SltBlock {
+                kind: SLT_SCREEN,
+                id: 0,
+                data: vec![0x55; SCREEN_LEN],
+            },
+            // A type this crate does not know is kept.
+            SltBlock {
+                kind: 9,
+                id: 4,
+                data: vec![9; 10],
+            },
+        ]);
+        snap
+    }
+
+    #[test]
+    fn slt_data_round_trips_and_expands() {
+        let snap = with_slt();
+        for compress in [true, false] {
+            let bytes = snap.encode(compress).expect("encodes");
+            assert_eq!(Z80Snapshot::parse(&bytes), Ok(snap.clone()), "{compress}");
+        }
+        let blocks = snap.slt.as_ref().expect("SLT data");
+        let level = blocks[0].expand();
+        assert_eq!(level.len(), 201);
+        assert!(level[..200].iter().all(|&b| b == 0x42));
+        assert_eq!(blocks[2].expand().len(), SCREEN_LEN);
+        // A compressed screen expands; one stored whole is kept.
+        let packed = SltBlock {
+            kind: SLT_SCREEN,
+            id: 0,
+            data: vec![0xED, 0xED, 0xFF, 0, 0xED, 0xED, 0xFF, 0],
+        };
+        assert_eq!(packed.expand(), vec![0; 510]);
+        // An empty table is still SLT data.
+        let mut empty = v3(0);
+        empty.slt = Some(Vec::new());
+        let bytes = empty.encode(true).expect("encodes");
+        assert_eq!(Z80Snapshot::parse(&bytes), Ok(empty));
+    }
+
+    #[test]
+    fn damaged_slt_data_is_refused() {
+        let bytes = with_slt().encode(true).expect("encodes");
+        // Cut inside the last data block, then inside the table.
+        assert_eq!(
+            Z80Snapshot::parse(&bytes[..bytes.len() - 1]),
+            Err(Z80Error::TruncatedSlt)
+        );
+        let table = bytes.len() - 10 - SCREEN_LEN - 3 - 5 - 5 * SLT_ENTRY_LEN;
+        assert_eq!(
+            Z80Snapshot::parse(&bytes[..table + 3]),
+            Err(Z80Error::TruncatedSlt)
+        );
+        let mut longer = bytes;
+        longer.extend_from_slice(&[1, 2]);
+        assert_eq!(
+            Z80Snapshot::parse(&longer),
+            Err(Z80Error::TrailingData { len: 2 })
+        );
+        let mut snap = v1();
+        snap.slt = Some(Vec::new());
+        assert_eq!(snap.encode(true), Err(Z80Error::SltInVersion1));
+    }
+
     #[test]
     fn encode_rejects_inconsistent_snapshots() {
         let mut snap = v1();
@@ -1057,6 +1255,8 @@ mod tests {
             Z80Error::PageLength { page: 8, len: 3 },
             Z80Error::UnknownPage(19),
             Z80Error::DuplicatePage(5),
+            Z80Error::TruncatedSlt,
+            Z80Error::SltInVersion1,
         ] {
             assert!(!e.to_string().is_empty());
         }

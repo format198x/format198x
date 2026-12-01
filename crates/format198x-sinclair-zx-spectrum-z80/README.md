@@ -4,9 +4,10 @@ Read and write **ZX Spectrum `.z80` snapshots** in Rust.
 
 Versions 1, 2 and 3 are covered, with the `ED ED` run-length compression they
 share. A snapshot keeps the registers, border, flags, the version-specific
-extension bytes and the decompressed 16K pages, so it writes back to an
-equivalent file. The hardware mode is read with the published table for the
-snapshot's version. The crate is dependency-free and returns typed errors.
+extension bytes, the decompressed 16K pages and any SLT level data, so it
+writes back to an equivalent file. The hardware mode is read with the
+published table for the snapshot's version. A damaged file is refused, not
+repaired. The crate is dependency-free and returns typed errors.
 
 ```rust
 use format198x_sinclair_zx_spectrum_z80::{Machine, PAGE_LEN, Registers, Version, Z80Snapshot};
@@ -19,6 +20,7 @@ let snapshot = Z80Snapshot {
     emulator_flags: 0,
     extension: Vec::new(),
     pages: [8, 4, 5].iter().map(|&n| (n, vec![0; PAGE_LEN])).collect(),
+    slt: None,
 };
 let bytes = snapshot.encode(true)?;
 let back = Z80Snapshot::parse(&bytes)?;
