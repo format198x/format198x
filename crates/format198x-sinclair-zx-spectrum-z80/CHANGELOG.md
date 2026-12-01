@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.2.0...format198x-sinclair-zx-spectrum-z80-v0.3.0) - 2026-12-01
+
+### Fixed
+
+- *(z80)* [**breaking**] refuse a damaged snapshot instead of repairing it
+
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.1.1...format198x-sinclair-zx-spectrum-z80-v0.2.0) - 2026-11-30
 
 ### Changed (breaking)
