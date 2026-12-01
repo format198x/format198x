@@ -57,7 +57,9 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::process::Command;
 
-use format198x_sinclair_zx_spectrum_z80::{Interface, Machine, Version, Z80Error, Z80Snapshot};
+use format198x_sinclair_zx_spectrum_z80::{
+    Interface, Machine, SLT_LEVEL, SLT_SCREEN, SltBlock, Version, Z80Error, Z80Snapshot,
+};
 
 const CORPUS_ENV: &str = "FORMAT198X_SPECTRUM_Z80_CORPUS";
 const PAGE: usize = 0x4000;
@@ -245,8 +247,9 @@ fn expected(snap: &Z80Snapshot, raw: &[u8]) -> Result<Vec<String>, String> {
             }
             let length = usize::from(u16_at(raw, at));
             let number = usize::from(raw[at + 2]);
+            // SLT data ends the memory blocks.
             if length == 0 && number == 0 && raw[at..].starts_with(b"\0\0\0SLT") {
-                return Err("unknown: an SLT trailer".to_owned());
+                break;
             }
             let decompressed = if length == 0xFFFF {
                 if raw.len() - at - 3 < PAGE {
@@ -296,6 +299,31 @@ fn expected(snap: &Z80Snapshot, raw: &[u8]) -> Result<Vec<String>, String> {
                 "UNEXPECTED: {index} blocks in the file, {} decoded",
                 snap.pages.len()
             ));
+        }
+    }
+
+    let slt: &[SltBlock] = snap.slt.as_deref().unwrap_or_default();
+    let mut seen_levels = std::collections::BTreeSet::new();
+    let mut screens = 0;
+    for block in slt {
+        match block.kind {
+            SLT_LEVEL if block.id >= 0x100 => {
+                return Err(format!("unknown: an SLT level numbered {}", block.id));
+            }
+            SLT_LEVEL if !seen_levels.insert(block.id) => {
+                return Err(format!("unknown: SLT level {} stored twice", block.id));
+            }
+            SLT_LEVEL => {}
+            SLT_SCREEN => {
+                screens += 1;
+                if screens > 1 {
+                    return Err("unknown: two SLT loading screens".to_owned());
+                }
+                if block.expand().len() != 6912 {
+                    return Err("unknown: an SLT loading screen not 6,912 bytes".to_owned());
+                }
+            }
+            other => return Err(format!("unknown: an SLT data type of {other}")),
         }
     }
 
@@ -389,6 +417,31 @@ fn expected(snap: &Z80Snapshot, raw: &[u8]) -> Result<Vec<String>, String> {
             let _ = write!(text, " {value:02X}");
         }
         line(text);
+    }
+    // SLT data. `snapdump` lists it only when there is level data.
+    let levels: BTreeMap<u16, &SltBlock> = slt
+        .iter()
+        .filter(|block| block.kind == SLT_LEVEL)
+        .map(|block| (block.id, block))
+        .collect();
+    if !levels.is_empty() {
+        line(String::new());
+        line("SLT".to_owned());
+        if let Some(screen) = slt.iter().find(|block| block.kind == SLT_SCREEN) {
+            line(format!("slt screen level: {}", screen.id));
+            line(format!(
+                "slt_screen size: 0x1B00, sha1: {}",
+                sha1(&screen.expand())
+            ));
+        }
+        for (id, block) in levels {
+            let data = block.expand();
+            line(format!(
+                "slt_level_{id} size: 0x{:04X}, sha1: {}",
+                data.len(),
+                sha1(&data)
+            ));
+        }
     }
     // The joystick: bits 6 and 7 of byte 29.
     let kind = snap.emulator_flags >> 6;
@@ -602,12 +655,17 @@ fn real_snapshots_read_as_libspectrum_reads_them() {
         .expect("corpus directory")
         .map(|entry| entry.expect("directory entry").path())
         .filter(|path| {
-            path.extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("z80"))
+            path.extension().is_some_and(|ext| {
+                ext.eq_ignore_ascii_case("z80") || ext.eq_ignore_ascii_case("slt")
+            })
         })
         .collect();
     files.sort();
-    assert!(!files.is_empty(), "no .z80 files in {}", corpus.display());
+    assert!(
+        !files.is_empty(),
+        "no .z80 or .slt files in {}",
+        corpus.display()
+    );
 
     let mut outcomes: BTreeMap<String, usize> = BTreeMap::new();
     let mut machines: BTreeMap<String, usize> = BTreeMap::new();

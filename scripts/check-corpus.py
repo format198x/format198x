@@ -71,6 +71,21 @@ CHECKS = {
             "version": ["--version"],
         },
     },
+    "spectrum-slt": {
+        "crate": "format198x-sinclair-zx-spectrum-z80",
+        "target": ["--test", "corpus"],
+        "test": "real_snapshots_read_as_libspectrum_reads_them",
+        "variable": "FORMAT198X_SPECTRUM_SLT_CORPUS",
+        # The Z80 test reads SLT files too, from its own variable.
+        "test_variable": "FORMAT198X_SPECTRUM_Z80_CORPUS",
+        "kind": "directory",
+        "describes": "the TOSEC ZX Spectrum [SLT] set, unpacked, one file per distinct snapshot",
+        "tool": {
+            "variable": "SNAPDUMP",
+            "default": "snapdump",
+            "version": ["--version"],
+        },
+    },
     "spectrum-z80": {
         "crate": "format198x-sinclair-zx-spectrum-z80",
         "target": ["--test", "corpus"],
@@ -168,7 +183,11 @@ def run_check(check, selected):
                 "--nocapture",
             ],
             cwd=ROOT,
-            env={**os.environ, "FORMAT198X_REQUIRE_FIXTURES": "1"},
+            env={
+                **os.environ,
+                spec.get("test_variable", spec["variable"]): value,
+                "FORMAT198X_REQUIRE_FIXTURES": "1",
+            },
             capture_output=True,
             text=True,
             check=False,
