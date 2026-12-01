@@ -39,13 +39,15 @@ blocks a reader does not know.
 (keyboard, joystick, Interface 1, +D, Beta 128, Multiface, printer, tape
 and more) are the caller's to read, from the bytes this crate keeps.
 
-**A `Z80R` of 29 to 36 bytes is still read**, with `timing` set to
-`None`. This is a leniency the specification does not support. It gives
-the block the same 37 bytes in every version ("the size of the block is
-unchanged"), and libspectrum refuses any other size. The leniency came
-with the crate from Emu198x, which believed version 1.0 files could stop
-early. No TOSEC file has a short `Z80R`. Whether to refuse one, as the
-Z80 and SNA crates now refuse damage, is an open question.
+**`Z80R`, `SPCR` and `AY\0\0` must be their fixed sizes**: 37, 8 and
+18 bytes. The specification gives each block the same size in every
+version ("the size of the block is unchanged"), and libspectrum refuses
+any other size. A block of the wrong size gives `ChunkLength`, as the Z80
+and SNA crates refuse damage (0.2.0). Before that, the crate read a
+`Z80R` of 29 to 36 bytes with no timing, a leniency it brought from
+Emu198x on the belief that version 1.0 files could stop early. It also
+read a longer `SPCR` or `AY` block and ignored the extra bytes. No TOSEC
+file is affected.
 
 **A and F are read where the specification puts them.** libspectrum 0.5.0
 and earlier wrote them the other way round, and later libspectrum swaps
@@ -97,4 +99,4 @@ Not compared:
 - **"Swap A and F for every file"**: only libspectrum 0.5.0 and earlier
   wrote them reversed.
 - **"Version 1.0 allows a 29-byte `Z80R`"**: the specification says
-  otherwise. Settle the open question above before relying on it.
+  otherwise, and so does libspectrum. Find a real file before reopening it.
