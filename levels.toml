@@ -124,6 +124,9 @@ level = 0
 [commodore-vic-20-crt]
 level = 0
 
+[csw]
+level = 0
+
 [deflate]
 level = 1
 evidence = [

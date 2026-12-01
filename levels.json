@@ -167,6 +167,11 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-csw": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-deflate": {
       "level": 1,
       "name": "witnessed",
