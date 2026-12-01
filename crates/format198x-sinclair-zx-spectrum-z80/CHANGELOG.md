@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.3.0...format198x-sinclair-zx-spectrum-z80-v0.4.0) - 2026-12-01
+
+### Added
+
+- *(z80)* [**breaking**] read and write SLT level data
+
 ## [0.3.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.2.0...format198x-sinclair-zx-spectrum-z80-v0.3.0) - 2026-12-01
 
 ### Changed (breaking)
