@@ -1,7 +1,7 @@
 [package]
 name = "format198x-sinclair-zx-spectrum-trd"
 description = "Full-size TR-DOS disk images with checked geometry and sector access"
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
