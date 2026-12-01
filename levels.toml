@@ -230,8 +230,11 @@ level = 0
 level = 0
 
 [tzx]
-level = 1
+level = 2
+decision = "decisions/tzx.md"
 evidence = [
   "scripts/check-reference.py",
   "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+  "https://github.com/format198x/format198x/pull/153",
+  "https://github.com/format198x/format198x/issues/149#issuecomment-7309105418",
 ]
