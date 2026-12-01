@@ -9,9 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.2.0...format198x-sinclair-zx-spectrum-z80-v0.3.0) - 2026-12-01
 
-### Fixed
+### Changed (breaking)
 
-- *(z80)* [**breaking**] refuse a damaged snapshot instead of repairing it
+- `parse` refuses a damaged snapshot instead of repairing it. It used to
+  pad memory the file did not hold with zeros, drop a memory block cut
+  off by the end of the file, and read an undefined extension length as
+  version 3, then return the snapshot as if it were whole. It now returns
+  a new error for each kind of damage:
+  - `UnknownExtensionLength`: an extension length other than 23, 54 or 55;
+  - `MissingEndMarker`: a compressed version 1 image with no `00 ED ED 00`;
+  - `V1Length`: a version 1 image that is not exactly 48K;
+  - `TrailingData`: bytes after the version 1 image;
+  - `TruncatedBlock`: a memory block cut short;
+  - `PageLength`: a block that does not decompress to exactly 16K;
+  - `UnknownPage`: a page numbered above 18;
+  - `DuplicatePage`: a page stored twice.
+
+  Of the 12,378 snapshots in TOSEC's Spectrum Z80 sets, 13 that used to
+  read are now refused; libspectrum refuses 12 of them. Page 0, the 48K ROM, still
+  reads, and a byte 12 of `$FF` still reads as 1, as the format says.
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.1.1...format198x-sinclair-zx-spectrum-z80-v0.2.0) - 2026-11-30
 
