@@ -185,7 +185,7 @@ version = "0.2.0"
 
 [[package]]
 name = "format198x-sinclair-zx-spectrum-szx"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "format198x-deflate",
 ]

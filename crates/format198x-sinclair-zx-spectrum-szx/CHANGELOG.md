@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-szx-v0.1.0...format198x-sinclair-zx-spectrum-szx-v0.2.0) - 2026-12-01
+
+### Fixed
+
+- *(szx)* [**breaking**] refuse SPCR and AY chunks that are not their fixed sizes
+- *(szx)* [**breaking**] refuse a Z80R chunk that is not 37 bytes
+
 ### Added
 
 - SZX container graduated from Emu198x's
