@@ -6,19 +6,33 @@
 
 ### Fixed
 
-- *(tzx)* frame every TZX 1.20 block by the length the spec gives it
-- *(tzx)* step over blocks newer than the crate by the extension rule
-- *(tzx)* read a stop-tape block as the spec's fixed four bytes
+- Frame every block in TZX 1.20 by the length the specification gives it,
+  and step over any newer block by the extension rule: every block added
+  after 1.00 starts with a 32-bit length of the rest of its body. `decode`
+  used to refuse any ID it did not list, so tapes with generalised data
+  (`$19`), CSW recording (`$18`) or C64 data (`$16`) blocks failed to
+  decode: 147 of the 29,533 distinct tapes in TOSEC's Spectrum TZX sets.
+- Read `$2A` (stop the tape in 48K mode) as a fixed four bytes and `$2B`
+  (set signal level) as a fixed five, as the specification does. `decode`
+  used to read their length fields, so a tape whose authoring tool wrote
+  the wrong value there lost the start of its next block.
+- Read `$16` and `$17` (C64 data, deprecated in 1.20) by the extension
+  rule. The specification's formula for them counts the length field
+  itself, but the one TOSEC tape with such blocks does not: each block's
+  own data length comes to the field's value plus four.
 
-### Refactor
+### Breaking changes
 
-- *(tzx)* [**breaking**] remove Error::UnknownBlock, which nothing returns
+- `Error::UnknownBlock` is removed. Every block ID is now framed, so
+  neither `decode` nor `Block::new` can fail that way. A caller that used
+  that refusal to reject tapes it cannot play should now check block IDs
+  itself.
+
+## [0.1.0] - 2026-08-28
+
+- Initial graduation from Emu198x and Asm198x.
 
 ### Added
 
 - Lossless, dependency-free decoding and encoding of the block stream shared
   by ZX Spectrum TZX and Amstrad CPC CDT images.
-
-## [0.1.0] - 2026-08-28
-
-- Initial graduation from Emu198x and Asm198x.
