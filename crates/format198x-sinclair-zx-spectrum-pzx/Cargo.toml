@@ -1,0 +1,13 @@
+[package]
+name = "format198x-sinclair-zx-spectrum-pzx"
+description = "Lossless Perfect ZX Tape (PZX) tape-image codec"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["zx-spectrum", "sinclair", "pzx", "tape", "retro"]
+categories = ["encoding", "filesystem"]
+
+[lints]
+workspace = true

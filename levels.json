@@ -239,6 +239,11 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-sinclair-zx-spectrum-pzx": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-sinclair-zx-spectrum-rzx": {
       "level": 1,
       "name": "witnessed",
