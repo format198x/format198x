@@ -4,6 +4,13 @@
 //! the file signature, version and boundaries of the standard block types. It
 //! does not turn pulses into machine time. Spectrum and CPC players interpret
 //! the decoded payloads against their respective clocks.
+//!
+//! A block whose ID this crate does not list is framed by the specification's
+//! extension rule: every block added after version 1.00 starts with a 32-bit
+//! length of the rest of its body, so a reader that does not know the block
+//! can still step over it. That is how blocks newer than this crate, such as
+//! 1.20's `$18` and `$19`, keep their bytes. The 1.13 blocks that break the
+//! rule (`$34` and `$40`) are listed with their own layouts.
 
 use core::fmt;
 
@@ -34,13 +41,14 @@ pub struct Block {
 }
 
 impl Block {
-    /// Creates a known block after validating its payload framing.
+    /// Creates a block after validating its payload framing. An ID this crate
+    /// does not list is framed by the extension rule (see the crate
+    /// documentation).
     ///
     /// # Errors
     ///
-    /// Returns [`Error::UnknownBlock`] for an unsupported ID and
-    /// [`Error::Truncated`] when the payload does not have exactly the length
-    /// its fields declare.
+    /// Returns [`Error::Truncated`] when the payload is shorter than its
+    /// fields declare and [`Error::TrailingBlockData`] when it is longer.
     pub fn new(id: u8, payload: Vec<u8>) -> Result<Self, Error> {
         let found = framed_len(id, &payload, 0)?;
         if found != payload.len() {
@@ -122,6 +130,9 @@ pub enum Error {
         available: usize,
     },
     /// The parser does not know how to frame this block type.
+    ///
+    /// No longer returned: an unlisted ID is framed by the extension rule.
+    /// The variant stays so that code matching it still compiles.
     UnknownBlock {
         /// Unsupported type byte.
         id: u8,
@@ -195,8 +206,8 @@ impl std::error::Error for Error {}
 ///
 /// # Errors
 ///
-/// Returns a typed [`Error`] for invalid headers, unsupported versions,
-/// unknown blocks and any block whose declared body overruns the input.
+/// Returns a typed [`Error`] for invalid headers, unsupported versions and
+/// any block whose declared body overruns the input.
 pub fn decode(bytes: &[u8]) -> Result<Tzx, Error> {
     if bytes.len() < 10 || &bytes[..8] != SIGNATURE {
         return Err(Error::InvalidHeader);
@@ -271,7 +282,6 @@ fn framed_len(id: u8, bytes: &[u8], at: usize) -> Result<usize, Error> {
         // field, which should hold 0. A tool that wrote another value there
         // did not give the block a body.
         0x2a => fixed(4),
-        0x2b => variable_u32(id, bytes, at, 4, 0),
         0x31 => variable_u8(id, bytes, at, 2, 1),
         0x33 => {
             require(id, bytes, at, 1)?;
@@ -279,12 +289,13 @@ fn framed_len(id: u8, bytes: &[u8], at: usize) -> Result<usize, Error> {
             require(id, bytes, at, length)?;
             Ok(length)
         }
+        0x34 => fixed(8),
         0x35 => variable_u32(id, bytes, at, 20, 16),
+        0x40 => variable_u24(id, bytes, at, 4, 1),
         0x5a => fixed(9),
-        _ => Err(Error::UnknownBlock {
-            id,
-            at: at.saturating_sub(1),
-        }),
+        // The extension rule: a 32-bit length of the rest of the body.
+        // `$16`, `$17`, `$18`, `$19` and `$2B` are framed this way too.
+        _ => variable_u32(id, bytes, at, 4, 0),
     }
 }
 
@@ -405,12 +416,14 @@ mod tests {
             (0x27, vec![]),
             (0x28, vec![1, 0, 0]),
             (0x2a, vec![0; 4]),
-            (0x2b, vec![0; 4]),
+            (0x2b, vec![1, 0, 0, 0, 1]),
             (0x30, vec![1, b'x']),
             (0x31, vec![1, 1, b'x']),
             (0x32, vec![1, 0, 0]),
             (0x33, vec![1, 0, 0, 0]),
+            (0x34, vec![0; 8]),
             (0x35, vec![0; 20]),
+            (0x40, vec![0, 2, 0, 0, 0xaa, 0xbb]),
             (0x5a, vec![0; 9]),
         ];
         let blocks = payloads
@@ -419,6 +432,19 @@ mod tests {
             .collect();
         let image = Tzx::new(Version::new(1, 20), blocks);
         assert_eq!(decode(&encode(&image)), Ok(image));
+    }
+
+    #[test]
+    fn an_unlisted_block_is_framed_by_the_extension_rule() {
+        let mut bytes = b"ZXTape!\x1a\x01\x14".to_vec();
+        bytes.extend_from_slice(&[0x19, 3, 0, 0, 0, 0xaa, 0xbb, 0xcc]);
+        bytes.extend_from_slice(&[0x20, 0xe8, 0x03]);
+        let image = decode(&bytes).expect("framed by its length");
+        assert_eq!(image.blocks.len(), 2);
+        assert_eq!(image.blocks[0].id(), 0x19);
+        assert_eq!(image.blocks[0].payload(), &[3, 0, 0, 0, 0xaa, 0xbb, 0xcc]);
+        assert_eq!(image.blocks[1].id(), 0x20);
+        assert_eq!(encode(&image), bytes);
     }
 
     #[test]
@@ -433,14 +459,19 @@ mod tests {
     }
 
     #[test]
-    fn malformed_and_unknown_blocks_are_typed_errors() {
+    fn malformed_blocks_are_typed_errors() {
         assert_eq!(decode(b"not tzx"), Err(Error::InvalidHeader));
 
         let mut unknown = b"ZXTape!\x1a\x01\x14".to_vec();
-        unknown.push(0xff);
+        unknown.extend_from_slice(&[0xff, 9, 0, 0, 0, 0xaa]);
         assert!(matches!(
             decode(&unknown),
-            Err(Error::UnknownBlock { id: 0xff, at: 10 })
+            Err(Error::Truncated {
+                id: 0xff,
+                need: 13,
+                available: 5,
+                ..
+            })
         ));
 
         let mut short = b"ZXTape!\x1a\x01\x14".to_vec();
