@@ -45,10 +45,8 @@ const CHUNK_HEADER: usize = 8;
 pub const PAGE_LEN: usize = 0x4000;
 /// `RAMP` flag: the page is zlib-compressed.
 pub const RAMP_FLAG_COMPRESSED: u16 = 0x0001;
-/// Full `Z80R` length; version 1.0 files may stop after 29 bytes.
+/// `Z80R` length, the same in every version.
 const Z80R_LEN: usize = 37;
-/// The part of `Z80R` every version carries.
-const Z80R_MIN: usize = 29;
 
 /// One chunk, kept as stored.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -113,11 +111,11 @@ pub struct Z80Registers {
     /// Interrupt mode.
     pub im: u8,
     /// T-states into the frame, the hold time of the interrupt request,
-    /// flags and `MEMPTR`; `None` in a short version 1.0 chunk.
-    pub timing: Option<Z80Timing>,
+    /// flags and `MEMPTR`.
+    pub timing: Z80Timing,
 }
 
-/// The tail of a full `Z80R` chunk.
+/// The tail of a `Z80R` chunk.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Z80Timing {
     /// `dwCyclesStart`: T-states since the frame's interrupt.
@@ -204,6 +202,7 @@ pub struct AyBlock {
 
 /// Why a snapshot or chunk could not be read or written.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SzxError {
     /// Shorter than the 8-byte header.
     TooShort,
@@ -225,6 +224,13 @@ pub enum SzxError {
     ShortChunk {
         /// Chunk id.
         id: [u8; 4],
+    },
+    /// A fixed-size chunk is not the size the specification gives it.
+    ChunkLength {
+        /// Chunk id.
+        id: [u8; 4],
+        /// The chunk's length.
+        len: usize,
     },
     /// On encode: a chunk is over 4 GiB, or a page is not 16K.
     BadLength,
@@ -265,6 +271,9 @@ impl core::fmt::Display for SzxError {
             ),
             Self::ShortChunk { id } => {
                 write!(f, "SZX chunk {} is shorter than its fields", name(id))
+            }
+            Self::ChunkLength { id, len } => {
+                write!(f, "SZX chunk {} is {len} bytes, the wrong size", name(id))
             }
             Self::BadLength => write!(f, "SZX chunk or page has the wrong length"),
             Self::Inflate { id, error } => {
@@ -371,7 +380,7 @@ impl Szx {
     ///
     /// # Errors
     ///
-    /// Returns [`SzxError::ShortChunk`] when it is too short.
+    /// Returns [`SzxError::ChunkLength`] unless it is 37 bytes.
     pub fn z80_registers(&self) -> Result<Option<Z80Registers>, SzxError> {
         self.chunk(*b"Z80R").map(Chunk::z80_registers).transpose()
     }
@@ -415,18 +424,21 @@ impl Chunk {
     ///
     /// # Errors
     ///
-    /// Returns [`SzxError::ShortChunk`] for fewer than 29 bytes.
+    /// Returns [`SzxError::ChunkLength`] unless it is 37 bytes.
     pub fn z80_registers(&self) -> Result<Z80Registers, SzxError> {
         let d = &self.data;
-        if d.len() < Z80R_MIN {
-            return Err(SzxError::ShortChunk { id: self.id });
+        if d.len() != Z80R_LEN {
+            return Err(SzxError::ChunkLength {
+                id: self.id,
+                len: d.len(),
+            });
         }
-        let timing = (d.len() >= Z80R_LEN).then(|| Z80Timing {
+        let timing = Z80Timing {
             cycles_start: u32::from_le_bytes([d[29], d[30], d[31], d[32]]),
             hold_int_req_cycles: d[33],
             flags: d[34],
             memptr: word(d, 35),
-        });
+        };
         Ok(Z80Registers {
             af: word(d, 0),
             bc: word(d, 2),
@@ -501,7 +513,7 @@ impl Chunk {
         })
     }
 
-    /// A full 37-byte `Z80R` chunk. Missing timing is written as zeros.
+    /// A 37-byte `Z80R` chunk.
     #[must_use]
     pub fn from_z80_registers(r: &Z80Registers) -> Self {
         let mut d = Vec::with_capacity(Z80R_LEN);
@@ -511,7 +523,7 @@ impl Chunk {
             d.extend_from_slice(&w.to_le_bytes());
         }
         d.extend_from_slice(&[r.i, r.r, u8::from(r.iff1), u8::from(r.iff2), r.im]);
-        let t = r.timing.unwrap_or_default();
+        let t = r.timing;
         d.extend_from_slice(&t.cycles_start.to_le_bytes());
         d.extend_from_slice(&[t.hold_int_req_cycles, t.flags]);
         d.extend_from_slice(&t.memptr.to_le_bytes());
@@ -608,12 +620,12 @@ mod tests {
             iff1: true,
             iff2: true,
             im: 1,
-            timing: Some(Z80Timing {
+            timing: Z80Timing {
                 cycles_start: 12345,
                 hold_int_req_cycles: 32,
                 flags: 2,
                 memptr: 0x1234,
-            }),
+            },
         }
     }
 
@@ -667,17 +679,16 @@ mod tests {
     }
 
     #[test]
-    fn a_short_version_one_z80r_has_no_timing() {
+    fn a_z80r_must_be_37_bytes() {
         let mut chunk = Chunk::from_z80_registers(&registers());
-        chunk.data.truncate(29);
-        let regs = chunk.z80_registers().expect("29 bytes is enough");
-        assert_eq!(regs.timing, None);
-        assert_eq!(regs.pc, 0x8000);
-        chunk.data.truncate(28);
-        assert!(matches!(
-            chunk.z80_registers(),
-            Err(SzxError::ShortChunk { .. })
-        ));
+        assert_eq!(chunk.data.len(), 37);
+        for len in [29, 36, 38] {
+            chunk.data.resize(len, 0);
+            assert_eq!(
+                chunk.z80_registers(),
+                Err(SzxError::ChunkLength { id: *b"Z80R", len })
+            );
+        }
     }
 
     #[test]

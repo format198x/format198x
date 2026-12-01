@@ -68,13 +68,13 @@ fn registers() -> Z80Registers {
         iff1: true,
         iff2: false,
         im: 2,
-        timing: Some(Z80Timing {
+        timing: Z80Timing {
             cycles_start: 12_345,
             hold_int_req_cycles: 32,
             // Halted, last instruction not EI.
             flags: 0x02,
             memptr: 0xBEEF,
-        }),
+        },
     }
 }
 
@@ -329,9 +329,9 @@ fn snapshots_libspectrum_writes_decode_here() {
             .z80_registers()
             .expect("Z80R")
             .expect("a Z80R chunk");
-        let timing = r.timing.take().expect("timing");
+        let timing = std::mem::take(&mut r.timing);
         let mut want = registers();
-        let want_timing = want.timing.take().expect("timing");
+        let want_timing = std::mem::take(&mut want.timing);
         assert_eq!(r, want, "{label} registers");
         assert_eq!(
             (timing.cycles_start, timing.flags, timing.memptr),

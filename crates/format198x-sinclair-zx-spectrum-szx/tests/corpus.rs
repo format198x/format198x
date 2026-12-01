@@ -118,7 +118,7 @@ fn expected(szx: &Szx) -> Result<Vec<String>, String> {
         .z80_registers()
         .map_err(|e| format!("this crate cannot read Z80R: {e}"))?
         .ok_or("no Z80R chunk")?;
-    let timing = r.timing.ok_or("a Z80R chunk shorter than 37 bytes")?;
+    let timing = r.timing;
     let mut lines = Vec::new();
     let mut line = |text: String| lines.push(text);
     line(format!("machine: {name}"));
