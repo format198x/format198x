@@ -2,7 +2,8 @@
 //! in both directions:
 //!
 //! - `tzxlist` lists the tapes this crate writes with each block's length
-//!   and checksum verdict, a deliberately damaged block included;
+//!   and checksum verdict, a deliberately damaged block and a block with no
+//!   parity byte included;
 //! - a tape taken through `tapeconv` to TZX and back, which libspectrum
 //!   reads and writes, comes back byte for byte and decodes here unchanged.
 //!
@@ -12,7 +13,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use format198x_sinclair_zx_spectrum_tap::{Header, HeaderKind, TapBlock, decode, encode};
+use format198x_sinclair_zx_spectrum_tap::{Header, HeaderKind, Parity, TapBlock, decode, encode};
 
 fn blocks() -> Vec<TapBlock> {
     // 10 PRINT "HI"
@@ -28,11 +29,9 @@ fn blocks() -> Vec<TapBlock> {
         TapBlock::new(0x42, (0..=255u8).collect()),
         TapBlock::data(Vec::new()),
         // Damaged on purpose: the parity byte is wrong, and stays wrong.
-        TapBlock {
-            flag: 0xFF,
-            data: vec![1, 2, 3],
-            stored_parity: Some(0x55),
-        },
+        TapBlock::data(vec![1, 2, 3]).with_parity(Parity::Stored(0x55)),
+        // A flag alone, as some tapes carry for loaders other than the ROM's.
+        TapBlock::new(0xE8, Vec::new()).with_parity(Parity::Missing),
     ]
 }
 
@@ -103,7 +102,16 @@ fn tzxlist_lists_the_tapes_this_crate_writes() {
     let listing = run("TZXLIST", "tzxlist", &[text(&tape)]);
     let expected: Vec<(usize, Option<bool>)> = blocks
         .iter()
-        .map(|block| (block.data.len() + 2, Some(block.parity_ok())))
+        .map(|block| {
+            // tzxlist XORs every byte before a block's last and compares the
+            // result with the last. For a flag alone that is nothing against
+            // the flag, which passes only a $00 flag.
+            let verdict = match block.parity {
+                Parity::Missing => block.flag == 0,
+                _ => block.parity_ok(),
+            };
+            (block.tape_bytes().len(), Some(verdict))
+        })
         .collect();
     assert_eq!(listed(&listing), expected, "{listing}");
     assert!(
@@ -131,9 +139,9 @@ fn tapes_libspectrum_rewrites_come_back_byte_for_byte() {
     // built, not with this crate's own decode of its own bytes.
     let expected: Vec<TapBlock> = blocks()
         .into_iter()
-        .map(|block| TapBlock {
-            stored_parity: Some(block.written_parity()),
-            ..block
+        .map(|block| match block.written_parity() {
+            Some(byte) => block.with_parity(Parity::Stored(byte)),
+            None => block,
         })
         .collect();
     assert_eq!(decode(&rewritten).expect("decode"), expected);

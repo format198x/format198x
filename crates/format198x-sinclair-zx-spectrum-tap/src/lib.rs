@@ -46,26 +46,44 @@ pub const HEADER_PAYLOAD: usize = 17;
 /// A name is stored in ten bytes, space-padded.
 pub const NAME_LEN: usize = 10;
 
-/// One block of a tape, as TAP stores it: the flag and the payload between it
-/// and the parity byte.
+/// The parity byte at the end of a block.
+///
+/// The ROM's `LD-BYTES` reads one after the payload and loads the block only
+/// when the XOR of the flag, the payload and this byte is zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Parity {
+    /// Write the correct byte: the XOR of the flag and every payload byte.
+    /// What a block you build starts with.
+    Computed,
+    /// The byte the tape carries, right or wrong. [`decode`] reads this for
+    /// every block of two or more bytes.
+    Stored(u8),
+    /// No parity byte: the block is its flag and nothing else. Some tapes
+    /// carry such blocks, for loaders other than the ROM's, and [`decode`]
+    /// reads one this way. The ROM cannot load it, since it waits for a
+    /// parity byte that never comes.
+    Missing,
+}
+
+/// One block of a tape, as TAP stores it: the flag, the payload, and the
+/// parity byte after them.
 ///
 /// The correct parity is a function of the other two, the XOR of the flag and
-/// every payload byte, so a block you build leaves [`stored_parity`] as `None`
-/// and [`encode`] writes the correct one. A block read by [`decode`] keeps the
-/// parity byte the tape actually carries, right or wrong. A real loader
+/// every payload byte, so a block you build has [`Parity::Computed`] and
+/// [`encode`] writes the correct byte. A block read by [`decode`] keeps the
+/// parity the tape actually carries, right, wrong or absent. A real loader
 /// rejects a block whose parity does not match ("R Tape loading error"), so
 /// dropping a wrong one would turn a damaged tape into a good one.
-///
-/// [`stored_parity`]: TapBlock::stored_parity
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct TapBlock {
     /// `$00` for a header, `$FF` for data.
     pub flag: u8,
     /// The bytes between the flag and the parity byte.
     pub data: Vec<u8>,
-    /// The parity byte as stored on the tape, or `None` to write the correct
-    /// one. [`decode`] fills it for every block that has one.
-    pub stored_parity: Option<u8>,
+    /// The parity byte, as built or as read.
+    pub parity: Parity,
 }
 
 impl TapBlock {
@@ -75,7 +93,7 @@ impl TapBlock {
         Self {
             flag,
             data,
-            stored_parity: None,
+            parity: Parity::Computed,
         }
     }
 
@@ -83,6 +101,12 @@ impl TapBlock {
     #[must_use]
     pub fn data(bytes: Vec<u8>) -> Self {
         Self::new(DATA_FLAG, bytes)
+    }
+
+    /// This block with its parity byte set: a stored one to keep, or none.
+    #[must_use]
+    pub fn with_parity(self, parity: Parity) -> Self {
+        Self { parity, ..self }
     }
 
     /// Whether this is a header block.
@@ -101,29 +125,33 @@ impl TapBlock {
         self.data.iter().fold(self.flag, |p, b| p ^ b)
     }
 
-    /// The parity byte the block carries on tape: the stored one if there is
-    /// one, otherwise the correct one.
+    /// The parity byte the block carries on tape: the stored one, the correct
+    /// one if it is computed, or `None` if the block has none.
     #[must_use]
-    pub fn written_parity(&self) -> u8 {
-        self.stored_parity.unwrap_or_else(|| self.parity())
+    pub fn written_parity(&self) -> Option<u8> {
+        match self.parity {
+            Parity::Computed => Some(self.parity()),
+            Parity::Stored(byte) => Some(byte),
+            Parity::Missing => None,
+        }
     }
 
     /// Whether the parity on tape matches the flag and payload, which is the
-    /// check the ROM loader makes.
+    /// check the ROM loader makes. A block with no parity byte fails it.
     #[must_use]
     pub fn parity_ok(&self) -> bool {
-        self.written_parity() == self.parity()
+        self.written_parity() == Some(self.parity())
     }
 
     /// The block's bytes as they are on tape: the flag, the payload and the
-    /// parity byte it carries. This is the stream a loader reads, so it is what
-    /// an emulator should play.
+    /// parity byte it carries, if it carries one. This is the stream a loader
+    /// reads, so it is what an emulator should play.
     #[must_use]
     pub fn tape_bytes(&self) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(self.data.len() + 2);
         bytes.push(self.flag);
         bytes.extend_from_slice(&self.data);
-        bytes.push(self.written_parity());
+        bytes.extend(self.written_parity());
         bytes
     }
 }
@@ -235,18 +263,21 @@ impl Header {
 
 /// Encode blocks into the bytes of a TAP file.
 ///
-/// Each block becomes a little-endian `u16` length — the flag, the payload and
-/// the parity byte — followed by those bytes. `decode(&encode(b)) == Ok(b)` for
-/// any blocks `b` whose payloads fit the length field.
+/// Each block becomes a little-endian `u16` length followed by its
+/// [`TapBlock::tape_bytes`]: the flag, the payload and the parity byte, if it
+/// has one. A tape that decodes encodes back to the same bytes, less any
+/// zero-length entries; blocks whose payloads fit the length field decode
+/// back to the same tape bytes, each with its parity now
+/// [`Parity::Stored`].
 #[must_use]
 pub fn encode(blocks: &[TapBlock]) -> Vec<u8> {
     let mut out = Vec::new();
     for block in blocks {
         // The stored length covers the flag, the payload and the parity byte.
-        let len = block.data.len().saturating_add(2);
+        let bytes = block.tape_bytes();
         #[allow(clippy::cast_possible_truncation)]
-        out.extend_from_slice(&(len as u16).to_le_bytes());
-        out.extend_from_slice(&block.tape_bytes());
+        out.extend_from_slice(&(bytes.len() as u16).to_le_bytes());
+        out.extend_from_slice(&bytes);
     }
     out
 }
@@ -282,15 +313,15 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<TapBlock>, DecodeError> {
         // The last byte is the parity, kept as stored; anything between it
         // and the flag is the payload. A one-byte block is a flag alone, which
         // leaves neither.
-        let (data, stored_parity) = if len >= 2 {
-            (block[1..len - 1].to_vec(), Some(block[len - 1]))
+        let (data, parity) = if len >= 2 {
+            (block[1..len - 1].to_vec(), Parity::Stored(block[len - 1]))
         } else {
-            (Vec::new(), None)
+            (Vec::new(), Parity::Missing)
         };
         blocks.push(TapBlock {
             flag: block[0],
             data,
-            stored_parity,
+            parity,
         });
     }
     if pos < bytes.len() {

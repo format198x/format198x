@@ -40,10 +40,11 @@ std::fs::write("demo.tap", tape)?;
 
 You don't supply the parity byte for a block you build: it is the XOR of the
 block's flag and payload, so `encode` writes the correct one. `decode` keeps
-the parity each block actually carries, in `stored_parity`, so a damaged tape
-stays damaged through a decode and encode. `parity_ok()` makes the check the
-ROM loader makes, and `tape_bytes()` gives the block as the loader hears it:
-flag, payload and stored parity.
+the parity each block actually carries, as `Parity::Stored`, so a damaged tape
+stays damaged through a decode and encode. A block that is a flag alone, with
+no parity byte, decodes as `Parity::Missing` and stays one byte. `parity_ok()`
+makes the check the ROM loader makes, and `tape_bytes()` gives the block as
+the loader hears it: flag, payload and the parity byte, if there is one.
 
 ## The layout
 
