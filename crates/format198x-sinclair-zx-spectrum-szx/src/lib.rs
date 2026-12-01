@@ -47,6 +47,8 @@ pub const PAGE_LEN: usize = 0x4000;
 pub const RAMP_FLAG_COMPRESSED: u16 = 0x0001;
 /// `Z80R` length, the same in every version.
 const Z80R_LEN: usize = 37;
+/// `AY\0\0` length.
+const AY_LEN: usize = 18;
 
 /// One chunk, kept as stored.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -389,7 +391,7 @@ impl Szx {
     ///
     /// # Errors
     ///
-    /// Returns [`SzxError::ShortChunk`] when it is too short.
+    /// Returns [`SzxError::ChunkLength`] unless it is 8 bytes.
     pub fn spectrum_registers(&self) -> Result<Option<SpectrumRegisters>, SzxError> {
         self.chunk(*b"SPCR")
             .map(Chunk::spectrum_registers)
@@ -413,13 +415,20 @@ impl Szx {
     ///
     /// # Errors
     ///
-    /// Returns [`SzxError::ShortChunk`] when it is too short.
+    /// Returns [`SzxError::ChunkLength`] unless it is 18 bytes.
     pub fn ay(&self) -> Result<Option<AyBlock>, SzxError> {
         self.chunk(*b"AY\0\0").map(Chunk::ay).transpose()
     }
 }
 
 impl Chunk {
+    fn length_error(&self) -> SzxError {
+        SzxError::ChunkLength {
+            id: self.id,
+            len: self.data.len(),
+        }
+    }
+
     /// Read as `Z80R`.
     ///
     /// # Errors
@@ -428,10 +437,7 @@ impl Chunk {
     pub fn z80_registers(&self) -> Result<Z80Registers, SzxError> {
         let d = &self.data;
         if d.len() != Z80R_LEN {
-            return Err(SzxError::ChunkLength {
-                id: self.id,
-                len: d.len(),
-            });
+            return Err(self.length_error());
         }
         let timing = Z80Timing {
             cycles_start: u32::from_le_bytes([d[29], d[30], d[31], d[32]]),
@@ -465,10 +471,10 @@ impl Chunk {
     ///
     /// # Errors
     ///
-    /// Returns [`SzxError::ShortChunk`] for fewer than 4 bytes.
+    /// Returns [`SzxError::ChunkLength`] unless it is 8 bytes.
     pub fn spectrum_registers(&self) -> Result<SpectrumRegisters, SzxError> {
-        let [border, port_7ffd, port_1ffd_or_eff7, port_fe, ..] = self.data[..] else {
-            return Err(SzxError::ShortChunk { id: self.id });
+        let [border, port_7ffd, port_1ffd_or_eff7, port_fe, _, _, _, _] = self.data[..] else {
+            return Err(self.length_error());
         };
         Ok(SpectrumRegisters {
             border,
@@ -498,11 +504,11 @@ impl Chunk {
     ///
     /// # Errors
     ///
-    /// Returns [`SzxError::ShortChunk`] for fewer than 18 bytes.
+    /// Returns [`SzxError::ChunkLength`] unless it is 18 bytes.
     pub fn ay(&self) -> Result<AyBlock, SzxError> {
         let d = &self.data;
-        if d.len() < 18 {
-            return Err(SzxError::ShortChunk { id: self.id });
+        if d.len() != AY_LEN {
+            return Err(self.length_error());
         }
         let mut registers = [0u8; 16];
         registers.copy_from_slice(&d[2..18]);
@@ -692,6 +698,24 @@ mod tests {
     }
 
     #[test]
+    fn spcr_and_ay_must_be_their_fixed_sizes() {
+        let szx = sample();
+        for (id, fixed) in [(*b"SPCR", 8), (*b"AY\0\0", 18)] {
+            let mut chunk = szx.chunk(id).expect("present").clone();
+            assert_eq!(chunk.data.len(), fixed);
+            for len in [fixed - 1, fixed + 1] {
+                chunk.data.resize(len, 0);
+                let got = if id == *b"SPCR" {
+                    chunk.spectrum_registers().map(|_| ())
+                } else {
+                    chunk.ay().map(|_| ())
+                };
+                assert_eq!(got, Err(SzxError::ChunkLength { id, len }));
+            }
+        }
+    }
+
+    #[test]
     fn compressed_pages_inflate_and_write_back_as_stored() {
         let mut page = [0u8; PAGE_LEN];
         page[0x1800..0x1B00].fill(0x38);
@@ -770,15 +794,12 @@ mod tests {
         assert_eq!(empty.spectrum_registers(), Ok(None));
         assert_eq!(empty.ay(), Ok(None));
         assert!(empty.ram_pages().expect("ok").is_empty());
-        for id in [*b"SPCR", *b"RAMP", *b"AY\0\0"] {
-            let chunk = Chunk { id, data: vec![0] };
-            let short = Err::<(), _>(SzxError::ShortChunk { id });
-            match &id {
-                b"SPCR" => assert_eq!(chunk.spectrum_registers().map(|_| ()), short),
-                b"RAMP" => assert_eq!(chunk.ram_page().map(|_| ()), short),
-                _ => assert_eq!(chunk.ay().map(|_| ()), short),
-            }
-        }
+        let id = *b"RAMP";
+        let chunk = Chunk { id, data: vec![0] };
+        assert_eq!(
+            chunk.ram_page().map(|_| ()),
+            Err(SzxError::ShortChunk { id })
+        );
         assert_eq!(
             Chunk::uncompressed_ram_page(0, &[0; 10]),
             Err(SzxError::BadLength)
@@ -812,7 +833,11 @@ mod tests {
                 id: *b"AY\0\0",
                 offset: 1,
             },
-            SzxError::ShortChunk { id: *b"Z80R" },
+            SzxError::ShortChunk { id: *b"RAMP" },
+            SzxError::ChunkLength {
+                id: *b"Z80R",
+                len: 36,
+            },
             SzxError::BadLength,
             SzxError::Inflate {
                 id: *b"RAMP",
