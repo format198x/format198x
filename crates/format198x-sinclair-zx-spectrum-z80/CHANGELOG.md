@@ -11,7 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(z80)* [**breaking**] read and write SLT level data
+- SLT data, a multi-load game's levels and loading screen stored after the
+  memory blocks, is read and written back. 0.3.0 refused any file holding
+  it, reading the SLT signature as a broken memory block. `parse` keeps
+  each block's type, identifier and data as stored, in table order, in the
+  new `Z80Snapshot::slt` field. `SltBlock::expand` decompresses a block;
+  `SLT_LEVEL` and `SLT_SCREEN` name the two types libspectrum knows. The
+  SLT data must end the file: a table or block cut short is refused with
+  `Z80Error::TruncatedSlt`, and `encode` refuses SLT data on a version 1
+  snapshot with `Z80Error::SltInVersion1`. All 69 snapshots in TOSEC's
+  Spectrum SLT set now read.
+
+### Changed (breaking)
+
+- `Z80Snapshot` has a new public field, `slt`, so a struct literal needs
+  `slt: None`.
 
 ## [0.3.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.2.0...format198x-sinclair-zx-spectrum-z80-v0.3.0) - 2026-12-01
 

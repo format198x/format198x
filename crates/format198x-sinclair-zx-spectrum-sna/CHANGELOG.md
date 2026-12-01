@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-sna-v0.1.0...format198x-sinclair-zx-spectrum-sna-v0.2.0) - 2026-12-01
+
+### Changed (breaking)
+
+- `parse` refuses a damaged snapshot instead of ignoring the damage. The
+  format fixes a snapshot's length (49,179 bytes for 48K; 131,103 or
+  147,487 for 128K, as the paged bank decides) and stores a paged bank 2
+  or 5 twice. `parse` used to read a longer file and drop the extra bytes,
+  and never compared the two copies. It now returns
+  `SnaError::TrailingData` for bytes after the snapshot and
+  `SnaError::DuplicateBankDiffers` for two different copies. `encode`
+  refuses the latter too. None of the 296 snapshots in TOSEC's Spectrum
+  SNA sets is affected.
+- `SnaError` is `#[non_exhaustive]`, so a future error will not be a
+  breaking change. A `match` on it needs a wildcard arm.
+
+## [0.1.0] - 2026-10-27
+
 ### Added
 
 - Dependency-free crate graduated from Emu198x's
