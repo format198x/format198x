@@ -198,6 +198,37 @@ pub enum Z80Error {
     /// On encode: a version 1 snapshot has a PC of zero, which a reader
     /// would take for version 2 or 3.
     ZeroPcInV1,
+    /// The extension length is not one the format defines: 23 for version
+    /// 2, 54 or 55 for version 3.
+    UnknownExtensionLength(u16),
+    /// A compressed version 1 image has no `00 ED ED 00` end marker.
+    MissingEndMarker,
+    /// A version 1 image does not decompress to exactly 48K.
+    V1Length {
+        /// Bytes it decompresses to.
+        len: usize,
+    },
+    /// Bytes follow the version 1 image.
+    TrailingData {
+        /// How many.
+        len: usize,
+    },
+    /// A memory block's header or data runs past the end of the file.
+    TruncatedBlock {
+        /// Offset of the block in the file.
+        at: usize,
+    },
+    /// A memory block does not decompress to exactly 16K.
+    PageLength {
+        /// The block's page number.
+        page: u8,
+        /// Bytes it decompresses to.
+        len: usize,
+    },
+    /// A page number above 18, which no machine in the format has.
+    UnknownPage(u8),
+    /// The same page is stored twice.
+    DuplicatePage(u8),
 }
 
 impl core::fmt::Display for Z80Error {
@@ -214,6 +245,27 @@ impl core::fmt::Display for Z80Error {
                 ".z80 pages must be 16K, and a v1 snapshot holds exactly pages 8, 4 and 5"
             ),
             Self::ZeroPcInV1 => write!(f, "a .z80 v1 snapshot cannot store a PC of zero"),
+            Self::UnknownExtensionLength(len) => {
+                write!(f, ".z80 extension length {len} is not 23, 54 or 55")
+            }
+            Self::MissingEndMarker => write!(f, ".z80 v1 compressed data has no end marker"),
+            Self::V1Length { len } => {
+                write!(f, ".z80 v1 data decompresses to {len} bytes, not 49152")
+            }
+            Self::TrailingData { len } => {
+                write!(f, ".z80 v1 image is followed by {len} more bytes")
+            }
+            Self::TruncatedBlock { at } => {
+                write!(
+                    f,
+                    ".z80 memory block at offset {at} runs past the end of the file"
+                )
+            }
+            Self::PageLength { page, len } => {
+                write!(f, ".z80 page {page} decompresses to {len} bytes, not 16384")
+            }
+            Self::UnknownPage(page) => write!(f, ".z80 page number {page} is above 18"),
+            Self::DuplicatePage(page) => write!(f, ".z80 page {page} is stored twice"),
         }
     }
 }
@@ -227,15 +279,17 @@ fn read_u16(data: &[u8], pos: usize) -> u16 {
 impl Z80Snapshot {
     /// Parse a `.z80` file.
     ///
-    /// Reading is tolerant where preserved files are known to be untidy: a
-    /// compressed block that decodes short is padded with zeros, and a
-    /// truncated memory block at the end is ignored, as the Emu198x reader
-    /// did.
+    /// A damaged file is refused, never repaired: memory the file does not
+    /// hold is not made up. The one leniency is the format's own: a byte 12
+    /// of `$FF` reads as 1.
     ///
     /// # Errors
     ///
-    /// Returns an error when the header or extension is truncated, or an
-    /// uncompressed version 1 image is shorter than 48K.
+    /// Returns an error when the header or extension is truncated, the
+    /// extension length is not 23, 54 or 55, a version 1 image is not
+    /// exactly 48K (or, compressed, has no end marker) or has bytes after
+    /// it, or a memory block is cut short, does not decompress to 16K, has a
+    /// page number above 18 or repeats a page.
     pub fn parse(data: &[u8]) -> Result<Self, Z80Error> {
         if data.len() < HEADER_LEN {
             return Err(Z80Error::TooShort);
@@ -267,13 +321,23 @@ impl Z80Snapshot {
 
         if registers.pc != 0 {
             let raw = &data[HEADER_LEN..];
-            let mem = if byte12 & 0x20 != 0 {
-                decompress(raw, V1_RAM_LEN, true)
+            let (mem, used) = if byte12 & 0x20 != 0 {
+                let end = v1_end(raw).ok_or(Z80Error::MissingEndMarker)?;
+                (expand(&raw[..end]), end + V1_END_MARKER.len())
             } else {
-                raw.get(..V1_RAM_LEN)
-                    .ok_or(Z80Error::TruncatedV1 { len: raw.len() })?
-                    .to_vec()
+                let mem = raw
+                    .get(..V1_RAM_LEN)
+                    .ok_or(Z80Error::TruncatedV1 { len: raw.len() })?;
+                (mem.to_vec(), V1_RAM_LEN)
             };
+            if mem.len() != V1_RAM_LEN {
+                return Err(Z80Error::V1Length { len: mem.len() });
+            }
+            if raw.len() > used {
+                return Err(Z80Error::TrailingData {
+                    len: raw.len() - used,
+                });
+            }
             let pages = V1_PAGES
                 .iter()
                 .zip(mem.chunks(PAGE_LEN))
@@ -293,38 +357,56 @@ impl Z80Snapshot {
         if data.len() < HEADER_LEN + 4 {
             return Err(Z80Error::TruncatedExtension);
         }
-        let ext_len = usize::from(read_u16(data, 30));
-        let ext_end = 32 + ext_len;
-        if ext_len < 2 || data.len() < ext_end {
+        let version = match read_u16(data, 30) {
+            23 => Version::V2,
+            54 => Version::V3,
+            55 => Version::V3Plus3,
+            other => return Err(Z80Error::UnknownExtensionLength(other)),
+        };
+        let ext_end = 32 + usize::from(read_u16(data, 30));
+        if data.len() < ext_end {
             return Err(Z80Error::TruncatedExtension);
         }
         registers.pc = read_u16(data, 32);
-        let version = match ext_len {
-            23 => Version::V2,
-            55.. => Version::V3Plus3,
-            _ => Version::V3,
-        };
         let extension = data[34..ext_end].to_vec();
 
         let mut offset = ext_end;
-        let mut pages = Vec::new();
-        while offset + 3 <= data.len() {
+        let mut pages: Vec<(u8, Vec<u8>)> = Vec::new();
+        while offset < data.len() {
+            let at = offset;
+            if data.len() - offset < 3 {
+                return Err(Z80Error::TruncatedBlock { at });
+            }
             let block_len = usize::from(read_u16(data, offset));
             let page = data[offset + 2];
             offset += 3;
-            if block_len == 0xFFFF {
-                let Some(block) = data.get(offset..offset + PAGE_LEN) else {
-                    break;
-                };
-                pages.push((page, block.to_vec()));
-                offset += PAGE_LEN;
+            let stored = if block_len == 0xFFFF {
+                PAGE_LEN
             } else {
-                let Some(block) = data.get(offset..offset + block_len) else {
-                    break;
-                };
-                pages.push((page, decompress(block, PAGE_LEN, false)));
-                offset += block_len;
+                block_len
+            };
+            let block = data
+                .get(offset..offset + stored)
+                .ok_or(Z80Error::TruncatedBlock { at })?;
+            offset += stored;
+            let mem = if block_len == 0xFFFF {
+                block.to_vec()
+            } else {
+                expand(block)
+            };
+            if page > 18 {
+                return Err(Z80Error::UnknownPage(page));
             }
+            if mem.len() != PAGE_LEN {
+                return Err(Z80Error::PageLength {
+                    page,
+                    len: mem.len(),
+                });
+            }
+            if pages.iter().any(|(number, _)| *number == page) {
+                return Err(Z80Error::DuplicatePage(page));
+            }
+            pages.push((page, mem));
         }
         Ok(Self {
             version,
@@ -532,26 +614,38 @@ impl Z80Snapshot {
     }
 }
 
-/// Expand `ED ED count value` runs to at most `limit` bytes, padding with
-/// zeros if the data runs out. Version 1 data stops at its end marker.
-fn decompress(data: &[u8], limit: usize, v1: bool) -> Vec<u8> {
-    let mut out = Vec::with_capacity(limit);
+/// Expand every `ED ED count value` run in `data`. A run cut off by the end
+/// of the data is copied as it stands.
+fn expand(data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(PAGE_LEN);
     let mut i = 0;
-    while i < data.len() && out.len() < limit {
-        if v1 && data[i..].starts_with(&V1_END_MARKER) {
-            break;
-        }
+    while i < data.len() {
         if i + 3 < data.len() && data[i] == 0xED && data[i + 1] == 0xED {
-            let count = usize::from(data[i + 2]).min(limit - out.len());
-            out.extend(std::iter::repeat_n(data[i + 3], count));
+            out.extend(std::iter::repeat_n(data[i + 3], usize::from(data[i + 2])));
             i += 4;
         } else {
             out.push(data[i]);
             i += 1;
         }
     }
-    out.resize(limit, 0);
     out
+}
+
+/// Where a compressed version 1 image's data ends: the first end marker
+/// that starts a code, not one inside an `ED ED count value` run.
+fn v1_end(data: &[u8]) -> Option<usize> {
+    let mut i = 0;
+    while i < data.len() {
+        if data[i..].starts_with(&V1_END_MARKER) {
+            return Some(i);
+        }
+        i += if i + 3 < data.len() && data[i] == 0xED && data[i + 1] == 0xED {
+            4
+        } else {
+            1
+        };
+    }
+    None
 }
 
 /// Compress with `ED ED count value` runs.
@@ -733,7 +827,7 @@ mod tests {
             [0xED, 0xED, 2, 0xED, 0xED, 0xED, 5, 0]
         );
         let long = vec![9u8; 600];
-        assert_eq!(decompress(&compress_block(&long), 600, false), long);
+        assert_eq!(expand(&compress_block(&long)), long);
     }
 
     #[test]
@@ -819,14 +913,16 @@ mod tests {
     }
 
     #[test]
-    fn truncated_files_are_rejected_or_tolerated() {
+    fn truncated_files_are_refused() {
         assert_eq!(Z80Snapshot::parse(&[0; 10]), Err(Z80Error::TooShort));
         let mut header = vec![0u8; 32];
         assert_eq!(
             Z80Snapshot::parse(&header),
             Err(Z80Error::TruncatedExtension)
         );
-        header.extend_from_slice(&[23, 0]);
+        // A version 2 header whose 23-byte extension is missing.
+        header[30] = 23;
+        header.extend_from_slice(&[0, 0]);
         assert_eq!(
             Z80Snapshot::parse(&header),
             Err(Z80Error::TruncatedExtension)
@@ -837,22 +933,99 @@ mod tests {
             Z80Snapshot::parse(&v1_raw),
             Err(Z80Error::TruncatedV1 { len: 970 })
         );
-        // A memory block cut short at the end of the file is skipped.
-        let mut bytes = v3(0).encode(false).expect("encodes");
-        bytes.truncate(bytes.len() - 10);
-        assert_eq!(Z80Snapshot::parse(&bytes).expect("parses").pages.len(), 7);
-        let mut bytes = v3(0).encode(true).expect("encodes");
-        bytes.truncate(bytes.len() - 10);
-        assert_eq!(Z80Snapshot::parse(&bytes).expect("parses").pages.len(), 7);
+        for compress in [false, true] {
+            let mut bytes = v3(0).encode(compress).expect("encodes");
+            let whole = bytes.len();
+            bytes.truncate(whole - 10);
+            assert!(
+                matches!(
+                    Z80Snapshot::parse(&bytes),
+                    Err(Z80Error::TruncatedBlock { .. })
+                ),
+                "a block cut short, compress {compress}"
+            );
+            // Two bytes of a block header left over.
+            let mut bytes = v3(0).encode(compress).expect("encodes");
+            bytes.extend_from_slice(&[0x10, 0x00]);
+            assert_eq!(
+                Z80Snapshot::parse(&bytes),
+                Err(Z80Error::TruncatedBlock { at: whole })
+            );
+        }
     }
 
     #[test]
-    fn short_compressed_data_pads_with_zeros() {
-        let mut bytes = v1().encode(false).expect("encodes")[..HEADER_LEN].to_vec();
-        bytes[12] |= 0x20;
-        bytes.extend_from_slice(&[0xED, 0xED, 3, 0x42, 0x07]);
-        let snap = Z80Snapshot::parse(&bytes).expect("parses");
-        assert_eq!(&snap.pages[0].1[..5], &[0x42, 0x42, 0x42, 0x07, 0x00]);
+    fn an_extension_length_the_format_does_not_define_is_refused() {
+        let mut bytes = v3(0).encode(false).expect("encodes");
+        for len in [0u8, 21, 30, 56] {
+            bytes[30] = len;
+            assert_eq!(
+                Z80Snapshot::parse(&bytes),
+                Err(Z80Error::UnknownExtensionLength(u16::from(len)))
+            );
+        }
+    }
+
+    #[test]
+    fn a_damaged_version_1_image_is_refused() {
+        let header = v1().encode(false).expect("encodes")[..HEADER_LEN].to_vec();
+        let compressed = |body: &[u8]| {
+            let mut bytes = header.clone();
+            bytes[12] |= 0x20;
+            bytes.extend_from_slice(body);
+            bytes
+        };
+        // Short data, with and without its end marker.
+        assert_eq!(
+            Z80Snapshot::parse(&compressed(&[0xED, 0xED, 3, 0x42, 0x07])),
+            Err(Z80Error::MissingEndMarker)
+        );
+        assert_eq!(
+            Z80Snapshot::parse(&compressed(&[0xED, 0xED, 3, 0x42, 0, 0xED, 0xED, 0])),
+            Err(Z80Error::V1Length { len: 3 })
+        );
+        // A whole image, then bytes after its end marker.
+        let mut bytes = v1().encode(true).expect("encodes");
+        bytes.extend_from_slice(&[1, 2, 3]);
+        assert_eq!(
+            Z80Snapshot::parse(&bytes),
+            Err(Z80Error::TrailingData { len: 3 })
+        );
+        let mut bytes = v1().encode(false).expect("encodes");
+        bytes.push(9);
+        assert_eq!(
+            Z80Snapshot::parse(&bytes),
+            Err(Z80Error::TrailingData { len: 1 })
+        );
+    }
+
+    #[test]
+    fn a_damaged_memory_block_is_refused() {
+        // A compressed block that comes to 3 bytes, not 16K.
+        let mut bytes = v3(0).encode(true).expect("encodes")[..32 + 55].to_vec();
+        bytes.extend_from_slice(&[4, 0, 8, 0xED, 0xED, 3, 0x42]);
+        assert_eq!(
+            Z80Snapshot::parse(&bytes),
+            Err(Z80Error::PageLength { page: 8, len: 3 })
+        );
+        let page = |number: u8| {
+            let mut block = vec![0xFF, 0xFF, number];
+            block.extend(std::iter::repeat_n(0, PAGE_LEN));
+            block
+        };
+        let header = v3(0).encode(false).expect("encodes")[..32 + 55].to_vec();
+        let mut twice = header.clone();
+        twice.extend(page(5));
+        twice.extend(page(5));
+        assert_eq!(Z80Snapshot::parse(&twice), Err(Z80Error::DuplicatePage(5)));
+        let mut unknown = header.clone();
+        unknown.extend(page(19));
+        assert_eq!(Z80Snapshot::parse(&unknown), Err(Z80Error::UnknownPage(19)));
+        // Page 0, the 48K ROM, and page 18, a Scorpion's last, are fine.
+        let mut rom = header;
+        rom.extend(page(0));
+        rom.extend(page(18));
+        assert_eq!(Z80Snapshot::parse(&rom).expect("parses").pages.len(), 2);
     }
 
     #[test]
@@ -876,6 +1049,14 @@ mod tests {
             Z80Error::BadExtension,
             Z80Error::BadPages,
             Z80Error::ZeroPcInV1,
+            Z80Error::UnknownExtensionLength(21),
+            Z80Error::MissingEndMarker,
+            Z80Error::V1Length { len: 3 },
+            Z80Error::TrailingData { len: 3 },
+            Z80Error::TruncatedBlock { at: 3 },
+            Z80Error::PageLength { page: 8, len: 3 },
+            Z80Error::UnknownPage(19),
+            Z80Error::DuplicatePage(5),
         ] {
             assert!(!e.to_string().is_empty());
         }
