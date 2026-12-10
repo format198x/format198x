@@ -18,7 +18,7 @@ const MAGIC: &[u8; 8] = b"C64File\0";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct P00File {
     /// The original C64 filename recorded in the header (PETSCII, trimmed of
-    /// the `$00` padding). Purely informational — the load address comes from
+    /// the trailing `$00` padding and nothing else). Purely informational — the load address comes from
     /// the PRG body, not this name.
     pub name: String,
     /// REL-file record size (`0` for the PRG/SEQ/USR files we load).
@@ -135,9 +135,13 @@ pub fn parse(bytes: &[u8]) -> Result<P00File, P00ParseError> {
 
     // Bytes 8..24: 16-byte PETSCII filename, $00-padded. Byte 24 is unused,
     // byte 25 the REL record size.
+    //
+    // The documented padding is $00 alone (see the module and `encode` docs),
+    // so strip only trailing $00 bytes. Trimming spaces as well would leave a
+    // name such as "A\0\0 \0..." as "A\0\0", which `encode` then pads and the
+    // next parse trims again: parse, encode, parse would not agree.
     let name = String::from_utf8_lossy(&bytes[8..24])
         .trim_end_matches('\0')
-        .trim_end()
         .to_string();
     let record_size = bytes[25];
     let data = bytes[HEADER_LEN..].to_vec();
@@ -238,5 +242,24 @@ mod tests {
         assert_eq!(encode(&file), Err(P00EncodeError::NoLoadAddress));
         assert!(!P00EncodeError::NoLoadAddress.to_string().is_empty());
         assert!(!P00ParseError::InvalidSignature.to_string().is_empty());
+    }
+
+    #[test]
+    fn name_with_nul_then_space_survives_parse_encode_parse() {
+        // A field like "A\0\0 \0..." used to read back as "A\0\0", and the next
+        // parse of what `encode` wrote then dropped the NULs.
+        let img = build_p00(b"A\0\0 ", 0, &[0x01, 0x08, 0x00]);
+        let first = parse(&img).expect("valid P00");
+        assert_eq!(first.name, "A\0\0 ");
+        let second = parse(&encode(&first).expect("encodes")).expect("reparses");
+        assert_eq!(second, first);
+    }
+
+    #[test]
+    fn only_trailing_nul_padding_is_trimmed() {
+        let img = build_p00(b"A B\0C", 0, &[0x01, 0x08, 0x00]);
+        assert_eq!(parse(&img).expect("valid P00").name, "A B\0C");
+        let img = build_p00(b"A ", 0, &[0x01, 0x08, 0x00]);
+        assert_eq!(parse(&img).expect("valid P00").name, "A ");
     }
 }
