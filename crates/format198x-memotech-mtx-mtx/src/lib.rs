@@ -27,6 +27,7 @@ const MAX_SYSTEM_VARIABLES: usize = 0x1000;
 
 /// Why a `.mtx` image or `.RUN` program could not be read or written.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MtxError {
     /// The full form is too short to hold its marker, name and base word.
     TapeHeaderTooShort,
@@ -63,6 +64,13 @@ pub enum MtxError {
         expected: usize,
         /// Bytes supplied.
         actual: usize,
+    },
+    /// On encode: a nameless image's base has `$FF` as its low byte, so the
+    /// headerless form would start with the tape marker and a reader would
+    /// take it for the full form.
+    NamelessBaseLooksLikeMarker {
+        /// The base.
+        base: u16,
     },
     /// On encode: the `.RUN` code is longer than the 16-bit length field.
     RunCodeTooLong {
@@ -101,6 +109,11 @@ impl core::fmt::Display for MtxError {
             Self::SystemVariablesLengthMismatch { expected, actual } => write!(
                 f,
                 "system-variable block is {actual} bytes but its base implies {expected}"
+            ),
+            Self::NamelessBaseLooksLikeMarker { base } => write!(
+                f,
+                "a tape with no name cannot have base ${base:04X}: the file would start with \
+                 the $FF tape marker and be read as the full form"
             ),
             Self::RunCodeTooLong { actual } => write!(
                 f,
@@ -183,7 +196,11 @@ impl TapeImage {
     ///
     /// Returns an error when the name is too long or not printable ASCII,
     /// the base is implausible, or the system-variable block's length does
-    /// not match the base.
+    /// not match the base. A nameless image whose base has `$FF` as its low
+    /// byte gets [`MtxError::NamelessBaseLooksLikeMarker`]: the headerless
+    /// form starts straight at the base word, so that byte would be taken for
+    /// the tape marker. The format has no other layout for it, and the full
+    /// form needs a name, so the writer refuses rather than invent one.
     pub fn encode(&self) -> Result<Vec<u8>, MtxError> {
         let base = self.system_variables_base;
         let expected = system_variables_len(base).ok_or(MtxError::ImplausibleBase { base })?;
@@ -192,6 +209,9 @@ impl TapeImage {
                 expected,
                 actual: self.system_variables.len(),
             });
+        }
+        if self.name.is_none() && base.to_le_bytes()[0] == TAPE_MARKER {
+            return Err(MtxError::NamelessBaseLooksLikeMarker { base });
         }
         let mut out = Vec::new();
         if let Some(name) = &self.name {
@@ -407,5 +427,36 @@ mod tests {
             TapeImage::parse(&[0x00]),
             Err(MtxError::NoSystemVariablesBase)
         );
+    }
+
+    #[test]
+    fn nameless_base_with_marker_low_byte_is_refused() {
+        // The base word is little-endian, so $F8FF puts $FF first in the file.
+        let base = 0xF8FF;
+        let bytes = tape(None, base, &[0x01]);
+        let image = TapeImage {
+            name: None,
+            system_variables_base: base,
+            system_variables: bytes[2..2 + usize::from(SYSTEM_VARIABLES_END - base) + 1].to_vec(),
+            basic: vec![0x01],
+        };
+        assert_eq!(
+            image.encode(),
+            Err(MtxError::NamelessBaseLooksLikeMarker { base })
+        );
+        assert!(
+            MtxError::NamelessBaseLooksLikeMarker { base }
+                .to_string()
+                .contains("$F8FF")
+        );
+    }
+
+    #[test]
+    fn named_tape_with_marker_low_byte_base_round_trips() {
+        let base = 0xF8FF;
+        let bytes = tape(Some("EDGE"), base, &[0x01]);
+        let image = TapeImage::parse(&bytes).expect("parses");
+        assert_eq!(image.system_variables_base, base);
+        assert_eq!(image.encode().expect("encodes"), bytes);
     }
 }
