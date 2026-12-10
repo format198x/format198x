@@ -2,7 +2,7 @@
 
 Read and write **Commodore 64 T64 tape containers** in Rust.
 
-A T64 is a file container, not datasette pulses: a 64-byte header, a directory of 32-byte entries with load addresses and offsets, then the payloads. Entries with a wrong or zero end address, common in real files, have their length recovered as VICE does. The crate is dependency-free and returns typed errors for malformed input.
+A T64 is a file container, not datasette pulses: a 64-byte header, a directory of 32-byte entries with load addresses and offsets, then the payloads. Entries with a wrong or zero end address, common in real files, have their length recovered as VICE does. The crate is dependency-free and returns typed errors for malformed input. `encode` refuses an empty program list and any program with no data, since the reader would reject the first and lose the second.
 
 ```rust
 use format198x_commodore_c64_t64::{T64Program, encode, extract_programs};
