@@ -44,14 +44,7 @@ fuzz_target!(|data: &[u8]| {
         } else {
             400
         };
-        let mut data = args::payload(&mut u, size);
-        // Finding (#188): `encode` accepts a program with no data, but writes end == start, which
-        // `extract_programs` treats as a wrong end address and "recovers" by reading on to the
-        // next entry's data or the end of the file. An empty program does not read back, so
-        // every program here has at least one byte.
-        if data.is_empty() {
-            data.push(args::num(&mut u));
-        }
+        let data = args::payload(&mut u, size);
         programs.push(t64::T64Program {
             name: name(&mut u, 18),
             start_address: if args::len(&mut u, 7) == 0 {
@@ -69,15 +62,14 @@ fuzz_target!(|data: &[u8]| {
     if tape.ends_with(' ') || programs.iter().any(|p| p.name.ends_with(' ')) {
         assert!(encoded.is_err(), "a name ending in a space must be refused");
     }
+    // Documented (encode `# Errors`): a tape with no programs, or a program with no data, cannot
+    // be read back, so it is refused.
+    if programs.is_empty() || programs.iter().any(|p| p.data.is_empty()) {
+        assert!(encoded.is_err(), "a tape that cannot read back was written");
+    }
     let Ok(bytes) = encoded else {
         return;
     };
-    // Finding (#188): `encode` accepts no programs at all and writes a header with an empty directory,
-    // which `extract_programs` rejects (NoLoadableEntries). Only the no-panic check applies.
-    if programs.is_empty() {
-        probe!(t64::extract_programs(&bytes));
-        return;
-    }
     let back = t64::extract_programs(&bytes);
     let expected: Vec<_> = programs
         .iter()
