@@ -62,36 +62,54 @@ fuzz_target!(|data: &[u8]| {
         },
         half_tracks,
     };
-    if let Ok(bytes) = tap!(g64::write(&image)) {
-        // Finding (#190): `write` documents two errors (too many half-tracks, a track longer than 16
-        // bits) but also accepts an image with no half-tracks, a version other than 0, or a
-        // track with no GCR bytes, and writes a file that `parse` rejects (BadHalfTrackCount(0),
-        // UnsupportedVersion, BadTrackLength). A speed zone above 3 (documented as 0 to 3) is
-        // written as given and read back as a per-byte speed block, so it comes back changed.
-        // Such images only get the no-panic check; the round trip is asserted for the rest.
-        let readable = !image.half_tracks.is_empty()
-            && image.version == 0
-            && image
-                .half_tracks
-                .iter()
-                .flatten()
-                .all(|t| !t.gcr.is_empty() && t.speed_zone <= 3);
-        if !readable {
-            probe!(g64::parse(&bytes));
-            return;
-        }
-        let back = g64::parse(&bytes).expect("the crate's own G64 parses");
-        let longest = image
+    // `parse` accepts a non-zero version never, no half-tracks never, an empty track never, and
+    // a speed zone above 3 only as a different value, so `write` must refuse all four.
+    let readable = !image.half_tracks.is_empty()
+        && image.version == 0
+        && image
             .half_tracks
             .iter()
             .flatten()
-            .map(|t| t.gcr.len())
-            .max()
-            .unwrap_or(0)
-            .max(usize::from(image.max_track_length));
-        // Documented: the maximum track length is raised to fit the longest track.
-        assert_eq!(usize::from(back.max_track_length), longest);
-        assert_eq!(back.version, image.version);
-        assert_eq!(back.half_tracks, image.half_tracks);
+            .all(|t| !t.gcr.is_empty() && t.speed_zone <= 3);
+    // The two limits the field widths impose.
+    let over_limit = image.half_tracks.len() > 84
+        || image
+            .half_tracks
+            .iter()
+            .flatten()
+            .any(|t| t.gcr.len() > usize::from(u16::MAX));
+    let written = tap!(g64::write(&image));
+    if !readable {
+        assert!(
+            written.is_err(),
+            "an image parse rejects or changes was written"
+        );
+        return;
+    }
+    match written {
+        Err(error) => {
+            assert!(over_limit, "a writable image was refused: {error}");
+            assert!(matches!(
+                error,
+                g64::G64WriteError::TooManyHalfTracks { .. }
+                    | g64::G64WriteError::TrackTooLong { .. }
+            ));
+        }
+        Ok(bytes) => {
+            assert!(!over_limit, "an image past a field limit was written");
+            let back = g64::parse(&bytes).expect("the crate's own G64 parses");
+            let longest = image
+                .half_tracks
+                .iter()
+                .flatten()
+                .map(|t| t.gcr.len())
+                .max()
+                .unwrap_or(0)
+                .max(usize::from(image.max_track_length));
+            // Documented: the maximum track length is raised to fit the longest track.
+            assert_eq!(usize::from(back.max_track_length), longest);
+            assert_eq!(back.version, image.version);
+            assert_eq!(back.half_tracks, image.half_tracks);
+        }
     }
 });
