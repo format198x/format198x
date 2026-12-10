@@ -8,8 +8,7 @@
 
 The 48K ROM's tape loader decides what a block means, under
 [`format-maturity-levels.md`](format-maturity-levels.md). The source is Ian
-Logan and Frank O'Hara's *The Complete Spectrum ROM Disassembly*, in
-[`../../../reference/by-system/sinclair-zx-spectrum/`](../../../reference/by-system/sinclair-zx-spectrum/).
+Logan and Frank O'Hara's *The Complete Spectrum ROM Disassembly* (Melbourne House, 1983).
 libspectrum 1.5.0, through Fuse's `tzxlist` and `tapeconv`, is a witness.
 When it and the ROM disagree, the ROM wins.
 

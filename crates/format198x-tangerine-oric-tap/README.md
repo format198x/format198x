@@ -32,7 +32,7 @@ a file the decoder rejects.
 The byte layout is cross-checked against the OSDK `Header` and `Tap2Dsk`
 utilities and Oricutron's tape implementation. The machine-visible behaviour
 and address/name semantics are documented by the *Oric Atmos Handbook* and
-*The Oric-1 Companion* in the 198x reference library.
+*The Oric-1 Companion* (LINSAC).
 
 ## Licence
 

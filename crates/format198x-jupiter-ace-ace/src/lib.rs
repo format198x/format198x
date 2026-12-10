@@ -5,8 +5,10 @@
 //! first byte of a run-length-encoded stream that decodes to address `$2000`
 //! upward.
 //!
-//! Format and provenance:
-//! `reference/by-system/jupiter-ace/jupiter-ace-ace-snapshot-format.md`.
+//! Format sources: the Jupiter Ace Resource Site FAQ, "ACE snapshot file
+//! format" <https://jupiter-ace.co.uk/faq_ace_snapshot_format.html>, and the
+//! project's own measurements (unpublished): decoding all 72 files of the
+//! TOSEC Jupiter Ace (ACE) game set.
 //!
 //! | Sequence | Meaning |
 //! |---|---|

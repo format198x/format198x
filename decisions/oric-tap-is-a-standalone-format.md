@@ -33,6 +33,6 @@ consumer, contrary to the umbrella graduation rule.
   leader, sync, nine-byte header, NUL name, and inclusive address-sized body.
 - Oricutron `tape.c` consumes the same byte stream and reconstructs the serial
   waveform at the machine boundary.
-- The *Oric Atmos Handbook* and *The Oric-1 Companion* in `reference/by-system/oric/`
+- The *Oric Atmos Handbook* and *The Oric-1 Companion* (Century and LINSAC)
   document names, BASIC/memory-block loading, start/end addresses, autorun, and
   fast/slow cassette behaviour.

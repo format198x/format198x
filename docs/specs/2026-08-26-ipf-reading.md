@@ -53,10 +53,10 @@ honest and one that silently hands back a corrupted disk.
 
 ## Provenance — the reason this needs unusual care
 
-**The IPF format is open and undocumented at the same time.** From the source
-acquired at
-[`reference/by-topic/disk-formats/`](../../../reference/by-topic/disk-formats/index.md),
-section 1.2, Jean Louis-Guerin:
+**The IPF format is open and undocumented at the same time.** From Jean Louis-Guerin's
+*Interchangeable Preservation Format (IPF) Documentation*, version 1.6 (2018,
+hosted by KryoFlux: <https://www.kryoflux.com/download/ipf_documentation_v1.6.pdf>),
+section 1.2:
 
 > the IPF format is now open but unfortunately completely undocumented
 

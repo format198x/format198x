@@ -44,8 +44,7 @@ cargo run -p format198x-amstrad-cpc-dsk --example encode_extended -- input.dsk n
 Sources: CPCEMU documentation [§7.7.1](https://cpc-emu.org/docu_e.html), and
 Amstrad's *ZX Spectrum +3 User Manual*, printed pp153, 203, 213–217. The former
 defines the container; the latter defines the disk geometry and +3DOS framing.
-Extended output follows the format authors' [Extended DSK Rev.5 definition](https://cpctech.cpcwiki.de/docs/extdsk.html),
-summarised in the umbrella reference `by-system/amstrad-cpc/cpcemu-dsk-container.md`.
+Extended output follows the format authors' [Extended DSK Rev.5 definition](https://cpctech.cpcwiki.de/docs/extdsk.html).
 
 The reader graduated from Emu198x's `format-amstrad-dsk` at
 `1464b89faf354bfe098fda88ee6f9df05be3495c`. Its subtree history is retained in

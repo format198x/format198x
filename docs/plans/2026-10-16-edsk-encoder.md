@@ -4,7 +4,8 @@ Consumer: Emu198x #45 needs explicit export of a modified +3 disk. The user
 approved shipping the format prerequisite independently before runtime wiring.
 No dependencies, model/schema changes, FDC behaviour or host writeback API.
 
-1. Extend umbrella `reference/by-system/amstrad-cpc/cpcemu-dsk-container.md`
+1. Extend the project's notes on the CPCEMU DSK container (Marco Vieth,
+   *CPCEMU documentation*, section 7.7.1)
    from the format authors' Extended DSK Rev.5 specification. Inspect Arnold,
    MAME and the frozen earlier writer for precedent; copy no archived code.
 2. Add `src/encode.rs` and re-export `encode_extended(&DiskImage)` from

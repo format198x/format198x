@@ -10,9 +10,10 @@
 //! | 9,002  | 1,000  | colour RAM (colour source %11, low nybble) |
 //! | 10,002 | 1      | background colour (colour source %00) |
 //!
-//! The multicolour bit-pair semantics are authored from
-//! `syntheses/commodore-c64/vic-ii-screen-memory-modes-sprites.md` § 5
-//! ("Multicolour bitmap mode"):
+//! The multicolour bit-pair semantics are authored from the Commodore 64
+//! Programmer's Reference Guide (Commodore, 1983), chapter 3, and Christian
+//! Bauer, *The MOS 6567/6569 video controller (VIC-II) and its application in
+//! the Commodore 64* (1996), on multicolour bitmap mode:
 //!
 //! | bit pair | colour source |
 //! |----------|---------------|
@@ -30,9 +31,9 @@
 //! **Provenance note:** the *container* layout (the $6000 load address,
 //! section order, and trailing background byte totalling 10,003 bytes) is
 //! community knowledge — Koala Painter's native save format, widely
-//! documented in the C64 file-format literature. A `reference/` provenance
-//! entry for it is a tracked follow-up. The bit-pair semantics above are
-//! reference-backed via the synthesis. The cell-major fetch order is the
+//! documented in the C64 file-format literature. A published source for it
+//! is a tracked follow-up. The bit-pair semantics above come from the VIC-II
+//! sources named there. The cell-major fetch order is the
 //! VIC-II's g-access addressing (`bitmap_base + VC×8 + RC`), part of the
 //! same tracked provenance follow-up.
 //!
@@ -110,7 +111,7 @@ impl Koala {
     }
 
     /// The resolved 4-bit colour index for multicolour pixel `(x, y)`,
-    /// applying the synthesis § 5 bit-pair table. `None` when out of range.
+    /// applying the multicolour bit-pair table. `None` when out of range.
     #[must_use]
     pub fn color_index(&self, x: usize, y: usize) -> Option<u8> {
         let pair = self.bit_pair(x, y)?;

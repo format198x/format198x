@@ -6,7 +6,8 @@
 //! guards the ratio rather than demanding a clean sweep, so a change that
 //! quietly starts accepting malformed images fails here.
 //!
-//! See `reference/by-system/memotech-mtx/memotech-mtx-tape-and-run-formats.md` §3.
+//! See Andy Key's "Formats" page for MEMU <http://www.nyangau.org/memu/formats.htm>,
+//! which notes that the extension alone does not identify the format.
 
 use std::env;
 use std::fs;

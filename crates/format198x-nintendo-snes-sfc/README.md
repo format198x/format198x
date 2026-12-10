@@ -35,7 +35,7 @@ assert_eq!(image.to_bytes(), rom);
 The crate reads and writes the file only. How a board decodes the address
 bus, and what its RAM and coprocessors do, belongs to the emulator.
 
-Layout: `reference/by-system/nintendo-snes/` in the 198x reference library.
+Layout: Nintendo, *Super NES Development Manual*, Book I (map mode and cartridge-type header tables).
 
 ## Provenance
 

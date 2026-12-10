@@ -16,8 +16,8 @@
 //! writes a new file from its parts.
 //!
 //! Format-author specification: <https://fms.komkon.org/EMUL8/NES.html>.
-//! NES 2.0 sizes: `reference/by-system/nintendo-nes/2026-nes2-rom-size-observations.md`
-//! in the 198x reference library.
+//! NES 2.0 sizes: the NESdev wiki's "NES 2.0" page (PRG-ROM and CHR-ROM Area
+//! sections), <https://www.nesdev.org/wiki/NES_2.0>.
 
 use std::fmt;
 

@@ -142,13 +142,13 @@ compile rather than at run time.
 
 The tick-scheduling and effect-dispatch rules ProTracker actually plays
 by — including a place where the widely-cited community MOD specification
-is wrong about the vibrato rate — are documented separately in
-[`protracker-playback-reference.md`][ref], distilled from the ProTracker
-2.3B replayer source. That document is about what a player does with the
-`effect`/`param` bytes this crate hands back; it has no bearing on this
-crate's byte layout, and this crate implements none of it.
-
-[ref]: https://github.com/198x/reference/blob/main/by-topic/music-formats/protracker-playback-reference.md
+is wrong about the vibrato rate — are in the ProTracker 2.3B replayer
+source (Frank Wille, *Protracker V2.3B Playroutine*, version 6.3, 2023).
+The community specification is Andrew Scott's *Noisetracker/Soundtracker/
+Protracker Module Format*, 4th revision (2003). Playback is about what a
+player does with the `effect`/`param` bytes this crate hands back; it has
+no bearing on this crate's byte layout, and this crate implements none of
+it.
 
 ## Part of the 198x family
 

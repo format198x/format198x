@@ -21,8 +21,8 @@
 //! The layout, the length rules and the write-protect sense follow
 //! libspectrum's `microdrive.c` (GPL-2, used for facts only), which is
 //! what Fuse reads and writes. The checksum follows the Interface 1
-//! ROM's own loop, which libspectrum quotes. 198x's
-//! `interface1-reference.md` gives the opposite write-protect sense
+//! ROM's own loop, which libspectrum quotes. an
+//! older set of the project's reference notes (unpublished) gives the opposite write-protect sense
 //! (`$00` protected); libspectrum's is the one the files in circulation
 //! were written with.
 //!

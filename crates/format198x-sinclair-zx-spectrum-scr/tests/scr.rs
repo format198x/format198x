@@ -52,19 +52,19 @@ fn round_trip_is_lossless_in_both_directions() {
 }
 
 /// Interleave spot checks from
-/// `syntheses/sinclair-zx-spectrum/screen-and-attribute-memory.md` § 3:
+/// Chris Smith, *The ZX Spectrum ULA* (2010), chapter 15:
 /// offset = ((y & 0xC0) << 5) | ((y & 0x07) << 8) | ((y & 0x38) << 2) | c.
 #[test]
 fn bitmap_interleave_matches_documented_offsets() {
     // Row 0 starts the file.
     assert_eq!(scr::bitmap_file_offset(0, 0), Some(0x0000));
     // Next pixel row within a character cell is 256 bytes on (the INC H
-    // stride, synthesis § 2).
+    // stride, Smith, ch. 15).
     assert_eq!(scr::bitmap_file_offset(1, 0), Some(0x0100));
     // Next character row is 32 bytes on.
     assert_eq!(scr::bitmap_file_offset(8, 0), Some(0x0020));
-    // The second 2 KB band starts at pixel row 64 (synthesis § 11, band
-    // table: $4800 - $4000 = $0800).
+    // The second 2 KB band starts at pixel row 64 (Smith, ch. 15:
+    // $4800 - $4000 = $0800).
     assert_eq!(scr::bitmap_file_offset(64, 0), Some(0x0800));
     // The last bitmap byte: row 191, column 31.
     assert_eq!(scr::bitmap_file_offset(191, 31), Some(0x17FF));
@@ -82,7 +82,7 @@ fn encoded_bytes_land_at_interleaved_offsets() {
     assert_eq!(bytes[0x0000], 0x00);
 }
 
-/// The attribute table is linear at offset $1800 (synthesis § 6).
+/// The attribute table is linear at offset $1800 (Smith, ch. 12).
 #[test]
 fn attributes_are_linear_after_the_bitmap() {
     assert_eq!(scr::attribute_file_offset(0, 0), Some(0x1800));

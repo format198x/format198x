@@ -38,7 +38,7 @@ std::fs::write("picture.art", &bytes)?;
   bitmap directly.
 - **Hires colour resolution.** Each bitmap bit selects one of two colours
   per cell from screen RAM: a set bit resolves to the upper nybble, a clear
-  bit to the lower nybble (standard bitmap mode, VIC-II synthesis § 5).
+  bit to the lower nybble (standard bitmap mode, as the Commodore 64 Programmer's Reference Guide, 1983, chapter 3, describes it).
 - **Trailing pad, accepted either way.** A canonical file is 9,009 bytes —
   load address, bitmap, screen RAM, then 7 filler bytes carrying no image
   data. [`decode`] accepts the file with or without that pad (9,002 to 9,009

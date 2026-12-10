@@ -379,7 +379,6 @@ impl Allocator {
 }
 
 /// Layout: Commodore 1571 Users Guide, DOS diskette format appendix.
-/// See the retained primary extract in the umbrella reference library.
 ///
 /// Master a freshly formatted `D71` holding `files` as closed PRG entries,
 /// in order.

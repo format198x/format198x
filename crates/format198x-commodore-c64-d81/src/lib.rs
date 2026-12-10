@@ -375,7 +375,6 @@ impl Allocator {
 }
 
 /// Layout: Commodore 1581 Users Guide, appendix C, pp. 119–120.
-/// See the retained primary extract in the umbrella reference library.
 ///
 /// Master a freshly formatted `D81` holding `files` as closed PRG entries,
 /// in order.

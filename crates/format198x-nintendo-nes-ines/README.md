@@ -38,8 +38,8 @@ and how that board behaves, belongs to the emulator.
 
 Layouts: the format author's specification at
 <https://fms.komkon.org/EMUL8/NES.html>, and
-`reference/by-system/nintendo-nes/2026-nes2-rom-size-observations.md` in the
-198x reference library for NES 2.0 sizes.
+the NESdev wiki's "NES 2.0" page (PRG-ROM and CHR-ROM Area sections)
+<https://www.nesdev.org/wiki/NES_2.0> for NES 2.0 sizes.
 
 ## Provenance
 

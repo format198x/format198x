@@ -25,8 +25,8 @@
 //! decodes the address bus, and what its RAM and coprocessors do, is
 //! cartridge hardware and belongs to the emulator.
 //!
-//! The field layout is the one documented in
-//! `reference/by-system/nintendo-snes/` in the 198x reference library.
+//! The field layout is the one documented in Nintendo's *Super NES
+//! Development Manual*, Book I (map mode and cartridge-type header tables).
 
 use std::fmt;
 

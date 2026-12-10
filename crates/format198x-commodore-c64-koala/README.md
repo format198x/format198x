@@ -39,8 +39,8 @@ std::fs::write("picture.koa", &bytes)?;
   bitmap directly.
 - **Multicolour bit pairs.** Each bitmap byte holds four double-wide pixels
   (bits 7–6 leftmost). The bit-pair colour source table — `%00` background,
-  `%01`/`%10` screen RAM nybbles, `%11` colour RAM nybble — is reference-backed
-  from the VIC-II synthesis; the container layout (load address, section
+  `%01`/`%10` screen RAM nybbles, `%11` colour RAM nybble — comes from
+  the Commodore 64 Programmer's Reference Guide (1983) and Christian Bauer's VIC-II article (1996); the container layout (load address, section
   order, file length) is Koala Painter's well-documented native save format.
 - **Verbatim colour RAM.** Only the low nybble of each colour RAM byte is
   significant on hardware; this codec preserves the upper nybble byte for

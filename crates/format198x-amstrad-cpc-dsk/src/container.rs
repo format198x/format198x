@@ -44,7 +44,8 @@ pub struct Container {
 /// This is not a lossless container editor: creator bytes and padding are not
 /// retained. Existing [`crate::parse`] keeps its historical compatibility policy.
 ///
-/// Layout authority: umbrella reference/by-system/amstrad-cpc/cpcemu-dsk-container.md.
+/// Layout authority: Marco Vieth, *CPCEMU documentation* (v1.6 beta, 2001),
+/// section 7.7.1, <https://cpc-emu.org/docu_e.html>.
 ///
 /// # Errors
 /// Rejects invalid signatures/dimensions and out-of-bounds tables or extents.

@@ -1,7 +1,7 @@
 //! Sector-model encoding, not a byte-preserving rewrite of an original dump.
 //!
-//! Layout: umbrella `reference/by-system/amstrad-cpc/cpcemu-dsk-container.md`,
-//! citing the format authors' Rev.5 specification:
+//! Layout: Marco Vieth, *CPCEMU documentation* (v1.6 beta, 2001), section 7.7.1,
+//! <https://cpc-emu.org/docu_e.html>, and the format authors' Rev.5 specification:
 //! <https://cpctech.cpcwiki.de/docs/extdsk.html>.
 
 use crate::{DiskImage, DiskTrack, HEADER_LEN, SECTOR_INFO_LEN, TRACK_HEADER_LEN};

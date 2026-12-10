@@ -7,10 +7,8 @@
 ## Authority
 
 Gerton Lunter's Z80 emulator defined the `.z80` format, and its file
-layout decides what a snapshot holds. The library's copy is the
-comp.sys.sinclair FAQ's description of it,
-`z80-snapshot-format.txt` in
-[`../../../reference/by-system/sinclair-zx-spectrum/`](../../../reference/by-system/sinclair-zx-spectrum/).
+layout decides what a snapshot holds. The comp.sys.sinclair FAQ's "Z80 File Format" page describes it,
+<https://worldofspectrum.org/faq/reference/z80format.htm>.
 It covers versions 1 to 3, notes where Z80 3.00–3.04's own documentation
 was wrong, and lists the hardware modes other emulators added. Lunter's
 own documentation ships inside his DOS installer and is not extracted.

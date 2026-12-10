@@ -27,8 +27,7 @@ const LAST_LINE: u16 = 63_999;
 /// at `$A000`, a stock C64 keeps BASIC programs in `$0801`–`$9FFF`: the
 /// Programmer's Reference Guide's memory map lists `0800-9FFF` as "Normal
 /// BASIC Program Space" and `A000-BFFF` as "BASIC ROM" (Commodore 64
-/// Programmer's Reference Guide, 1983, memory map appendix; see
-/// `reference/by-system/commodore-c64/1983-commodore-64-programmers-reference-guide.txt`).
+/// Programmer's Reference Guide, 1983, memory map appendix).
 /// `$A000 - $0801` is the 38,911 bytes the C64 reports free at power-on.
 const BASIC_END: u32 = 0xA000;
 

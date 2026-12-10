@@ -8,8 +8,9 @@
 ## Period authority
 
 ProTracker decides what a MOD file means: its replay routine and loader,
-in the 2.3 sources under `reference/by-topic/music-formats/`
-(`protracker-23f-replay-cia.s`, `protracker-23b-playroutine.asm`). Modern
+in the 2.3 sources: Olav Sørensen's *ProTracker V2.3F Replay Routine (CIA)*
+(`protracker-23f-replay-cia.s`, 8bitbubsy/pt23f on GitHub, 2025) and Frank
+Wille's *Protracker V2.3B Playroutine* version 6.3 (`protracker-23b-playroutine.asm`, 2023). Modern
 players are witnesses. Where this crate departs from ProTracker, it says
 why:
 

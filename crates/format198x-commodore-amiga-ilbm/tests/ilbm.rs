@@ -115,7 +115,7 @@ fn rows_pad_to_word_boundaries() {
 }
 
 /// Odd-length chunks carry a zero pad byte and the next chunk starts at an
-/// even offset (synthesis § 10.1).
+/// even offset (RKM Libraries, iffparse.library).
 #[test]
 fn odd_length_chunks_are_padded_to_even() {
     let image = patterned_ilbm(); // 5-entry palette -> 15-byte CMAP
