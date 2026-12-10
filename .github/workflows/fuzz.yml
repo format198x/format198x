@@ -1,0 +1,37 @@
+name: Fuzz
+
+# Every format crate's reader under cargo-fuzz (umbrella
+# decisions/fuzz-untrusted-input.md). Pull requests build the targets and
+# replay the committed seeds and regressions; the daily run fuzzes each
+# target, attaches any crashing input and reports it as an issue.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: fuzz-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Fuzz
+    uses: stevehill1981/198x-workflows/.github/workflows/rust-fuzz.yml@feat/rust-fuzz
+    with:
+      # One synthetic image at every size each format accepts: 44 MB, so
+      # generated on each run rather than committed.
+      seed-command: cd fuzz && cargo run --locked -p format198x-seedgen
+      # The largest disk image, an HD ADF, is 1.76 MB.
+      max-len: 2097152
+    permissions:
+      contents: read
+      issues: write
+      actions: write
