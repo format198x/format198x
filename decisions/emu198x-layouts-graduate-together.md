@@ -8,7 +8,7 @@
 
 Every on-disk layout in Emu198x's `format-*` crates moves here, whether or
 not anything besides Emu198x reads it yet. That is the umbrella's ruling in
-the umbrella's decision *Emu198x's format layouts move to Format198x* (private),
+the 198x family's decision *Emu198x's format layouts move to Format198x* (private),
 amended on 2026-10-25. This record keeps the choices made while moving them.
 
 1. **The bytes move; machine behaviour stays.** A crate here reads and writes
