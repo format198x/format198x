@@ -227,9 +227,12 @@ pub fn parse(bytes: &[u8]) -> Result<Cartridge, ParseError> {
     if hardware_type != 0 {
         return Err(ParseError::UnsupportedHardware(hardware_type));
     }
+    // The field is documented as padded with NUL or space (see
+    // `Cartridge::name`), so strip a trailing run of either. Trimming NULs and
+    // then spaces would leave "A\0\0 \0..." as "A\0\0", and parse, encode, parse
+    // would not agree.
     let name = String::from_utf8_lossy(&bytes[0x20..0x40])
-        .trim_end_matches('\0')
-        .trim_end()
+        .trim_end_matches(['\0', ' '])
         .to_owned();
 
     let mut blocks = Vec::new();
@@ -379,5 +382,22 @@ mod tests {
             assert!(!e.to_string().is_empty());
         }
         assert!(!ParseError::NoBlocks.to_string().is_empty());
+    }
+
+    #[test]
+    fn name_padding_of_mixed_nuls_and_spaces_is_trimmed_whole() {
+        let mut bytes = crt(&[(0x2000, &[1; 0x2000])]);
+        bytes[0x20..0x25].copy_from_slice(b"A\0\0 \0");
+        let first = parse(&bytes).expect("generic cart");
+        assert_eq!(first.name, "A");
+        let second = parse(&encode(&first).expect("encodes")).expect("reparses");
+        assert_eq!(second, first);
+    }
+
+    #[test]
+    fn name_keeps_inner_nuls_and_spaces() {
+        let mut bytes = crt(&[(0x2000, &[1; 0x2000])]);
+        bytes[0x20..0x26].copy_from_slice(b"A\0 B\0 ");
+        assert_eq!(parse(&bytes).expect("generic cart").name, "A\0 B");
     }
 }
