@@ -15,7 +15,7 @@ assert_eq!(snapshot.encode()?, stream);
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-Format and provenance: `reference/by-system/jupiter-ace/jupiter-ace-ace-snapshot-format.md` in the 198x reference library.
+Format sources: the Jupiter Ace Resource Site FAQ, "ACE snapshot file format" <https://jupiter-ace.co.uk/faq_ace_snapshot_format.html>, and the project's own measurements (unpublished): decoding all 72 files of the TOSEC Jupiter Ace (ACE) game set.
 
 ## Provenance
 

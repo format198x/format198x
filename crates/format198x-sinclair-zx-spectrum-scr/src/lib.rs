@@ -4,12 +4,11 @@
 //! 6,144 bytes of bitmap followed by 768 attribute bytes, in the machine's
 //! native memory order ($4000–$5AFF on hardware ⇒ file offset 0–$1AFF here).
 //!
-//! Layout facts are authored from
-//! `syntheses/sinclair-zx-spectrum/screen-and-attribute-memory.md` (silicon canon:
-//! Chris Smith, *The ZX Spectrum ULA*, Chs 12 + 15):
+//! Layout facts are authored from Chris Smith, *The ZX Spectrum ULA: How to
+//! design a microcomputer* (ZX Design and Media, 2010), chapters 12 and 15:
 //!
 //! - The bitmap is 256×192 pixels, 1 bit per pixel, MSB leftmost: the pixel
-//!   within a byte is bit `7 - (x & 7)` (§ 3).
+//!   within a byte is bit `7 - (x & 7)` (Smith, ch. 15).
 //! - Bitmap bytes are **interleaved**: the file offset of pixel row `y`,
 //!   byte column `c` is
 //!   `((y & 0xC0) << 5) | ((y & 0x07) << 8) | ((y & 0x38) << 2) | c`
@@ -68,7 +67,7 @@ fn interleave_offset(y: usize, column: usize) -> usize {
 
 /// File offset of the attribute byte for cell row `row` (0..24), cell column
 /// `column` (0..32). The attribute table is linear at offset $1800
-/// (synthesis § 6). Returns `None` when either coordinate is out of range.
+/// (Smith, ch. 12). Returns `None` when either coordinate is out of range.
 ///
 /// Deliberately public beyond this crate's own needs: this module mirrors
 /// the standalone codec crate it would become for the anticipated Play198x

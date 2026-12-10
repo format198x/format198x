@@ -4,10 +4,10 @@
 //! each block and nothing else. Leader tone, sync pulses and bit timings are
 //! not stored — a loader reconstructs them from the standard ROM pulse rules.
 //!
-//! Layout facts are authored from
-//! `syntheses/sinclair-zx-spectrum/tape-loading-format.md` (§ 2 the block format, § 4
-//! the file format; cross-checked there against the Sinclair BASIC manual and
-//! fuse's `libspectrum`):
+//! Layout facts are authored from Ian Logan and Frank O'Hara, *The Complete
+//! Spectrum ROM Disassembly* (Melbourne House, 1983), Cassette Handling
+//! Routines (the block format and the file format), cross-checked against the
+//! Sinclair BASIC manual and fuse's `libspectrum`:
 //!
 //! - A file is a bare sequence of blocks, each a little-endian `u16` length
 //!   followed by that many bytes (§ 4).

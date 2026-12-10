@@ -14,4 +14,3 @@ and unmodified source bytes; an existing nonzero checksum is recomputed.
 `from_tracks` builds canonical block-aligned images with a recorded CRC.
 
 Specification: [Applesauce WOZ 2.1](https://applesaucefdc.com/woz/reference2/).
-Primary-library reading note: `198x/reference/by-system/apple-ii/woz-2-bitstream-format.md`.

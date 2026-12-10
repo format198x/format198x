@@ -12,7 +12,7 @@ assert_eq!(RunProgram::parse(&run.encode()?)?, run);
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-Layouts and provenance: `reference/by-system/memotech-mtx/memotech-mtx-tape-and-run-formats.md` in the 198x reference library. The `.RUN` layout is documented by MEMU's author but not checked against a real file.
+Layouts: Andy Key (MEMU's author), "Formats" <http://www.nyangau.org/memu/formats.htm>, and the project's own measurements (unpublished): classifying the 114 files of the TOSEC Memotech MTX (MTX) game set. The `.RUN` layout is documented by MEMU's author but not checked against a real file.
 
 ## Provenance
 

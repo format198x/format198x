@@ -15,5 +15,6 @@ sectors, including the catalogue and disk information. It preserves the
 metadata on each file and allocates its sectors consecutively. The caller
 controls the geometry and the disk label.
 
-See [the TR-DOS reference](https://github.com/stevehill1981/198x/blob/main/reference/by-system/sinclair-zx-spectrum/trdos-reference.md#geometry)
+See the Sinclair Wiki's [TR-DOS filesystem](https://sinclair.wiki.zxnet.co.uk/wiki/TR-DOS_filesystem)
+page and the Kaitai Struct grammar `tr_dos_image.ksy` in `kaitai_struct_formats`
 for the logical track order and information-sector fields.

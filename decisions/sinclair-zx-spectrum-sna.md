@@ -7,9 +7,8 @@
 ## Authority
 
 The `.sna` layout as the comp.sys.sinclair FAQ's emulator file formats
-page describes it decides what a snapshot holds. The library's copy is
-`spectrum-emulator-file-formats.txt` in
-[`../../../reference/by-system/sinclair-zx-spectrum/`](../../../reference/by-system/sinclair-zx-spectrum/).
+page describes it decides what a snapshot holds. It is the comp.sys.sinclair FAQ's "Emulator File Formats" page
+<https://worldofspectrum.org/faq/reference/formats.htm>.
 
 libspectrum 1.5.0, through Fuse's `snapdump`, is a witness. When it and
 the format disagree, the format wins.

@@ -1,5 +1,7 @@
-//! Full-size TR-DOS disk images. See the
-//! [TR-DOS reference](https://github.com/stevehill1981/198x/blob/main/reference/by-system/sinclair-zx-spectrum/trdos-reference.md#geometry).
+//! Full-size TR-DOS disk images. See the Sinclair Wiki's
+//! [TR-DOS filesystem](https://sinclair.wiki.zxnet.co.uk/wiki/TR-DOS_filesystem)
+//! page and the Kaitai Struct grammar `tr_dos_image.ksy` in
+//! `kaitai_struct_formats`.
 
 mod pack;
 

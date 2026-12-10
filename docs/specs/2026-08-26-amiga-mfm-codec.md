@@ -94,9 +94,9 @@ The existing code is a port of vAmiga's `AmigaEncoder::encodeSector` and
 **implementations, not references** — precedent under the family's
 source-of-truth rule, never prose-fact authority.
 
-No primary MFM source is in `reference/` today. This is recorded as wanted in
-[`reference/by-topic/disk-formats/index.md`](../../../reference/by-topic/disk-formats/index.md),
-and until one lands, every constant here traces to two emulators agreeing with
+No primary MFM source is held in the umbrella's reference library (private)
+today. The project's disk-formats reference notes (unpublished) record one as
+wanted, and until one lands, every constant here traces to two emulators agreeing with
 each other. That is worth something and it is not the same as being right.
 
 ## Testing

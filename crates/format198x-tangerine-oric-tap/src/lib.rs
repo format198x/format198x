@@ -10,8 +10,8 @@
 //!
 //! The layout is cross-checked against the OSDK `Header` and `Tap2Dsk`
 //! utilities and Oricutron's `tape.c`. Primary machine behaviour and the
-//! address/name semantics are documented in the 198x reference library's
-//! *Oric Atmos Handbook* and *The Oric-1 Companion*.
+//! address/name semantics are documented in the *Oric Atmos Handbook* (Century) and
+//! *The Oric-1 Companion* (LINSAC).
 
 mod error;
 

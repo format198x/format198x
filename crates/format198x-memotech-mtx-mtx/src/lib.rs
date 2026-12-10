@@ -1,7 +1,9 @@
 //! Memotech MTX `.mtx` tape images and `.RUN` programs: read and write.
 //!
-//! Layouts and provenance:
-//! `reference/by-system/memotech-mtx/memotech-mtx-tape-and-run-formats.md`.
+//! Layouts: Andy Key (MEMU's author), "Formats"
+//! <http://www.nyangau.org/memu/formats.htm>, and the project's own
+//! measurements (unpublished): classifying the 114 files of the TOSEC
+//! Memotech MTX (MTX) game set.
 //!
 //! A `.mtx` file is a tape image — the bytes an MTX cassette carries, in order:
 //! an `$FF` byte, a 15-byte space-padded name, a little-endian

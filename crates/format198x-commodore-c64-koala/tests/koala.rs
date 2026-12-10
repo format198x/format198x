@@ -1,5 +1,5 @@
 //! Integration tests for the C64 Koala codec: bit-pair extraction against
-//! the synthesis § 5 table, cell-major addressing, round-trips, a golden
+//! the VIC-II multicolour bitmap table, cell-major addressing, round-trips, a golden
 //! fixture, and typed error paths.
 
 use format198x_commodore_c64_koala::{self as koala, DecodeError, EncodeError};
@@ -26,7 +26,7 @@ fn patterned_koala() -> koala::Koala {
 }
 
 /// Bit-pair extraction: leftmost pair in bits 7-6
-/// (`syntheses/commodore-c64/vic-ii-screen-memory-modes-sprites.md` § 5).
+/// (Commodore 64 Programmer's Reference Guide, 1983, chapter 3).
 #[test]
 fn bit_pairs_extract_msb_first() {
     let mut image = koala::Koala::blank();
@@ -39,7 +39,7 @@ fn bit_pairs_extract_msb_first() {
     assert_eq!(image.bit_pair(0, 200), None);
 }
 
-/// Colour resolution per the synthesis § 5 multicolour-bitmap table:
+/// Colour resolution per the VIC-II multicolour bitmap table:
 /// %00 background, %01 screen upper nybble, %10 screen lower nybble,
 /// %11 colour RAM nybble.
 #[test]

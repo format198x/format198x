@@ -9,13 +9,14 @@
 //! no tick loop, no effect processing. Playback lives in `play198x-core`:
 //! tick scheduling and effect dispatch are playback semantics, not file
 //! layout, and keeping them out of this crate is why it stays
-//! dependency-free and trivially embeddable behind an FFI boundary. See
-//! `198x/reference/by-topic/music-formats/protracker-playback-reference.md`
-//! for the playback semantics this crate deliberately does not implement —
-//! including a place where the widely-cited community MOD specification is
-//! wrong about the vibrato rate. That reference is about what happens *after*
-//! parsing; it changed nothing about this crate's byte layout, only confirmed
-//! where the parse/play boundary belongs.
+//! dependency-free and trivially embeddable behind an FFI boundary. The
+//! playback semantics this crate deliberately does not implement are in the
+//! ProTracker 2.3B replayer source (Frank Wille, *Protracker V2.3B
+//! Playroutine*, version 6.3, 2023) — including a place where the
+//! widely-cited community MOD specification (Andrew Scott, *Noisetracker/
+//! Soundtracker/Protracker Module Format*, 4th revision, 2003) is wrong
+//! about the vibrato rate. Playback is about what happens *after* parsing;
+//! it has no bearing on this crate's byte layout.
 //!
 //! # Identification
 //!

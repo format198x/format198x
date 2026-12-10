@@ -1,5 +1,5 @@
 //! Integration tests for the C64 Art Studio hires codec: hires bit
-//! semantics against the synthesis § 5 table, the trailing-pad policy,
+//! semantics against the VIC-II standard bitmap mode table, the trailing-pad policy,
 //! round-trips, a golden fixture, and typed error paths.
 
 use format198x_commodore_c64_art_studio::{self as art_studio, DecodeError, EncodeError};
@@ -21,9 +21,8 @@ fn patterned_art_studio() -> art_studio::ArtStudio {
     image
 }
 
-/// Hires semantics from
-/// `syntheses/commodore-c64/vic-ii-screen-memory-modes-sprites.md` § 5
-/// ("Standard bitmap mode"): bit 1 -> screen upper nybble, bit 0 -> lower.
+/// Hires semantics from the Commodore 64 Programmer's Reference Guide
+/// (Commodore, 1983), chapter 3, on standard bitmap mode: bit 1 -> screen upper nybble, bit 0 -> lower.
 #[test]
 fn pixels_resolve_to_screen_ram_nybbles() {
     let mut image = art_studio::ArtStudio::blank();

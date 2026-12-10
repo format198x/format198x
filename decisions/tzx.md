@@ -9,8 +9,8 @@
 The TZX specification decides how a file is framed. TZX was defined by
 its specification rather than by a period machine, so there is no ROM to
 appeal to. The current revision is 1.20. It and 1.13, which still
-describes the blocks 1.20 deprecates, are held in
-[`../../../reference/by-system/sinclair-zx-spectrum/`](../../../reference/by-system/sinclair-zx-spectrum/).
+describes the blocks 1.20 deprecates, are both published as *ZX Spectrum Tape
+file format (TZX)*; 1.20 is at <https://worldofspectrum.net/TZXformat.html>.
 
 libspectrum 1.5.0, through Fuse's `tzxlist`, is a witness. When it and
 the specification disagree, the specification wins.

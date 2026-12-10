@@ -8,9 +8,8 @@
 
 Spectaculator's zx-state specification, version 1.5, decides what a file
 holds. It is Jonathan Needle's definition of the format, which Fuse,
-SpecEmu and ZX Spin also write. The library's copy is `zx-state-1.5.txt`
-in
-[`../../../reference/by-system/sinclair-zx-spectrum/`](../../../reference/by-system/sinclair-zx-spectrum/).
+SpecEmu and ZX Spin also write. The specification is *The zx-state (.szx) file format, version 1.5*
+<https://www.spectaculator.com/docs/zx-state/intro.html>.
 
 libspectrum 1.5.0, through Fuse's `snapdump`, is a witness. When it and
 the specification disagree, the specification wins.

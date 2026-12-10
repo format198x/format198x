@@ -1,24 +1,21 @@
 //! Commodore Amiga IFF/ILBM codec (EA-IFF-85 container, interleaved
 //! bitplanes).
 //!
-//! Container facts are authored from
-//! `syntheses/commodore-amiga/amiga-workbench-intuition-gui.md` § 10
-//! ("iffparse.library", EA-IFF-85 + ILBM chunk structure) and
-//! `reference/by-system/commodore-amiga/amiga-libraries-overview.md`
-//! ("FORM ILBM — bitmap images. Key chunks: BMHD, CAMG, CMAP, BODY"):
+//! Container facts are authored from the iffparse.library chapter of the
+//! *Amiga ROM Kernel Reference Manual: Libraries*, 3rd edition
+//! (Commodore-Amiga), which covers EA-IFF-85 and the ILBM chunk structure,
+//! with the key chunks of a FORM ILBM being BMHD, CAMG, CMAP and BODY:
 //!
 //! - An IFF file is a tree of chunks: 4-byte ASCII ID, big-endian 32-bit
 //!   size (excluding the 8-byte header), then the payload **padded to even
-//!   length with a zero byte** (synthesis § 10.1).
+//!   length with a zero byte** (RKM Libraries, iffparse.library).
 //! - The outermost chunk is a `FORM`; the first 4 payload bytes are the form
 //!   type — `ILBM` here. The FORM size therefore includes the type ID plus
-//!   all child chunk headers, payloads, and pads
-//!   (`amiga-libraries-overview.md`, "A FORM's size field includes the
-//!   nested 4-char type identifier and the 4+4-byte headers of all child
-//!   chunks and the pad bytes").
+//!   all child chunk headers, payloads, and pads (RKM Libraries,
+//!   iffparse.library).
 //! - An ILBM FORM typically contains `BMHD` (bitmap header), `CMAP`
 //!   (colormap, RGB triples), `BODY` (pixel data), and optionally `CAMG`
-//!   (Amiga viewmode) among others (synthesis § 10.1). Unknown chunks are
+//!   (Amiga viewmode) among others (RKM Libraries, iffparse.library). Unknown chunks are
 //!   skipped on decode.
 //!
 //! The field-by-field `BitMapHeader` layout, the row format, and the
@@ -674,7 +671,7 @@ fn push_chunk(out: &mut Vec<u8>, id: &[u8; 4], payload: &[u8]) {
     out.extend_from_slice(&(u32::try_from(payload.len()).unwrap_or(u32::MAX)).to_be_bytes());
     out.extend_from_slice(payload);
     if payload.len() % 2 == 1 {
-        out.push(0); // Even-length chunk padding (synthesis § 10.1).
+        out.push(0); // Even-length chunk padding (RKM Libraries, iffparse.library).
     }
 }
 

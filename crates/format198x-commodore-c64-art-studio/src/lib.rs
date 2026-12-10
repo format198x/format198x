@@ -9,9 +9,10 @@
 //! | 8,002  | 1,000  | screen RAM (per-cell colour pair) |
 //! | 9,002  | 7      | trailing pad (filler, not image data) |
 //!
-//! The hires (standard bitmap mode) bit semantics are authored from
-//! `syntheses/commodore-c64/vic-ii-screen-memory-modes-sprites.md` § 5
-//! ("Standard bitmap mode"):
+//! The hires (standard bitmap mode) bit semantics are authored from the
+//! Commodore 64 Programmer's Reference Guide (Commodore, 1983), chapter 3,
+//! and Christian Bauer, *The MOS 6567/6569 video controller (VIC-II) and its
+//! application in the Commodore 64* (1996), on standard bitmap mode:
 //!
 //! | bitmap bit | colour source |
 //! |------------|---------------|
@@ -97,8 +98,8 @@ impl ArtStudio {
     }
 
     /// The resolved 4-bit colour index for pixel `(x, y)`: screen RAM upper
-    /// nybble when the bitmap bit is 1, lower nybble when 0 (synthesis § 5,
-    /// standard bitmap mode). `None` when out of range.
+    /// nybble when the bitmap bit is 1, lower nybble when 0 (standard
+    /// bitmap mode, as in the VIC-II sources cited above). `None` when out of range.
     #[must_use]
     pub fn color_index(&self, x: usize, y: usize) -> Option<u8> {
         let set = self.pixel(x, y)?;
