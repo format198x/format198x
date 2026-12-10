@@ -256,8 +256,9 @@ pub fn write_sector(
 /// One failure while mastering a `D64` image.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum D64WriteError {
-    /// A disk or file name is too long or holds a character that would not
-    /// read back the same (only `A-Z`, `a-z`, `0-9` and space do).
+    /// A disk or file name is too long, holds a character that would not
+    /// read back the same (only `A-Z`, `a-z`, `0-9` and space do), or ends in
+    /// a space (the reader drops trailing spaces).
     InvalidName {
         /// The rejected name.
         name: String,
@@ -275,7 +276,7 @@ impl core::fmt::Display for D64WriteError {
         match self {
             Self::InvalidName { name } => write!(
                 f,
-                "D64 name {name:?} must be at most 16 of A-Z, a-z, 0-9 and space"
+                "D64 name {name:?} must be at most 16 of A-Z, a-z, 0-9 and space, and must not end in a space"
             ),
             Self::InvalidId => write!(f, "D64 disk id must be two of A-Z, a-z and 0-9"),
             Self::DiskFull => write!(f, "files do not fit the 664 free blocks of a D64"),
@@ -293,7 +294,12 @@ const DIRECTORY_INTERLEAVE: u8 = 3;
 
 fn encode_name(name: &str, width: usize) -> Result<Vec<u8>, D64WriteError> {
     let raw = name.as_bytes();
-    if raw.len() > width || !raw.iter().all(|b| b.is_ascii_alphanumeric() || *b == b' ') {
+    // A trailing space reads back trimmed, so such a name would not round-trip.
+    // This also refuses an all-space name.
+    if raw.len() > width
+        || raw.last() == Some(&b' ')
+        || !raw.iter().all(|b| b.is_ascii_alphanumeric() || *b == b' ')
+    {
         return Err(D64WriteError::InvalidName {
             name: name.to_owned(),
         });
@@ -866,5 +872,29 @@ mod tests {
         ] {
             assert!(!e.to_string().is_empty());
         }
+    }
+
+    #[test]
+    fn rejects_names_ending_in_a_space() {
+        // The reader trims trailing spaces, so these would not read back the same.
+        for name in ["E ", " ", "  ", "AB "] {
+            assert!(
+                matches!(
+                    master(name, "AB", &[]),
+                    Err(D64WriteError::InvalidName { .. })
+                ),
+                "disk name {name:?}"
+            );
+            assert!(
+                matches!(
+                    master("OK", "AB", &[program(name, 1)]),
+                    Err(D64WriteError::InvalidName { .. })
+                ),
+                "file name {name:?}"
+            );
+        }
+        // A leading space or an empty name still reads back the same.
+        assert!(master(" E", "AB", &[program(" F", 1)]).is_ok());
+        assert!(master("", "AB", &[program("", 1)]).is_ok());
     }
 }
