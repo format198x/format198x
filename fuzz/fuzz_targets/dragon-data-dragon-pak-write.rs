@@ -25,10 +25,13 @@ fuzz_target!(|data: &[u8]| {
             }
         }
         if let Ok(snapshot) = tap!(pak::parse_pcdragon_snapshot(rest)) {
-            // Finding (#193): a compressed file whose real load address is
-            // 0xFFF5 cannot be written back uncompressed, so it is not re-read.
+            // The load address 0xFFF5 is the compression marker, so an uncompressed snapshot at
+            // that address would be misread: the writer must refuse it.
             if snapshot.load_address == 0xFFF5 {
-                probe!(pak::encode_pcdragon_snapshot(&snapshot));
+                assert_eq!(
+                    pak::encode_pcdragon_snapshot(&snapshot),
+                    Err(pak::DragonPakEncodeError::CompressionMarkerAddress)
+                );
                 return;
             }
             if let Ok(bytes) = tap!(pak::encode_pcdragon_snapshot(&snapshot)) {
@@ -94,12 +97,6 @@ fuzz_target!(|data: &[u8]| {
         display_base: args::flag(&mut u).then(|| args::num(&mut u)),
     };
     match tap!(pak::encode_pcdragon_snapshot(&snapshot)) {
-        Ok(bytes) if snapshot.load_address == 0xFFF5 => {
-            // Finding (#193): `encode_pcdragon_snapshot` writes the load address as given, and 0xFFF5 is
-            // the marker `parse_pcdragon_snapshot` takes for a compressed snapshot, so an
-            // uncompressed one at that address is misread (UnsupportedCompression or garbage).
-            probe!(pak::parse_pcdragon_snapshot(&bytes));
-        }
         Ok(bytes) => {
             let back =
                 pak::parse_pcdragon_snapshot(&bytes).expect("the crate's own snapshot parses");
@@ -119,6 +116,16 @@ fuzz_target!(|data: &[u8]| {
                 Some(snapshot.display_base.unwrap_or(0) & 0xFF00)
             );
         }
-        Err(_) => assert!(ram_len == 0 || ram_len > 0x10000),
+        Err(error) => {
+            if ram_len == 0 || ram_len > 0x10000 {
+                assert!(matches!(
+                    error,
+                    pak::DragonPakEncodeError::BadRamLength { .. }
+                ));
+            } else {
+                assert_eq!(snapshot.load_address, 0xFFF5);
+                assert_eq!(error, pak::DragonPakEncodeError::CompressionMarkerAddress);
+            }
+        }
     }
 });
