@@ -65,6 +65,7 @@ pub struct G64Image {
 
 /// Errors from [`parse`].
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum G64ParseError {
     /// The image is shorter than the header or a declared table/track.
     Truncated {
@@ -226,6 +227,7 @@ pub fn parse(bytes: &[u8]) -> Result<G64Image, G64ParseError> {
 
 /// Errors from [`write`].
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum G64WriteError {
     /// More half-tracks than the single-byte count field can represent.
     TooManyHalfTracks {
@@ -239,6 +241,26 @@ pub enum G64WriteError {
         /// The offending track length in bytes.
         length: usize,
     },
+    /// The image has no half-tracks; the reader rejects a count of zero.
+    NoHalfTracks,
+    /// The image version is not the one this crate reads (0).
+    UnsupportedVersion {
+        /// The offending version byte.
+        version: u8,
+    },
+    /// A track has no GCR bytes; the reader rejects a track of length zero.
+    EmptyTrack {
+        /// The half-track slot with no data.
+        slot: usize,
+    },
+    /// A track's speed zone is above 3. The reader takes a speed value above 3
+    /// to be a per-byte speed block and replaces it with the standard zone.
+    InvalidSpeedZone {
+        /// The half-track slot with the bad zone.
+        slot: usize,
+        /// The offending speed zone.
+        speed_zone: u8,
+    },
 }
 impl core::fmt::Display for G64WriteError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -249,6 +271,17 @@ impl core::fmt::Display for G64WriteError {
             Self::TrackTooLong { slot, length } => write!(
                 f,
                 "track at slot {slot} is {length} bytes, over the 65535-byte G64 track maximum"
+            ),
+            Self::NoHalfTracks => write!(f, "a G64 image needs at least one half-track"),
+            Self::UnsupportedVersion { version } => {
+                write!(f, "cannot write G64 version {version}, only version 0")
+            }
+            Self::EmptyTrack { slot } => {
+                write!(f, "track at slot {slot} has no GCR bytes")
+            }
+            Self::InvalidSpeedZone { slot, speed_zone } => write!(
+                f,
+                "track at slot {slot} has speed zone {speed_zone}, expected 0 to 3"
             ),
         }
     }
@@ -264,12 +297,20 @@ impl std::error::Error for G64WriteError {}
 ///
 /// # Errors
 ///
-/// Returns [`G64WriteError`] when the image cannot be represented on disk: more
-/// than [`MAX_HALF_TRACKS`] half-tracks, or a track longer than the 16-bit
-/// length field. Both are unreachable for a valid C64 disk but would otherwise
-/// serialise a corrupt offset/length table.
+/// Returns [`G64WriteError`] when [`parse`] would reject the result or read it
+/// back as a different image: a version other than 0, no half-tracks, more
+/// than 84 half-tracks, a track with no bytes, a track longer than the 16-bit
+/// length field, or a speed zone above 3.
 pub fn write(image: &G64Image) -> Result<Vec<u8>, G64WriteError> {
+    if image.version != SUPPORTED_VERSION {
+        return Err(G64WriteError::UnsupportedVersion {
+            version: image.version,
+        });
+    }
     let num_half = image.half_tracks.len();
+    if num_half == 0 {
+        return Err(G64WriteError::NoHalfTracks);
+    }
     let num_half_u8 = u8::try_from(num_half)
         .ok()
         .filter(|&n| usize::from(n) <= MAX_HALF_TRACKS)
@@ -301,6 +342,15 @@ pub fn write(image: &G64Image) -> Result<Vec<u8>, G64WriteError> {
     let mut data = Vec::new();
     for (slot, track) in image.half_tracks.iter().enumerate() {
         if let Some(track) = track {
+            if track.gcr.is_empty() {
+                return Err(G64WriteError::EmptyTrack { slot });
+            }
+            if track.speed_zone > 3 {
+                return Err(G64WriteError::InvalidSpeedZone {
+                    slot,
+                    speed_zone: track.speed_zone,
+                });
+            }
             offsets[slot] = (data_base + data.len()) as u32;
             speeds[slot] = u32::from(track.speed_zone);
             let track_len =
@@ -518,6 +568,73 @@ mod tests {
                 count: MAX_HALF_TRACKS + 1,
             }),
         );
+    }
+
+    fn one_track(gcr: Vec<u8>, speed_zone: u8) -> G64Image {
+        G64Image {
+            version: 0,
+            max_track_length: 7928,
+            half_tracks: vec![Some(G64Track { gcr, speed_zone })],
+        }
+    }
+
+    #[test]
+    fn write_refuses_what_parse_would_reject_or_replace() {
+        // The reported case: no half-tracks.
+        let none = G64Image {
+            version: 0,
+            max_track_length: 0,
+            half_tracks: vec![],
+        };
+        assert_eq!(write(&none), Err(G64WriteError::NoHalfTracks));
+
+        let mut versioned = one_track(vec![0x55], 3);
+        versioned.version = 1;
+        assert_eq!(
+            write(&versioned),
+            Err(G64WriteError::UnsupportedVersion { version: 1 })
+        );
+
+        assert_eq!(
+            write(&one_track(vec![], 3)),
+            Err(G64WriteError::EmptyTrack { slot: 0 })
+        );
+
+        // A speed above 3 reads back as the standard zone for the slot.
+        assert_eq!(
+            write(&one_track(vec![0x55], 4)),
+            Err(G64WriteError::InvalidSpeedZone {
+                slot: 0,
+                speed_zone: 4
+            })
+        );
+        assert_eq!(
+            write(&one_track(vec![0x55], 255)),
+            Err(G64WriteError::InvalidSpeedZone {
+                slot: 0,
+                speed_zone: 255
+            })
+        );
+        for error in [
+            G64WriteError::NoHalfTracks,
+            G64WriteError::UnsupportedVersion { version: 1 },
+            G64WriteError::EmptyTrack { slot: 0 },
+            G64WriteError::InvalidSpeedZone {
+                slot: 0,
+                speed_zone: 4,
+            },
+        ] {
+            assert!(!error.to_string().is_empty());
+        }
+    }
+
+    #[test]
+    fn write_keeps_every_valid_speed_zone() {
+        for zone in 0..=3 {
+            let image = one_track(vec![0x55, 0xAA], zone);
+            let bytes = write(&image).expect("zones 0 to 3 are valid");
+            assert_eq!(parse(&bytes).expect("re-parses"), image);
+        }
     }
 
     #[test]
