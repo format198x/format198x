@@ -45,6 +45,7 @@ pub enum TapVideo {
 
 /// TAP parse failure.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TapParseError {
     /// The file was too short to contain the fixed header.
     TooShort { expected: usize, actual: usize },
@@ -213,20 +214,75 @@ impl TapVideo {
     }
 }
 
+/// TAP encode failure.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum TapEncodeError {
+    /// A pulse of zero cycles cannot be written: a zero byte starts an
+    /// extended pulse, and the reader rejects an extended pulse of zero.
+    ZeroPulse {
+        /// Position of the pulse in the stream.
+        index: usize,
+    },
+    /// A pulse is longer than the 24-bit extended form can hold.
+    PulseTooLong {
+        /// Position of the pulse in the stream.
+        index: usize,
+        /// The rejected cycle count.
+        cycles: u32,
+    },
+}
+
+impl core::fmt::Display for TapEncodeError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::ZeroPulse { index } => {
+                write!(
+                    f,
+                    "TAP pulse {index} has zero cycles, which cannot be written"
+                )
+            }
+            Self::PulseTooLong { index, cycles } => write!(
+                f,
+                "TAP pulse {index} has {cycles} cycles, more than the 24-bit maximum of {MAX_PULSE_CYCLES}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for TapEncodeError {}
+
+/// The longest pulse the three-byte extended form can hold.
+const MAX_PULSE_CYCLES: u32 = 0x00FF_FFFF;
+
 /// Encodes a [`TapImage`] to `.tap` bytes (version 1, so long pulses use the
 /// three-byte extended form). The inverse of [`parse_tap`] for the pulse stream.
-#[must_use]
-pub fn encode_tap(image: &TapImage) -> Vec<u8> {
+///
+/// A pulse that is a multiple of 8 cycles from 8 to 2040 takes one byte. Every
+/// other pulse is written exactly in the extended form, so no cycle count is
+/// rounded.
+///
+/// # Errors
+///
+/// Returns [`TapEncodeError::ZeroPulse`] for a pulse of zero cycles and
+/// [`TapEncodeError::PulseTooLong`] for one of 2^24 cycles or more, because
+/// the reader would reject the first and the format cannot hold the second.
+pub fn encode_tap(image: &TapImage) -> Result<Vec<u8>, TapEncodeError> {
     let mut payload = Vec::with_capacity(image.pulses.len());
-    for &cycles in &image.pulses {
-        let quantised = cycles / 8;
-        if (1..=255).contains(&quantised) {
-            payload.push(quantised as u8);
-        } else {
-            // Extended pulse: 0x00 followed by the 24-bit cycle count.
-            payload.push(0x00);
-            let bytes = cycles.to_le_bytes();
-            payload.extend_from_slice(&bytes[..3]);
+    for (index, &cycles) in image.pulses.iter().enumerate() {
+        if cycles == 0 {
+            return Err(TapEncodeError::ZeroPulse { index });
+        }
+        if cycles > MAX_PULSE_CYCLES {
+            return Err(TapEncodeError::PulseTooLong { index, cycles });
+        }
+        match u8::try_from(cycles / 8) {
+            Ok(short) if cycles % 8 == 0 && short != 0 => payload.push(short),
+            _ => {
+                // Extended pulse: 0x00 followed by the 24-bit cycle count.
+                payload.push(0x00);
+                payload.extend_from_slice(&cycles.to_le_bytes()[..3]);
+            }
         }
     }
 
@@ -238,7 +294,7 @@ pub fn encode_tap(image: &TapImage) -> Vec<u8> {
     out.push(0); // reserved
     out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
     out.extend_from_slice(&payload);
-    out
+    Ok(out)
 }
 
 const fn read_le_u24(bytes: &[u8]) -> u32 {
@@ -306,10 +362,67 @@ mod tests {
             video: TapVideo::Pal,
             pulses: vec![0x24 * 8, 0x0320, 0x30 * 8],
         };
-        let bytes = encode_tap(&image);
+        let bytes = encode_tap(&image).expect("encodes");
         let reparsed = parse_tap(&bytes).expect("encoded TAP should parse");
         assert_eq!(reparsed.system, TapSystem::C64);
         assert_eq!(reparsed.video, TapVideo::Pal);
         assert_eq!(reparsed.pulses, image.pulses);
+    }
+
+    fn image(pulses: Vec<u32>) -> TapImage {
+        TapImage {
+            version: 1,
+            system: TapSystem::C64,
+            video: TapVideo::Pal,
+            pulses,
+        }
+    }
+
+    #[test]
+    fn encode_refuses_a_zero_pulse() {
+        // The reported case: a zero pulse became an extended zero.
+        assert_eq!(
+            encode_tap(&image(vec![80, 0])),
+            Err(TapEncodeError::ZeroPulse { index: 1 })
+        );
+    }
+
+    #[test]
+    fn encode_refuses_a_pulse_beyond_24_bits() {
+        assert_eq!(
+            encode_tap(&image(vec![1 << 24])),
+            Err(TapEncodeError::PulseTooLong {
+                index: 0,
+                cycles: 1 << 24
+            })
+        );
+        assert_eq!(
+            encode_tap(&image(vec![u32::MAX])),
+            Err(TapEncodeError::PulseTooLong {
+                index: 0,
+                cycles: u32::MAX
+            })
+        );
+        assert!(
+            !TapEncodeError::ZeroPulse { index: 0 }
+                .to_string()
+                .is_empty()
+        );
+        assert!(
+            !TapEncodeError::PulseTooLong {
+                index: 0,
+                cycles: 0
+            }
+            .to_string()
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn encode_keeps_every_cycle_of_a_pulse_that_is_not_a_multiple_of_8() {
+        // A short byte would round 9 down to 8; the extended form is exact.
+        let pulses = vec![1, 7, 9, 2047, 2048, 0x00FF_FFFF, 8, 2040];
+        let bytes = encode_tap(&image(pulses.clone())).expect("encodes");
+        assert_eq!(parse_tap(&bytes).expect("reads back").pulses, pulses);
     }
 }
