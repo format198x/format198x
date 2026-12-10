@@ -24,7 +24,7 @@ permissions:
 jobs:
   fuzz:
     name: Fuzz
-    uses: stevehill1981/198x-workflows/.github/workflows/rust-fuzz.yml@feat/rust-fuzz
+    uses: stevehill1981/198x-workflows/.github/workflows/rust-fuzz.yml@v1
     with:
       # One synthetic image at every size each format accepts: 44 MB, so
       # generated on each run rather than committed.
