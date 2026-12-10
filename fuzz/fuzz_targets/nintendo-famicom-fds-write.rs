@@ -74,16 +74,15 @@ fuzz_target!(|data: &[u8]| {
         });
     }
     let header = args::flag(&mut u);
-    let Ok(bytes) = tap!(fds::write(&sides, header)) else {
-        return;
-    };
-    // Finding (#192): `write` accepts no sides at all (its `# Errors` does not list it) and returns an
-    // empty file, or a bare header, which `parse` rejects (TooShort { actual: 0 }). An image
-    // with no sides only gets the no-panic check.
+    let written = tap!(fds::write(&sides, header));
+    // An image with no sides is one `parse` rejects, so `write` must refuse it.
     if sides.is_empty() {
-        probe!(fds::parse(&bytes));
+        assert_eq!(written, Err(fds::FdsError::NoSides));
         return;
     }
+    let Ok(bytes) = written else {
+        return;
+    };
     let image = fds::parse(&bytes).expect("the crate's own FDS parses");
     assert_eq!(image.has_header, header);
     assert_eq!(image.sides.len(), sides.len());
