@@ -16,17 +16,13 @@ fuzz_target!(|data: &[u8]| {
     };
     if reparse {
         if let Ok(image) = tap!(tap::parse_tap(rest)) {
-            let bytes = tap::encode_tap(&image);
+            let bytes =
+                tap::encode_tap(&image).expect("a parsed TAP has pulses the writer accepts");
             let again = tap::parse_tap(&bytes).expect("re-encoded TAP parses");
-            // Documented (encode_tap: "the inverse of parse_tap for the pulse stream"): it stores a pulse of 8 to 2047 cycles in units of eight, so an extended
-            // pulse in that range read from the file loses its low three bits. Its doc calls it
-            // the inverse of `parse_tap` for the pulse stream, which holds up to that rounding.
-            let rounded: Vec<u32> = image
-                .pulses
-                .iter()
-                .map(|&p| if (8..2048).contains(&p) { p / 8 * 8 } else { p })
-                .collect();
-            assert_eq!(again.pulses, rounded);
+            // Documented (encode_tap: "the inverse of parse_tap for the pulse stream"): every
+            // pulse, including an extended one that is not a multiple of eight cycles, is written
+            // exactly.
+            assert_eq!(again.pulses, image.pulses);
             assert_eq!((again.system, again.video), (image.system, image.video));
             assert_eq!(again.version, 1, "the writer emits version 1");
         }
@@ -65,28 +61,26 @@ fuzz_target!(|data: &[u8]| {
         },
         pulses,
     };
-    let bytes = tap::encode_tap(&image);
-    // Finding (#189): `encode_tap` is documented as the inverse of `parse_tap` for the pulse stream, but
-    // it has no error path. A pulse of 0 is written as an extended pulse of zero, which
-    // `parse_tap` rejects (ZeroExtendedPulse), and one of 2^24 cycles or more is cut to its low
-    // 24 bits. Such streams only get the no-panic check.
-    if image.pulses.iter().any(|&p| p == 0 || p > 0x00FF_FFFF) {
-        probe!(tap::parse_tap(&bytes));
-        return;
-    }
+    // The format carries a pulse of 1 to 2^24 - 1 cycles; the writer must refuse anything else.
+    let invalid = image.pulses.iter().position(|&p| p == 0 || p > 0x00FF_FFFF);
+    let bytes = match (tap::encode_tap(&image), invalid) {
+        (Ok(bytes), None) => bytes,
+        (Err(error), Some(index)) => {
+            let cycles = image.pulses[index];
+            let expected = if cycles == 0 {
+                tap::TapEncodeError::ZeroPulse { index }
+            } else {
+                tap::TapEncodeError::PulseTooLong { index, cycles }
+            };
+            assert_eq!(error, expected);
+            return;
+        }
+        (Ok(_), Some(index)) => panic!("pulse {index} cannot be stored but was written"),
+        (Err(error), None) => panic!("a writable pulse stream was refused: {error}"),
+    };
     let back = tap::parse_tap(&bytes).expect("the crate's own TAP parses");
     assert_eq!(back.version, 1);
-    assert_eq!(back.pulses.len(), image.pulses.len(), "pulse count");
-    for (back, &sent) in back.pulses.iter().zip(&image.pulses) {
-        // A pulse of 8 to 2047 cycles is stored in units of eight, rounding down; anything
-        // else is stored exactly in 24 bits.
-        let expected = if (8..2048).contains(&sent) {
-            sent / 8 * 8
-        } else {
-            sent
-        };
-        assert_eq!(*back, expected, "pulse of {sent} cycles");
-    }
+    assert_eq!(back.pulses, image.pulses, "pulses are written exactly");
     // Normalisation of unknown system and video bytes is the identity.
     assert_eq!((back.system, back.video), (image.system, image.video));
 });
