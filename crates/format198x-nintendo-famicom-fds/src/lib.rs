@@ -73,7 +73,7 @@ pub enum FdsError {
         /// Whole sides the file holds.
         actual: usize,
     },
-    /// The header declares no sides.
+    /// The header declares no sides, or [`write()`] was given none.
     NoSides,
     /// A side given to [`write()`] is longer than a side holds.
     SideTooLong {
@@ -97,7 +97,7 @@ impl fmt::Display for FdsError {
                 f,
                 "FDS header declares {declared} sides but the file holds {actual}"
             ),
-            Self::NoSides => f.write_str("FDS header declares no disk sides"),
+            Self::NoSides => f.write_str("FDS file has no disk sides"),
             Self::SideTooLong { index, len } => write!(
                 f,
                 "FDS side {index} is {len} bytes, more than the {SIDE_LEN} a side holds"
@@ -163,10 +163,15 @@ pub fn parse(data: &[u8]) -> Result<FdsImage<'_>, FdsError> {
 ///
 /// # Errors
 ///
+/// [`FdsError::NoSides`] if `sides` is empty, since [`parse()`] rejects a
+/// file with no side,
 /// [`FdsError::SideTooLong`] if a side is longer than 65,500 bytes, and
 /// [`FdsError::TooManySides`] if `header` is set and there are more than 255
 /// sides for its one-byte count. Nothing is cut to fit.
 pub fn write<S: AsRef<[u8]>>(sides: &[S], header: bool) -> Result<Vec<u8>, FdsError> {
+    if sides.is_empty() {
+        return Err(FdsError::NoSides);
+    }
     if let Some((index, len)) = sides
         .iter()
         .map(|side| side.as_ref().len())
@@ -389,5 +394,23 @@ mod tests {
             .contains("70000")
         );
         assert!(FdsError::TooManySides(256).to_string().contains("256"));
+    }
+
+    #[test]
+    fn write_refuses_zero_sides() {
+        let none: [&[u8]; 0] = [];
+        assert_eq!(write(&none, false), Err(FdsError::NoSides));
+        assert_eq!(write(&none, true), Err(FdsError::NoSides));
+    }
+
+    #[test]
+    fn one_side_still_round_trips() {
+        for header in [false, true] {
+            let file = write(&[[7u8; 10]], header).unwrap();
+            let image = parse(&file).unwrap();
+            assert_eq!(image.has_header, header);
+            assert_eq!(image.sides.len(), 1);
+            assert_eq!(&image.sides[0].bytes[..10], &[7u8; 10]);
+        }
     }
 }
