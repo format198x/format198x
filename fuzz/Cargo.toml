@@ -1,0 +1,471 @@
+[package]
+name = "format198x-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+format198x-acorn-adfs = { path = "../crates/format198x-acorn-adfs" }
+format198x-acorn-atom-atm = { path = "../crates/format198x-acorn-atom-atm" }
+format198x-acorn-uef = { path = "../crates/format198x-acorn-uef" }
+format198x-amstrad-cpc-dsk = { path = "../crates/format198x-amstrad-cpc-dsk" }
+format198x-apple-ii-woz = { path = "../crates/format198x-apple-ii-woz" }
+format198x-atari-8bit-atr = { path = "../crates/format198x-atari-8bit-atr" }
+format198x-atari-8bit-xex = { path = "../crates/format198x-atari-8bit-xex" }
+format198x-atari-st-msa = { path = "../crates/format198x-atari-st-msa" }
+format198x-atari-st-st = { path = "../crates/format198x-atari-st-st" }
+format198x-commodore-amiga-adf = { path = "../crates/format198x-commodore-amiga-adf" }
+format198x-commodore-amiga-hunk = { path = "../crates/format198x-commodore-amiga-hunk" }
+format198x-commodore-amiga-ilbm = { path = "../crates/format198x-commodore-amiga-ilbm" }
+format198x-commodore-amiga-mod = { path = "../crates/format198x-commodore-amiga-mod" }
+format198x-commodore-amiga-powerpacker = { path = "../crates/format198x-commodore-amiga-powerpacker" }
+format198x-commodore-c128-d71 = { path = "../crates/format198x-commodore-c128-d71" }
+format198x-commodore-c64-art-studio = { path = "../crates/format198x-commodore-c64-art-studio" }
+format198x-commodore-c64-bas = { path = "../crates/format198x-commodore-c64-bas" }
+format198x-commodore-c64-crt = { path = "../crates/format198x-commodore-c64-crt" }
+format198x-commodore-c64-d64 = { path = "../crates/format198x-commodore-c64-d64" }
+format198x-commodore-c64-d81 = { path = "../crates/format198x-commodore-c64-d81" }
+format198x-commodore-c64-g64 = { path = "../crates/format198x-commodore-c64-g64" }
+format198x-commodore-c64-koala = { path = "../crates/format198x-commodore-c64-koala" }
+format198x-commodore-c64-p00 = { path = "../crates/format198x-commodore-c64-p00" }
+format198x-commodore-c64-prg = { path = "../crates/format198x-commodore-c64-prg" }
+format198x-commodore-c64-t64 = { path = "../crates/format198x-commodore-c64-t64" }
+format198x-commodore-c64-tap = { path = "../crates/format198x-commodore-c64-tap" }
+format198x-commodore-vic-20-crt = { path = "../crates/format198x-commodore-vic-20-crt" }
+format198x-csw = { path = "../crates/format198x-csw" }
+format198x-deflate = { path = "../crates/format198x-deflate" }
+format198x-dragon-data-dragon-bin = { path = "../crates/format198x-dragon-data-dragon-bin" }
+format198x-dragon-data-dragon-cas = { path = "../crates/format198x-dragon-data-dragon-cas" }
+format198x-dragon-data-dragon-disk = { path = "../crates/format198x-dragon-data-dragon-disk" }
+format198x-dragon-data-dragon-pak = { path = "../crates/format198x-dragon-data-dragon-pak" }
+format198x-jupiter-ace-ace = { path = "../crates/format198x-jupiter-ace-ace" }
+format198x-memotech-mtx-mtx = { path = "../crates/format198x-memotech-mtx-mtx" }
+format198x-nintendo-famicom-fds = { path = "../crates/format198x-nintendo-famicom-fds" }
+format198x-nintendo-game-boy-cartridge = { path = "../crates/format198x-nintendo-game-boy-cartridge" }
+format198x-nintendo-nes-ines = { path = "../crates/format198x-nintendo-nes-ines" }
+format198x-nintendo-snes-sfc = { path = "../crates/format198x-nintendo-snes-sfc" }
+format198x-sinclair-zx-spectrum-bas = { path = "../crates/format198x-sinclair-zx-spectrum-bas" }
+format198x-sinclair-zx-spectrum-mdr = { path = "../crates/format198x-sinclair-zx-spectrum-mdr" }
+format198x-sinclair-zx-spectrum-pzx = { path = "../crates/format198x-sinclair-zx-spectrum-pzx" }
+format198x-sinclair-zx-spectrum-rzx = { path = "../crates/format198x-sinclair-zx-spectrum-rzx" }
+format198x-sinclair-zx-spectrum-scl = { path = "../crates/format198x-sinclair-zx-spectrum-scl" }
+format198x-sinclair-zx-spectrum-scr = { path = "../crates/format198x-sinclair-zx-spectrum-scr" }
+format198x-sinclair-zx-spectrum-sna = { path = "../crates/format198x-sinclair-zx-spectrum-sna" }
+format198x-sinclair-zx-spectrum-szx = { path = "../crates/format198x-sinclair-zx-spectrum-szx" }
+format198x-sinclair-zx-spectrum-tap = { path = "../crates/format198x-sinclair-zx-spectrum-tap" }
+format198x-sinclair-zx-spectrum-trd = { path = "../crates/format198x-sinclair-zx-spectrum-trd" }
+format198x-sinclair-zx-spectrum-z80 = { path = "../crates/format198x-sinclair-zx-spectrum-z80" }
+format198x-sinclair-zx80-o = { path = "../crates/format198x-sinclair-zx80-o" }
+format198x-sinclair-zx81-p = { path = "../crates/format198x-sinclair-zx81-p" }
+format198x-snk-neo-geo-romset = { path = "../crates/format198x-snk-neo-geo-romset" }
+format198x-spectravideo-svi-cas = { path = "../crates/format198x-spectravideo-svi-cas" }
+format198x-tangerine-oric-tap = { path = "../crates/format198x-tangerine-oric-tap" }
+format198x-tzx = { path = "../crates/format198x-tzx" }
+
+# Not a member of the root workspace: it builds only under cargo-fuzz.
+[workspace]
+members = ["seedgen"]
+
+[[bin]]
+name = "acorn-adfs"
+path = "fuzz_targets/acorn-adfs.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "acorn-atom-atm"
+path = "fuzz_targets/acorn-atom-atm.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "acorn-uef"
+path = "fuzz_targets/acorn-uef.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "amstrad-cpc-dsk"
+path = "fuzz_targets/amstrad-cpc-dsk.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "apple-ii-woz"
+path = "fuzz_targets/apple-ii-woz.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "atari-8bit-atr"
+path = "fuzz_targets/atari-8bit-atr.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "atari-8bit-xex"
+path = "fuzz_targets/atari-8bit-xex.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "atari-st-msa"
+path = "fuzz_targets/atari-st-msa.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "atari-st-st"
+path = "fuzz_targets/atari-st-st.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-amiga-adf"
+path = "fuzz_targets/commodore-amiga-adf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-amiga-hunk"
+path = "fuzz_targets/commodore-amiga-hunk.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-amiga-ilbm"
+path = "fuzz_targets/commodore-amiga-ilbm.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-amiga-mod"
+path = "fuzz_targets/commodore-amiga-mod.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-amiga-powerpacker"
+path = "fuzz_targets/commodore-amiga-powerpacker.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c128-d71"
+path = "fuzz_targets/commodore-c128-d71.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-art-studio"
+path = "fuzz_targets/commodore-c64-art-studio.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-bas"
+path = "fuzz_targets/commodore-c64-bas.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-crt"
+path = "fuzz_targets/commodore-c64-crt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-d64"
+path = "fuzz_targets/commodore-c64-d64.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-d81"
+path = "fuzz_targets/commodore-c64-d81.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-g64"
+path = "fuzz_targets/commodore-c64-g64.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-koala"
+path = "fuzz_targets/commodore-c64-koala.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-p00"
+path = "fuzz_targets/commodore-c64-p00.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-prg"
+path = "fuzz_targets/commodore-c64-prg.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-t64"
+path = "fuzz_targets/commodore-c64-t64.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-tap"
+path = "fuzz_targets/commodore-c64-tap.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-vic-20-crt"
+path = "fuzz_targets/commodore-vic-20-crt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "csw"
+path = "fuzz_targets/csw.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "deflate"
+path = "fuzz_targets/deflate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dragon-data-dragon-bin"
+path = "fuzz_targets/dragon-data-dragon-bin.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dragon-data-dragon-cas"
+path = "fuzz_targets/dragon-data-dragon-cas.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dragon-data-dragon-disk"
+path = "fuzz_targets/dragon-data-dragon-disk.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dragon-data-dragon-pak"
+path = "fuzz_targets/dragon-data-dragon-pak.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "jupiter-ace-ace"
+path = "fuzz_targets/jupiter-ace-ace.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "memotech-mtx-mtx"
+path = "fuzz_targets/memotech-mtx-mtx.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nintendo-famicom-fds"
+path = "fuzz_targets/nintendo-famicom-fds.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nintendo-game-boy-cartridge"
+path = "fuzz_targets/nintendo-game-boy-cartridge.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nintendo-nes-ines"
+path = "fuzz_targets/nintendo-nes-ines.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nintendo-snes-sfc"
+path = "fuzz_targets/nintendo-snes-sfc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-bas"
+path = "fuzz_targets/sinclair-zx-spectrum-bas.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-mdr"
+path = "fuzz_targets/sinclair-zx-spectrum-mdr.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-pzx"
+path = "fuzz_targets/sinclair-zx-spectrum-pzx.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-rzx"
+path = "fuzz_targets/sinclair-zx-spectrum-rzx.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-scl"
+path = "fuzz_targets/sinclair-zx-spectrum-scl.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-scr"
+path = "fuzz_targets/sinclair-zx-spectrum-scr.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-sna"
+path = "fuzz_targets/sinclair-zx-spectrum-sna.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-szx"
+path = "fuzz_targets/sinclair-zx-spectrum-szx.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-tap"
+path = "fuzz_targets/sinclair-zx-spectrum-tap.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-trd"
+path = "fuzz_targets/sinclair-zx-spectrum-trd.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-z80"
+path = "fuzz_targets/sinclair-zx-spectrum-z80.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx80-o"
+path = "fuzz_targets/sinclair-zx80-o.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx81-p"
+path = "fuzz_targets/sinclair-zx81-p.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "snk-neo-geo-romset"
+path = "fuzz_targets/snk-neo-geo-romset.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "spectravideo-svi-cas"
+path = "fuzz_targets/spectravideo-svi-cas.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tangerine-oric-tap"
+path = "fuzz_targets/tangerine-oric-tap.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tzx"
+path = "fuzz_targets/tzx.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "deflate-roundtrip"
+path = "fuzz_targets/deflate-roundtrip.rs"
+test = false
+doc = false
+bench = false
