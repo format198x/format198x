@@ -45,7 +45,7 @@ zlib costs less than the exception would.
 
 **Why it lives here, though nobody graduated it.** A Format198x crate
 normally arrives from the project that first needed it
-(the umbrella's decision *A format graduates out of the project that first needed it* (private)).
+(the 198x family's decision *A format graduates out of the project that first needed it* (private)).
 DEFLATE never lived in a family project: Emu198x borrowed `flate2`. Its
 first consumers are Format198x crates themselves, so this workspace is where
 it is first needed.
@@ -53,7 +53,7 @@ it is first needed.
 ## Naming
 
 `format198x-deflate`, under the umbrella's
-umbrella decision *Published crates carry their org as a prefix* (private).
+198x family decision *Published crates carry their org as a prefix* (private).
 DEFLATE has no manufacturer or system: it is one byte grammar, read the same
 way whichever machine's file holds it. That is the named-standard refinement
 that gave `format198x-tzx` its name; the test is one parser with no branch

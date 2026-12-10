@@ -8,7 +8,7 @@
 
 Format198x grows in two directions at once. Breadth comes from the
 graduation rule: a format arrives when a consumer outside its first project
-needs it (the umbrella's decision *A format graduates out of the project that first needed it* (private)).
+needs it (the 198x family's decision *A format graduates out of the project that first needed it* (private)).
 Depth comes from this record: every crate stands at an evidence level, and
 the levels are the same for all of them. A new crate enters at level 0, so
 graduating a format gets no harder. A crate rises when it has the evidence
