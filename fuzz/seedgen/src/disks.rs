@@ -523,7 +523,8 @@ fn dragon_disk(s: &mut Seeds) {
             format!("{t}x{sides}.vdk"),
             d::DragonDiskImage::from_parts(t, sides, 18, 256, data)
                 .expect("parts")
-                .to_vdk_bytes(),
+                .to_vdk_bytes()
+                .expect("18x256 is writable"),
         ));
     }
     let items: Vec<(&str, Vec<u8>)> = items.iter().map(|(n, b)| (n.as_str(), b.clone())).collect();
