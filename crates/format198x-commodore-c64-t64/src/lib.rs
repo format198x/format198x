@@ -209,8 +209,9 @@ fn parse_entry(
 /// Error surfaced while encoding a `T64` container.
 #[derive(Debug, PartialEq, Eq)]
 pub enum T64EncodeError {
-    /// A name is too long for its field, or holds a character the name
-    /// decoder cannot read back (only `A-Z`, `0-9` and space round-trip).
+    /// A name is too long for its field, holds a character the name decoder
+    /// cannot read back (only `A-Z`, `0-9` and space round-trip), or ends in a
+    /// space (the decoder drops trailing spaces).
     InvalidName,
     /// There are more entries than the 16-bit directory count can hold.
     TooManyEntries,
@@ -225,7 +226,7 @@ impl core::fmt::Display for T64EncodeError {
         match self {
             Self::InvalidName => write!(
                 f,
-                "T64 names must fit their field and use only A-Z, 0-9 and space"
+                "T64 names must fit their field, use only A-Z, 0-9 and space, and not end in a space"
             ),
             Self::TooManyEntries => write!(f, "T64 directory holds at most 65535 entries"),
             Self::EntryTooLong => write!(f, "T64 entry payload runs past $FFFF"),
@@ -243,7 +244,10 @@ const ENTRY_NAME_LEN: usize = 16;
 
 fn encode_name(name: &str, width: usize) -> Result<Vec<u8>, T64EncodeError> {
     let bytes = name.as_bytes();
+    // A trailing space reads back trimmed, so such a name would not round-trip.
+    // This also refuses an all-space name.
     if bytes.len() > width
+        || bytes.last() == Some(&b' ')
         || !bytes
             .iter()
             .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || *b == b' ')
@@ -482,6 +486,7 @@ mod tests {
             data: vec![0; len],
         };
         assert_eq!(encode("lower", &[]), Err(T64EncodeError::InvalidName));
+        assert_eq!(encode("OK ", &[]), Err(T64EncodeError::InvalidName));
         assert_eq!(
             encode("OK", &[program("SEVENTEEN CHARS 1", 0x0801, 1)]),
             Err(T64EncodeError::InvalidName)
@@ -493,5 +498,26 @@ mod tests {
         assert!(!T64EncodeError::ImageTooLarge.to_string().is_empty());
         assert!(!T64EncodeError::TooManyEntries.to_string().is_empty());
         assert!(!T64ParseError::TruncatedEntryData.to_string().is_empty());
+    }
+
+    #[test]
+    fn encode_rejects_names_ending_in_a_space() {
+        let program = |name: &str| T64Program {
+            name: name.to_owned(),
+            start_address: 0x0801,
+            end_address: 0,
+            data: vec![0; 1],
+        };
+        // The decoder trims trailing spaces, so these would not read back the same.
+        for name in [" ", "  ", "E ", "AB "] {
+            assert_eq!(encode(name, &[]), Err(T64EncodeError::InvalidName));
+            assert_eq!(
+                encode("OK", &[program(name)]),
+                Err(T64EncodeError::InvalidName)
+            );
+        }
+        // A leading space or an empty name still reads back the same.
+        assert!(encode(" E", &[program(" F")]).is_ok());
+        assert!(encode("", &[program("")]).is_ok());
     }
 }
