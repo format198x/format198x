@@ -6,7 +6,11 @@
 
 ### Fixed
 
-- *(oric-tap)* refuse to encode a header that marks an Atmos array
+- `encode` refuses a header whose array flag is set
+  (`EncodeError::UnsupportedArray`). Atmos `STORE` arrays are not supported
+  yet, and the reader already rejects them.
+
+## [0.1.0] - 2026-08-30
 
 ### Added
 

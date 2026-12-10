@@ -11,7 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(vic-20-crt)* read the name field so parse, encode, parse agrees
+- The reader strips one trailing run of NUL and space padding from the
+  cartridge name, as `Cartridge::name` documents. It stripped NULs and then
+  spaces, so a padded name such as `A`, NUL, NUL, space read back as `A`
+  plus two NULs, and parse, encode, parse disagreed.
+
+## [0.1.0] - 2026-10-27
 
 ### Added
 

@@ -11,7 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(p00)* read the name field so parse, encode, parse agrees
+- The reader strips only the trailing `$00` padding from the name, as the docs
+  describe. It used to strip spaces as well, so parse, encode, parse could
+  disagree. A trailing space in a name is now kept: `"A "` reads back as
+  `"A "`, not `"A"`.
+
+## [0.1.0] - 2026-10-27
 
 ### Added
 

@@ -9,10 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-dragon-data-dragon-disk-v0.1.1...format198x-dragon-data-dragon-disk-v0.2.0) - 2026-12-10
 
+### Changed
+
+- **Breaking:** `to_vdk_bytes` returns `Result<Vec<u8>, DragonDiskWriteError>`
+  instead of `Vec<u8>`. `DragonDiskWriteError` is new; it and
+  `DragonDiskParseError` are `#[non_exhaustive]`.
+
 ### Fixed
 
-- *(dragon-data-dragon-disk)* [**breaking**] refuse to write VDK images the reader would read back differently
-- *(dragon-data-dragon-disk)* stop contains_directory_entry panicking on small sectors
+- `to_vdk_bytes` refuses a disk whose geometry is not 18 sectors of 256 bytes
+  (`UnsupportedGeometry`). A VDK header records only tracks and sides, so any
+  other geometry read back as a different disk. `from_parts` still accepts
+  any geometry.
+- `contains_directory_entry` no longer panics on a disk whose sectors are
+  empty or shorter than a directory entry.
 
 ## [0.1.1](https://github.com/format198x/format198x/compare/format198x-dragon-data-dragon-disk-v0.1.0...format198x-dragon-data-dragon-disk-v0.1.1) - 2026-10-27
 
@@ -30,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Independent versions start at 0.1.0; older entries below record Emu198x releases.
 
-## [0.2.0](https://github.com/emu198x/emu198x/releases/tag/format-dragon-disk-v0.2.0) - 2026-06-04
+## Emu198x [format-dragon-disk-v0.2.0](https://github.com/emu198x/emu198x/releases/tag/format-dragon-disk-v0.2.0) - 2026-06-04
 
 ### Other
 

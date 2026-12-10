@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/format198x/format198x/compare/format198x-dragon-data-dragon-pak-v0.1.0...format198x-dragon-data-dragon-pak-v0.2.0) - 2026-12-10
+
+### Changed
+
+- **Breaking:** `DragonPakEncodeError` has a new variant,
+  `CompressionMarkerAddress`. It and `DragonPakParseError` are now
+  `#[non_exhaustive]`, so a `match` on either needs a wildcard arm.
+
+### Fixed
+
+- `encode_pcdragon_snapshot` refuses a load address of `$FFF5`. The reader
+  takes that address as the compression marker, and this encoder never
+  compresses, so the file read back as a different snapshot or not at all.
+
+## [0.1.0] - 2026-10-27
+
 ### Added
 
 - Dependency-free crate graduated from Emu198x's `format-dragon-pak` at
@@ -18,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Independent versions start at 0.1.0; older entries below record Emu198x releases.
 
-## [0.2.0](https://github.com/emu198x/emu198x/releases/tag/format-dragon-pak-v0.2.0) - 2026-06-04
+## Emu198x [format-dragon-pak-v0.2.0](https://github.com/emu198x/emu198x/releases/tag/format-dragon-pak-v0.2.0) - 2026-06-04
 
 ### Other
 

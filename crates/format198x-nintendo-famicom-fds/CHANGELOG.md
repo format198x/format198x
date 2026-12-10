@@ -11,7 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(fds)* refuse to write a file with no disk sides
+- `write` refuses an empty list of sides with `FdsError::NoSides`. It wrote a
+  file the reader rejects.
+
+## [0.1.0] - 2026-11-07
 
 ### Added
 

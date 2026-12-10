@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/format198x/format198x/compare/format198x-commodore-c64-t64-v0.1.0...format198x-commodore-c64-t64-v0.2.0) - 2026-12-10
+
+### Changed
+
+- **Breaking:** `T64EncodeError` has two new variants, `NoPrograms` and
+  `EmptyProgram`. It and `T64ParseError` are now `#[non_exhaustive]`, so a
+  `match` on either needs a wildcard arm.
+
+### Fixed
+
+- `encode` refuses a tape with no programs (`NoPrograms`) and a program with
+  no data (`EmptyProgram`). Neither read back: the reader rejects an empty
+  directory, and takes an entry whose end equals its start as a bad end
+  address.
+- `encode` refuses a tape or entry name that ends in a space (`InvalidName`),
+  because the reader trims it.
+
+## [0.1.0] - 2026-10-27
+
 ### Added
 
 - Dependency-free crate graduated from Emu198x's `format-commodore-c64-t64` at
@@ -16,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Independent versions start at 0.1.0; older entries below record Emu198x releases.
 
-## [0.2.0](https://github.com/emu198x/emu198x/releases/tag/format-commodore-c64-t64-v0.2.0) - 2026-06-04
+## Emu198x [format-commodore-c64-t64-v0.2.0](https://github.com/emu198x/emu198x/releases/tag/format-commodore-c64-t64-v0.2.0) - 2026-06-04
 
 ### Other
 
