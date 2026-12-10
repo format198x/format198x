@@ -332,4 +332,33 @@ mod tests {
             ast::Statement::Let { .. }
         ));
     }
+
+    #[test]
+    fn numbers_the_rom_would_refuse_are_errors() {
+        // Found by fuzzing: `2.4E644` reads as infinity, and encoding it
+        // overflowed. The ROM reports "Number too big" for each of these.
+        for source in [
+            "2.4E644",
+            "10 PRINT 1E39",
+            "10 DATA 1E39",
+            "10 DATA -1E39",
+            "10 PRINT BIN 11111111111111111111111111111111111",
+        ] {
+            let err = tokenise(source).expect_err(source);
+            assert!(err.starts_with("line 1: "), "{source}: {err}");
+        }
+    }
+
+    #[test]
+    fn numbers_inside_the_range_still_tokenise() {
+        for source in [
+            "10 PRINT 1E38",
+            "10 DATA 1E38, -1E38, .5, 1E-50",
+            "10 PRINT BIN 1111111111111111",
+            // A variable, though Rust's float parser reads it as infinity.
+            "10 DATA inf",
+        ] {
+            tokenise(source).expect(source);
+        }
+    }
 }
