@@ -36,6 +36,43 @@ impl Seeds {
             self.count += 1;
         }
     }
+
+    /// Give each `<target>-write` target that has a reparse mode a copy of the
+    /// reader target's seeds. Its first byte selects the mode, and a low three
+    /// bits of zero mean "parse these bytes and write them back", so each copy
+    /// gets a leading zero. The seeds were already checked against the reader.
+    fn reparse_copies(&mut self) {
+        let targets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../fuzz_targets");
+        let mut dirs: Vec<_> = fs::read_dir(&self.root)
+            .expect("read seed dir")
+            .map(|e| e.expect("seed dir entry").path())
+            .collect();
+        dirs.sort();
+        for dir in dirs {
+            let name = dir
+                .file_name()
+                .expect("name")
+                .to_string_lossy()
+                .into_owned();
+            let Ok(source) = fs::read_to_string(targets.join(format!("{name}-write.rs"))) else {
+                continue;
+            };
+            if !source.contains("args::split") {
+                continue;
+            }
+            let out = self.root.join(format!("{name}-write"));
+            fs::create_dir_all(&out).expect("create seed dir");
+            for entry in fs::read_dir(&dir).expect("read seeds") {
+                let path = entry.expect("seed entry").path();
+                let mut bytes = vec![0u8];
+                bytes.extend(fs::read(&path).expect("read seed"));
+                fs::write(out.join(path.file_name().expect("seed name")), &bytes)
+                    .expect("write seed");
+                self.total += bytes.len();
+                self.count += 1;
+            }
+        }
+    }
 }
 
 fn main() {
@@ -50,6 +87,7 @@ fn main() {
     c64::all(&mut seeds);
     misc::all(&mut seeds);
     spectrum::all(&mut seeds);
+    seeds.reparse_copies();
     println!("{} seeds, {} bytes", seeds.count, seeds.total);
 }
 

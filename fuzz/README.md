@@ -4,6 +4,10 @@ Every format crate's readers run under [cargo-fuzz](https://github.com/rust-fuzz
 
 There is one target per crate, named after the crate without its `format198x-` prefix, plus `deflate-roundtrip`, which checks that DEFLATE, zlib and gzip read back what they write. Each target also formats every result and error, so a panic in a `Display` or `Debug` impl counts too.
 
+Writers are fuzzed too, because tools master user-supplied files, names and addresses onto images, so their arguments are untrusted. Each `<crate>-write` target builds the arguments of a crate's writers, encoders and mutators from the input, and checks three things: nothing panics, whatever the writer accepts the crate's own reader also accepts, and what was written reads back. Where a format promises a transformation (padding, name case, a truncated name), the target asserts that and cites the doc line. Most also have a reparse mode, chosen when the first byte's low three bits are zero: the rest of the input is parsed, written back and parsed again, and the two parses must agree. The `seedgen` step copies the reader seeds into each such target with a leading zero byte. `args.rs` holds the helpers that turn input bytes into sizes, names and payloads.
+
+A `Finding:` comment in a writer target marks input the crate's writer accepts but its reader rejects or reads back differently. The target steps round that input, so the run can go on, and checks only that nothing panics. Remove the guard when the crate rejects the input: a `Finding (#N):` guard must be removed in the PR that fixes issue #N.
+
 ## Running a target
 
 Use the pinned stable toolchain with no sanitizer. The crates forbid `unsafe`, so a sanitizer would add nothing.
