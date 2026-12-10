@@ -39,26 +39,24 @@ fuzz_target!(|data: &[u8]| {
         }
         blocks.push(block);
     }
+    // A block holding the 17-byte block marker cannot be told from a block boundary, so
+    // `CasImage::new` must refuse it, along with an empty image and empty blocks.
+    let has_marker = blocks.iter().any(|b| {
+        b.windows(svi::BLOCK_MARKER.len())
+            .any(|w| w == svi::BLOCK_MARKER)
+    });
+    let refused = blocks.is_empty() || blocks.iter().any(Vec::is_empty) || has_marker;
     let Ok(image) = tap!(svi::CasImage::new(blocks.clone())) else {
-        assert!(blocks.is_empty() || blocks.iter().any(Vec::is_empty));
+        assert!(refused, "a writable image was refused");
         return;
     };
+    assert!(!refused, "an image that cannot read back was accepted");
     assert_eq!(image.blocks(), &blocks[..]);
-    if let Ok(bytes) = tap!(svi::encode(&image)) {
-        // Finding (#196): `CasImage::new` and `encode` refuse only empty blocks, but a block that holds
-        // the 17-byte block marker cannot be told from a block boundary, so it reads back as
-        // two blocks (or, when the block is the marker itself, as an empty one, which `decode`
-        // rejects). Such tapes only get the no-panic check.
-        if blocks.iter().any(|b| {
-            b.windows(svi::BLOCK_MARKER.len())
-                .any(|w| w == svi::BLOCK_MARKER)
-        }) {
-            probe!(svi::decode(&bytes));
-            return;
-        }
-        match svi::decode(&bytes) {
+    match svi::encode(&image) {
+        Ok(bytes) => match svi::decode(&bytes) {
             Ok(back) => assert_eq!(back.blocks(), &blocks[..], "blocks read back"),
             Err(e) => panic!("the crate wrote a tape its own reader rejects: {e}"),
-        }
+        },
+        Err(e) => panic!("an accepted image failed to encode: {e}"),
     }
 });
