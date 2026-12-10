@@ -48,15 +48,16 @@ fuzz_target!(|data: &[u8]| {
         system_variables: args::exact(&mut u, sv_len.min(0x1100)),
         basic: args::payload(&mut u, 3000),
     };
-    if let Ok(bytes) = tap!(tape.encode()) {
-        // Finding (#194): without a name, `encode` writes the base word first, and a base whose low byte
-        // is $FF makes the file start with the tape marker, so `parse` reads a name and a base
-        // from the wrong bytes. `encode` does not reject it. Such images only get the no-panic
-        // check.
-        if tape.name.is_none() && base & 0xFF == 0xFF {
-            probe!(mtx::TapeImage::parse(&bytes));
-            return;
-        }
+    let written = tap!(tape.encode());
+    // Without a name the file starts with the base word, so a base whose low byte is $FF would
+    // look like the tape marker: the writer must refuse it.
+    if tape.name.is_none() && base & 0xFF == 0xFF {
+        assert!(
+            written.is_err(),
+            "a nameless tape that reads back as the full form was written"
+        );
+    }
+    if let Ok(bytes) = written {
         match mtx::TapeImage::parse(&bytes) {
             Ok(back) => {
                 assert_eq!(
