@@ -328,7 +328,8 @@ fn tapes(s: &mut Seeds) {
             system,
             video,
             pulses: p,
-        });
+        })
+        .expect("seed pulses are writable");
         out[12] = version;
         out
     };
