@@ -118,12 +118,17 @@ impl DragonDiskImage {
         };
 
         let sector_size = usize::from(self.sector_size);
+        if sector_size == 0 {
+            return false;
+        }
         self.data.chunks_exact(sector_size).any(|sector| {
             [0, 1].into_iter().any(|base| {
                 (0..10).any(|entry| {
                     let offset = base + entry * 25;
-                    sector[offset..offset + 8] == padded_name
-                        && sector[offset + 8..offset + 11] == padded_extension
+                    // An entry that does not fit in a short sector cannot match.
+                    sector.get(offset..offset + 11).is_some_and(|field| {
+                        field[..8] == padded_name && field[8..] == padded_extension
+                    })
                 })
             })
         })
@@ -414,6 +419,31 @@ mod tests {
 
         assert!(!image.contains_directory_entry(b"TOO-LONG!", b"BAS"));
         assert!(!image.contains_directory_entry(b"CODX", b"LONG"));
+    }
+
+    #[test]
+    fn small_sector_sizes_do_not_panic_directory_search() {
+        // Zero-sized sectors, and sectors shorter than the directory entries
+        // the search indexes (the last entry ends at byte 237).
+        let empty = DragonDiskImage::from_parts(0, 0, 0, 0, Vec::new()).expect("empty image");
+        assert!(!empty.contains_directory_entry(b"CODX", b"BAS"));
+
+        let zero_size = DragonDiskImage::from_parts(1, 1, 1, 0, Vec::new()).expect("zero size");
+        assert!(!zero_size.contains_directory_entry(b"CODX", b"BAS"));
+
+        let short = DragonDiskImage::from_parts(1, 1, 1, 128, vec![0; 128]).expect("short");
+        assert!(!short.contains_directory_entry(b"CODX", b"BAS"));
+    }
+
+    #[test]
+    fn short_sector_still_matches_entries_that_fit() {
+        let mut data = vec![0; 128];
+        data[..4].copy_from_slice(b"CODX");
+        data[8..11].copy_from_slice(b"BAS");
+        let image = DragonDiskImage::from_parts(1, 1, 1, 128, data).expect("short");
+
+        assert!(image.contains_directory_entry(b"CODX", b"BAS"));
+        assert!(!image.contains_directory_entry(b"MISS", b"BAS"));
     }
 
     #[test]
