@@ -8,6 +8,8 @@
 /// Maximum size XRoar keeps in a single cartridge ROM image.
 pub const MAX_CART_ROM_SIZE: usize = 0x40000;
 const ROM_CART_LIMIT: usize = 0x4000;
+/// In a snapshot's load address field, the value that marks it compressed.
+const COMPRESSION_MARKER: u16 = 0xfff5;
 
 /// Dragon cartridge hardware model inferred from an image.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,6 +82,7 @@ pub struct PcDragonSnapshot {
 
 /// Error returned when a cartridge image cannot be normalised.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DragonPakParseError {
     /// No cartridge data was present after any header skip.
     Empty,
@@ -156,7 +159,7 @@ pub fn parse_pcdragon_snapshot(bytes: &[u8]) -> Result<PcDragonSnapshot, DragonP
     let mut ffcode = 0;
     let mut othercode = 0;
 
-    if load_address == 0xfff5 {
+    if load_address == COMPRESSION_MARKER {
         compressed = true;
         load_address = read_u16_le(bytes, &mut offset)?;
         let _version = read_u8(bytes, &mut offset)?;
@@ -206,6 +209,7 @@ pub fn parse_pcdragon_snapshot(bytes: &[u8]) -> Result<PcDragonSnapshot, DragonP
 
 /// Error returned when an image cannot be written.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DragonPakEncodeError {
     /// The ROM is empty.
     Empty,
@@ -225,6 +229,9 @@ pub enum DragonPakEncodeError {
         /// RAM size in bytes.
         size: usize,
     },
+    /// The snapshot's load address is `0xFFF5`, which a reader takes as the
+    /// marker of a compressed snapshot, so an uncompressed one cannot carry it.
+    CompressionMarkerAddress,
 }
 
 impl core::fmt::Display for DragonPakEncodeError {
@@ -240,6 +247,10 @@ impl core::fmt::Display for DragonPakEncodeError {
             Self::BadRamLength { size } => {
                 write!(f, "snapshot RAM is {size} bytes; it must be 1 to 65536")
             }
+            Self::CompressionMarkerAddress => write!(
+                f,
+                "load address 0xFFF5 is the compression marker, so an uncompressed snapshot cannot use it"
+            ),
         }
     }
 }
@@ -279,13 +290,18 @@ pub fn encode_dragon_pak(image: &DragonPakImage) -> Result<Vec<u8>, DragonPakEnc
 ///
 /// # Errors
 ///
-/// Returns an error when the RAM is empty or larger than 64 KiB.
+/// Returns an error when the RAM is empty or larger than 64 KiB, or when the
+/// load address is `0xFFF5`: that value in the load address field marks a
+/// compressed snapshot, so a reader would misread an uncompressed one.
 pub fn encode_pcdragon_snapshot(
     snapshot: &PcDragonSnapshot,
 ) -> Result<Vec<u8>, DragonPakEncodeError> {
     let size = snapshot.ram.len();
     if size == 0 || size > 0x10000 {
         return Err(DragonPakEncodeError::BadRamLength { size });
+    }
+    if snapshot.load_address == COMPRESSION_MARKER {
+        return Err(DragonPakEncodeError::CompressionMarkerAddress);
     }
     // 0x10000 is stored as zero, which the reader takes to mean 64 KiB.
     let dump_len = u16::try_from(size).unwrap_or(0);
@@ -562,5 +578,51 @@ mod tests {
             Err(DragonPakEncodeError::BadRamLength { size: 0 })
         );
         assert!(!DragonPakEncodeError::Empty.to_string().is_empty());
+    }
+
+    fn snapshot_at(load_address: u16) -> PcDragonSnapshot {
+        PcDragonSnapshot {
+            ram: vec![0xB4, 0xC8, 0x00, 0xF5].into(),
+            load_address,
+            registers: PcDragonRegisters {
+                pc: 0,
+                x: 0,
+                y: 0,
+                u: 0,
+                s: 0,
+                dp: 0,
+                b: 0,
+                a: 0,
+                cc: 0,
+            },
+            peripherals: Some(PcDragonPeripherals {
+                ff02: 0,
+                ff03: 0,
+                ff22: 0,
+            }),
+            display_base: Some(0),
+        }
+    }
+
+    #[test]
+    fn snapshot_encode_refuses_the_compression_marker_address() {
+        assert_eq!(
+            encode_pcdragon_snapshot(&snapshot_at(0xFFF5)),
+            Err(DragonPakEncodeError::CompressionMarkerAddress)
+        );
+        assert!(
+            DragonPakEncodeError::CompressionMarkerAddress
+                .to_string()
+                .contains("0xFFF5")
+        );
+    }
+
+    #[test]
+    fn snapshot_encode_keeps_addresses_beside_the_marker() {
+        for address in [0xFFF4, 0xFFF6, 0xFFFF] {
+            let snapshot = snapshot_at(address);
+            let bytes = encode_pcdragon_snapshot(&snapshot).expect("encodes");
+            assert_eq!(parse_pcdragon_snapshot(&bytes), Ok(snapshot));
+        }
     }
 }
