@@ -35,7 +35,7 @@ the umbrella's decision *Published crates carry their org as a prefix* (private;
 ## Evidence
 
 A format crate encodes a claim about how bytes are laid out on real media. That
-claim is answerable to the prose layers — the project's private reference library, which is never cited by path; cite the published source by name (title, publisher or author, year, page or section), and the umbrella's syntheses (private; not part of this repository) — and to the artefacts themselves.
+claim is answerable to the prose layers — the project's private reference library, which is never cited by path; cite the published source by name (title, publisher or author, year, page or section) — and to the artefacts themselves.
 Cite upward when the layout is not obvious, and prefer a round-trip test against
 a real image over a restatement of a secondary source.
 
