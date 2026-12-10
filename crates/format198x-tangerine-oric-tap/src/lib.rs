@@ -212,7 +212,9 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<TapFile>, DecodeError> {
 /// # Errors
 ///
 /// Returns [`EncodeError`] when a file has no leader, has an invalid name, or
-/// its data does not agree with its address range.
+/// its data does not agree with its address range, or when its header's second
+/// flag byte is nonzero. That byte marks an Atmos `STORE` array, which
+/// [`decode`] rejects, so the file would not read back.
 pub fn encode(files: &[TapFile]) -> Result<Vec<u8>, EncodeError> {
     let capacity = files.iter().fold(0usize, |total, file| {
         total.saturating_add(
@@ -225,6 +227,11 @@ pub fn encode(files: &[TapFile]) -> Result<Vec<u8>, EncodeError> {
             return Err(EncodeError::EmptyLeader);
         }
         validate_name(&file.name)?;
+        if file.header[1] != 0 {
+            return Err(EncodeError::UnsupportedArray {
+                flag: file.header[1],
+            });
+        }
         if file.data.is_empty() {
             return Err(EncodeError::EmptyData);
         }
@@ -331,5 +338,28 @@ mod tests {
             TapFile::new(FileKind::Basic, false, 0xFFFF, "empty", Vec::new()),
             Err(EncodeError::EmptyData)
         );
+    }
+
+    #[test]
+    fn nonzero_array_flag_is_refused_on_encode() {
+        for flag in [0x01, 0x80, 0xFF] {
+            let mut file = machine_file();
+            file.header[1] = flag;
+            assert_eq!(encode(&[file]), Err(EncodeError::UnsupportedArray { flag }));
+        }
+        assert!(
+            EncodeError::UnsupportedArray { flag: 1 }
+                .to_string()
+                .contains("$01")
+        );
+    }
+
+    #[test]
+    fn other_header_bytes_still_round_trip() {
+        let mut file = machine_file();
+        file.header[0] = 0xFF;
+        file.header[8] = 0xFF;
+        let bytes = encode(core::slice::from_ref(&file)).expect("encodes");
+        assert_eq!(decode(&bytes), Ok(vec![file]));
     }
 }

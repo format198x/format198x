@@ -24,7 +24,8 @@ The codec models the ordinary BASIC and machine-code layout whose data length
 is the inclusive end address minus the start address plus one. Atmos `STORE`
 array records repurpose those header fields and are deliberately rejected
 until their inconsistent ROM-produced lengths can be represented without
-guessing.
+guessing. The encoder refuses a header that marks one, so it never writes
+a file the decoder rejects.
 
 ## Evidence
 
