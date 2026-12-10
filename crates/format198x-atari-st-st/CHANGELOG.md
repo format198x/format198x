@@ -11,7 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(atari-st-st)* stop Geometry::size overflowing on a large geometry
+- `Geometry::size` no longer overflows on a hand-built geometry too large to
+  exist. It saturates at `usize::MAX`, so comparing it with an image's length
+  still gives the right answer.
+
+## [0.1.0] - 2026-11-07
 
 ### Added
 

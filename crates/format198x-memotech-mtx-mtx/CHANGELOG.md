@@ -9,9 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-memotech-mtx-mtx-v0.1.0...format198x-memotech-mtx-mtx-v0.2.0) - 2026-12-10
 
+### Changed
+
+- **Breaking:** `MtxError` has a new variant, `NamelessBaseLooksLikeMarker`,
+  and is now `#[non_exhaustive]`, so a `match` on it needs a wildcard arm.
+
 ### Fixed
 
-- *(mtx)* [**breaking**] refuse a nameless tape whose base ends in $FF
+- `TapeImage::encode` refuses a tape with no name whose system-variables base
+  ends in `$FF`. Without a name the file starts with the base, and a first
+  byte of `$FF` is the tape marker, so it read back as the full form.
+
+## [0.1.0] - 2026-10-27
 
 ### Added
 

@@ -11,7 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(d64)* refuse disk and file names that end in a space
+- Writing refuses a disk or file name that ends in a space, with the existing
+  `InvalidName` error. The reader trims trailing spaces, so the name could not
+  read back the same.
+
+## [0.1.0] - 2026-10-27
 
 ### Added
 

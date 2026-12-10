@@ -6,7 +6,11 @@
 
 ### Fixed
 
-- *(svi-cas)* refuse a block that contains the block marker
+- `CasImage::new` and `encode` refuse a block that contains the 17-byte block
+  marker (`EncodeError::BlockContainsMarker`). The format has no escape, so the
+  reader would start a new block there.
+
+## [0.1.0] - 2026-08-30
 
 ### Added
 

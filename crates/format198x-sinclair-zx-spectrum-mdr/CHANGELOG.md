@@ -11,7 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(sinclair-zx-spectrum-mdr)* return None for a sector index far past the end
+- `MdrImage::sector` and `MdrImage::sector_header` return `None` for an index
+  so large that its byte offset overflows. They panicked.
+
+## [0.1.0] - 2026-11-07
 
 ### Added
 

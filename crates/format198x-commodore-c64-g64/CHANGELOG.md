@@ -9,9 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-commodore-c64-g64-v0.1.0...format198x-commodore-c64-g64-v0.2.0) - 2026-12-10
 
+### Changed
+
+- **Breaking:** `G64WriteError` has four new variants: `NoHalfTracks`,
+  `UnsupportedVersion`, `EmptyTrack` and `InvalidSpeedZone`. It and
+  `G64ParseError` are now `#[non_exhaustive]`, so a `match` on either needs a
+  wildcard arm. Later refusals will not break the API again.
+
 ### Fixed
 
-- *(commodore-c64-g64)* [**breaking**] refuse to write G64 images that read back changed or not at all
+- `write` refuses an image with no half-tracks, a version other than 0, an
+  empty track, or a speed zone above 3. The reader rejects the first three
+  and replaces a bad speed zone, so none of them read back as written.
+
+## [0.1.0] - 2026-10-27
 
 ### Added
 

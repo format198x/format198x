@@ -11,7 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(sinclair-zx-spectrum-bas)* refuse numbers the ROM reports as too big
+- Tokenising text refuses a number the Spectrum ROM reports as "Number too
+  big", such as `2.4E644`, and a `BIN` number of more than 16 digits. Both
+  overflowed: a panic in a debug build, a wrong byte in a release build.
+- A word such as `inf` after `DATA` is a variable, as on a Spectrum, not
+  infinity.
 
 ## [0.1.3](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-bas-v0.1.2...format198x-sinclair-zx-spectrum-bas-v0.1.3) - 2026-09-26
 
