@@ -161,7 +161,8 @@ impl MdrImage {
     /// One sector's 543 bytes, or `None` past the end of the tape.
     #[must_use]
     pub fn sector(&self, index: usize) -> Option<&[u8]> {
-        self.data.get(index * SECTOR_LEN..(index + 1) * SECTOR_LEN)
+        let start = index.checked_mul(SECTOR_LEN)?;
+        self.data.get(start..start.checked_add(SECTOR_LEN)?)
     }
 
     /// One sector's header, or `None` past the end of the tape.
@@ -303,6 +304,20 @@ mod tests {
         image.data_mut()[5] ^= 0xFF;
         assert!(!image.sector_header(0).expect("sector 0").checksum_ok);
         assert!(image.sector_header(10).is_none());
+    }
+
+    #[test]
+    fn an_index_far_past_the_end_is_none() {
+        // Found by fuzzing: the byte offset overflowed instead.
+        let image = MdrImage::blank(MIN_SECTORS);
+        for index in [
+            usize::MAX,
+            usize::MAX / SECTOR_LEN,
+            usize::MAX / SECTOR_LEN + 1,
+        ] {
+            assert!(image.sector(index).is_none(), "{index}");
+            assert!(image.sector_header(index).is_none(), "{index}");
+        }
     }
 
     #[test]
