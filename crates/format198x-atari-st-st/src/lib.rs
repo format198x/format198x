@@ -42,9 +42,17 @@ pub struct Geometry {
 
 impl Geometry {
     /// Bytes the geometry describes.
+    ///
+    /// The fields are public, so a hand-built geometry can be larger than
+    /// `usize` holds. The arithmetic saturates at `usize::MAX` instead of
+    /// overflowing: no real image is that long, so a caller comparing this
+    /// size with a length still gets the right answer.
     #[must_use]
     pub fn size(&self) -> usize {
-        self.tracks * self.sides * self.sectors_per_track * SECTOR_SIZE
+        self.tracks
+            .saturating_mul(self.sides)
+            .saturating_mul(self.sectors_per_track)
+            .saturating_mul(SECTOR_SIZE)
     }
 }
 
@@ -311,6 +319,32 @@ mod tests {
         assert_eq!(error, StError::UnknownSize(1000));
         assert!(error.to_string().contains("1000"));
         assert!(parse(&[]).is_err());
+    }
+
+    #[test]
+    fn size_saturates_instead_of_overflowing() {
+        let huge = Geometry {
+            tracks: usize::MAX,
+            sides: usize::MAX,
+            sectors_per_track: usize::MAX,
+        };
+        assert_eq!(huge.size(), usize::MAX);
+
+        // The fuzzer's minimised case: bytes 0x27 read as large counts.
+        let fuzzed = Geometry {
+            tracks: 0x2727_2727_2727_2727,
+            sides: 0x2727_2727_2727_2727,
+            sectors_per_track: 0x2b,
+        };
+        assert_eq!(fuzzed.size(), usize::MAX);
+
+        // A zero field still gives zero, even beside a huge one.
+        let empty = Geometry {
+            tracks: 0,
+            sides: usize::MAX,
+            sectors_per_track: usize::MAX,
+        };
+        assert_eq!(empty.size(), 0);
     }
 
     #[test]
