@@ -135,8 +135,26 @@ impl DragonDiskImage {
     }
 
     /// Serializes the disk as a standard VDK image.
-    #[must_use]
-    pub fn to_vdk_bytes(&self) -> Vec<u8> {
+    ///
+    /// A VDK header records only the track and side counts, and [`parse_vdk`]
+    /// reads every image as 18 sectors of 256 bytes. An image of any other
+    /// sector geometry would read back as a different disk, so it is refused.
+    /// [`DragonDiskImage::from_parts`] still builds such images, because a
+    /// caller may need them for something other than a VDK file.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DragonDiskWriteError::UnsupportedGeometry`] when the image
+    /// does not have 18 sectors per track of 256 bytes each.
+    pub fn to_vdk_bytes(&self) -> Result<Vec<u8>, DragonDiskWriteError> {
+        if self.sectors_per_track != DEFAULT_SECTORS_PER_TRACK
+            || self.sector_size != DEFAULT_SECTOR_SIZE
+        {
+            return Err(DragonDiskWriteError::UnsupportedGeometry {
+                sectors_per_track: self.sectors_per_track,
+                sector_size: self.sector_size,
+            });
+        }
         let mut bytes = Vec::with_capacity(VDK_HEADER_LEN + self.data.len());
         bytes.extend_from_slice(VDK_SIGNATURE);
         bytes.extend_from_slice(&(VDK_HEADER_LEN as u16).to_le_bytes());
@@ -145,7 +163,7 @@ impl DragonDiskImage {
         bytes.push(self.sides);
         bytes.extend_from_slice(&[0, 0]);
         bytes.extend_from_slice(&self.data);
-        bytes
+        Ok(bytes)
     }
 }
 
@@ -159,8 +177,38 @@ fn padded_field<const N: usize>(bytes: &[u8]) -> Option<[u8; N]> {
     Some(padded)
 }
 
+/// Dragon disk image write failure.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum DragonDiskWriteError {
+    /// The VDK format carries only 18 sectors of 256 bytes per track.
+    UnsupportedGeometry {
+        /// Sectors per track of the image.
+        sectors_per_track: u8,
+        /// Bytes per sector of the image.
+        sector_size: u16,
+    },
+}
+
+impl core::fmt::Display for DragonDiskWriteError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::UnsupportedGeometry {
+                sectors_per_track,
+                sector_size,
+            } => write!(
+                f,
+                "VDK carries only 18 sectors of 256 bytes per track, not {sectors_per_track} sectors of {sector_size} bytes"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for DragonDiskWriteError {}
+
 /// Dragon disk image parse failure.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DragonDiskParseError {
     /// The VDK image is too short to contain its fixed header length field.
     TooShort {
@@ -305,6 +353,35 @@ mod tests {
     }
 
     #[test]
+    fn to_vdk_bytes_refuses_geometry_vdk_cannot_carry() {
+        // The reported case: any sector layout other than 18 x 256.
+        let image = DragonDiskImage::from_parts(2, 1, 10, 128, vec![0; 2 * 10 * 128])
+            .expect("the parts fit");
+        assert_eq!(
+            image.to_vdk_bytes(),
+            Err(DragonDiskWriteError::UnsupportedGeometry {
+                sectors_per_track: 10,
+                sector_size: 128,
+            })
+        );
+        let wrong_size =
+            DragonDiskImage::from_parts(1, 1, 18, 512, vec![0; 18 * 512]).expect("the parts fit");
+        assert!(wrong_size.to_vdk_bytes().is_err());
+        let wrong_count =
+            DragonDiskImage::from_parts(1, 1, 9, 256, vec![0; 9 * 256]).expect("the parts fit");
+        assert!(wrong_count.to_vdk_bytes().is_err());
+    }
+
+    #[test]
+    fn to_vdk_bytes_round_trips_a_small_valid_disk() {
+        let mut data = vec![0; 2 * 18 * 256];
+        data[5] = 0x77;
+        let image = DragonDiskImage::from_parts(2, 1, 18, 256, data).expect("the parts fit");
+        let bytes = image.to_vdk_bytes().expect("18 x 256 is VDK geometry");
+        assert_eq!(parse_vdk(&bytes), Ok(image));
+    }
+
+    #[test]
     fn from_parts_rejects_data_the_geometry_does_not_fit() {
         let error = DragonDiskImage::from_parts(40, 1, 18, 256, vec![0; 100])
             .expect_err("100 bytes is not a 40-track disk");
@@ -380,7 +457,7 @@ mod tests {
         let mut image = parse_vdk(&minimal_vdk()).expect("VDK should parse");
         image.sector_mut(0, 0, 1).expect("sector 1")[1] = 0x42;
 
-        let bytes = image.to_vdk_bytes();
+        let bytes = image.to_vdk_bytes().expect("standard geometry");
         let reparsed = parse_vdk(&bytes).expect("serialized VDK should parse");
 
         assert_eq!(&bytes[..2], VDK_SIGNATURE);
