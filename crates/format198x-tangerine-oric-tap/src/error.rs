@@ -82,6 +82,9 @@ pub enum EncodeError {
     EmptyData,
     /// An edited header no longer describes the attached data length.
     AddressLengthMismatch { start: u16, end: u16, length: usize },
+    /// The header's second flag byte is nonzero, which marks an Atmos `STORE`
+    /// array. The decoder rejects those, so the encoder does not write them.
+    UnsupportedArray { flag: u8 },
 }
 
 impl core::fmt::Display for EncodeError {
@@ -100,6 +103,10 @@ impl core::fmt::Display for EncodeError {
             Self::AddressLengthMismatch { start, end, length } => write!(
                 f,
                 "Oric TAP address range ${start:04X}-${end:04X} does not describe {length} data bytes"
+            ),
+            Self::UnsupportedArray { flag } => write!(
+                f,
+                "Oric TAP header flag ${flag:02X} marks an Atmos STORE array, which this crate does not write"
             ),
         }
     }
