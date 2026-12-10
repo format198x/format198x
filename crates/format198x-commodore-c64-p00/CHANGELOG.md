@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/format198x/format198x/compare/format198x-commodore-c64-p00-v0.1.0...format198x-commodore-c64-p00-v0.1.1) - 2026-12-10
+
+### Fixed
+
+- *(p00)* read the name field so parse, encode, parse agrees
+
 ### Added
 
 - Dependency-free crate graduated from Emu198x's `format-commodore-c64-p00` at
