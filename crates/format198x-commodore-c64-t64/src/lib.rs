@@ -32,6 +32,7 @@ impl T64Program {
 
 /// Error surfaced while parsing one `T64` container.
 #[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum T64ParseError {
     /// The container is shorter than the fixed header.
     TooShort { expected: usize, actual: usize },
@@ -208,6 +209,7 @@ fn parse_entry(
 
 /// Error surfaced while encoding a `T64` container.
 #[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum T64EncodeError {
     /// A name is too long for its field, holds a character the name decoder
     /// cannot read back (only `A-Z`, `0-9` and space round-trip), or ends in a
@@ -219,6 +221,12 @@ pub enum T64EncodeError {
     EntryTooLong,
     /// The container would be larger than a 32-bit offset can address.
     ImageTooLarge,
+    /// No programs were given; the reader rejects a container with no
+    /// loadable entries.
+    NoPrograms,
+    /// A program has no data; the reader skips an entry with no payload, so
+    /// the program would be lost.
+    EmptyProgram,
 }
 
 impl core::fmt::Display for T64EncodeError {
@@ -231,6 +239,8 @@ impl core::fmt::Display for T64EncodeError {
             Self::TooManyEntries => write!(f, "T64 directory holds at most 65535 entries"),
             Self::EntryTooLong => write!(f, "T64 entry payload runs past $FFFF"),
             Self::ImageTooLarge => write!(f, "T64 image exceeds 32-bit offsets"),
+            Self::NoPrograms => write!(f, "a T64 image needs at least one program"),
+            Self::EmptyProgram => write!(f, "a T64 program needs at least one byte of data"),
         }
     }
 }
@@ -269,10 +279,16 @@ fn encode_name(name: &str, width: usize) -> Result<Vec<u8>, T64EncodeError> {
 ///
 /// # Errors
 ///
-/// Returns an error if a name cannot be written so that it reads back the
-/// same, a payload runs past `$FFFF`, or the image outgrows the format's
-/// counters.
+/// Returns an error if `programs` is empty, a program has no data, a name
+/// cannot be written so that it reads back the same, a payload runs past
+/// `$FFFF`, or the image outgrows the format's counters.
 pub fn encode(tape_name: &str, programs: &[T64Program]) -> Result<Vec<u8>, T64EncodeError> {
+    if programs.is_empty() {
+        return Err(T64EncodeError::NoPrograms);
+    }
+    if programs.iter().any(|program| program.data.is_empty()) {
+        return Err(T64EncodeError::EmptyProgram);
+    }
     let count = u16::try_from(programs.len()).map_err(|_| T64EncodeError::TooManyEntries)?;
     let mut out = vec![0u8; HEADER_LEN + programs.len() * ENTRY_LEN];
     out[..19].copy_from_slice(b"C64 tape image file");
@@ -478,6 +494,30 @@ mod tests {
     }
 
     #[test]
+    fn encode_refuses_no_programs_and_empty_programs() {
+        // The reported inputs: zero programs, and a program with no data.
+        assert_eq!(encode("TAPE", &[]), Err(T64EncodeError::NoPrograms));
+        let program = |name: &str, data: Vec<u8>| T64Program {
+            name: name.to_owned(),
+            start_address: 0x0801,
+            end_address: 0x0801,
+            data,
+        };
+        assert_eq!(
+            encode("TAPE", &[program("EMPTY", vec![])]),
+            Err(T64EncodeError::EmptyProgram)
+        );
+        // An empty entry among others would have borrowed its neighbour's
+        // bytes on reading back.
+        assert_eq!(
+            encode("TAPE", &[program("A", vec![1]), program("EMPTY", vec![])]),
+            Err(T64EncodeError::EmptyProgram)
+        );
+        assert!(!T64EncodeError::NoPrograms.to_string().is_empty());
+        assert!(!T64EncodeError::EmptyProgram.to_string().is_empty());
+    }
+
+    #[test]
     fn encode_rejects_unreadable_names_and_overlong_entries() {
         let program = |name: &str, start: u16, len: usize| T64Program {
             name: name.to_owned(),
@@ -485,8 +525,14 @@ mod tests {
             end_address: 0,
             data: vec![0; len],
         };
-        assert_eq!(encode("lower", &[]), Err(T64EncodeError::InvalidName));
-        assert_eq!(encode("OK ", &[]), Err(T64EncodeError::InvalidName));
+        assert_eq!(
+            encode("lower", &[program("OK", 0x0801, 1)]),
+            Err(T64EncodeError::InvalidName)
+        );
+        assert_eq!(
+            encode("OK ", &[program("OK", 0x0801, 1)]),
+            Err(T64EncodeError::InvalidName)
+        );
         assert_eq!(
             encode("OK", &[program("SEVENTEEN CHARS 1", 0x0801, 1)]),
             Err(T64EncodeError::InvalidName)
@@ -510,7 +556,10 @@ mod tests {
         };
         // The decoder trims trailing spaces, so these would not read back the same.
         for name in [" ", "  ", "E ", "AB "] {
-            assert_eq!(encode(name, &[]), Err(T64EncodeError::InvalidName));
+            assert_eq!(
+                encode(name, &[program("OK")]),
+                Err(T64EncodeError::InvalidName)
+            );
             assert_eq!(
                 encode("OK", &[program(name)]),
                 Err(T64EncodeError::InvalidName)
