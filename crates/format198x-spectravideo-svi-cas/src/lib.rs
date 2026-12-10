@@ -22,15 +22,13 @@ impl CasImage {
     ///
     /// # Errors
     ///
-    /// Returns [`EncodeError::NoBlocks`] for an empty image or
-    /// [`EncodeError::EmptyBlock`] when a block has no payload.
+    /// Returns [`EncodeError::NoBlocks`] for an empty image,
+    /// [`EncodeError::EmptyBlock`] when a block has no payload, or
+    /// [`EncodeError::BlockContainsMarker`] when a payload holds the
+    /// seventeen-byte [`BLOCK_MARKER`], which a reader takes as the start of
+    /// the next block.
     pub fn new(blocks: Vec<Vec<u8>>) -> Result<Self, EncodeError> {
-        if blocks.is_empty() {
-            return Err(EncodeError::NoBlocks);
-        }
-        if let Some(index) = blocks.iter().position(Vec::is_empty) {
-            return Err(EncodeError::EmptyBlock { index });
-        }
+        check_blocks(&blocks)?;
         Ok(Self { blocks })
     }
 
@@ -76,6 +74,9 @@ pub enum EncodeError {
     NoBlocks,
     /// Every block must contain at least one payload byte.
     EmptyBlock { index: usize },
+    /// A block's payload contains the block marker, so a reader would split
+    /// it in two, or find an empty block when the payload is the marker.
+    BlockContainsMarker { index: usize },
 }
 
 impl core::fmt::Display for EncodeError {
@@ -83,6 +84,10 @@ impl core::fmt::Display for EncodeError {
         match self {
             Self::NoBlocks => write!(f, "SVI CAS image contains no blocks"),
             Self::EmptyBlock { index } => write!(f, "SVI CAS block {index} is empty"),
+            Self::BlockContainsMarker { index } => write!(
+                f,
+                "SVI CAS block {index} contains the block marker, which would split it"
+            ),
         }
     }
 }
@@ -123,20 +128,31 @@ pub fn decode(bytes: &[u8]) -> Result<CasImage, DecodeError> {
 ///
 /// # Errors
 ///
-/// Returns [`EncodeError`] if the image contains no blocks or an empty block.
+/// Returns [`EncodeError`] if the image contains no blocks, an empty block, or
+/// a block that contains the block marker.
 pub fn encode(image: &CasImage) -> Result<Vec<u8>, EncodeError> {
-    if image.blocks.is_empty() {
-        return Err(EncodeError::NoBlocks);
-    }
+    check_blocks(&image.blocks)?;
     let mut bytes = Vec::new();
-    for (index, block) in image.blocks.iter().enumerate() {
-        if block.is_empty() {
-            return Err(EncodeError::EmptyBlock { index });
-        }
+    for block in &image.blocks {
         bytes.extend_from_slice(&BLOCK_MARKER);
         bytes.extend_from_slice(block);
     }
     Ok(bytes)
+}
+
+fn check_blocks(blocks: &[Vec<u8>]) -> Result<(), EncodeError> {
+    if blocks.is_empty() {
+        return Err(EncodeError::NoBlocks);
+    }
+    for (index, block) in blocks.iter().enumerate() {
+        if block.is_empty() {
+            return Err(EncodeError::EmptyBlock { index });
+        }
+        if find_marker(block, 0).is_some() {
+            return Err(EncodeError::BlockContainsMarker { index });
+        }
+    }
+    Ok(())
 }
 
 fn find_marker(bytes: &[u8], start: usize) -> Option<usize> {
@@ -177,5 +193,40 @@ mod tests {
             CasImage::new(vec![Vec::new()]),
             Err(EncodeError::EmptyBlock { index: 0 })
         );
+    }
+
+    #[test]
+    fn refuses_a_block_that_contains_the_marker() {
+        let mut inside = vec![1];
+        inside.extend_from_slice(&BLOCK_MARKER);
+        inside.push(2);
+        for (blocks, index) in [
+            (vec![BLOCK_MARKER.to_vec()], 0),
+            (vec![vec![9], inside.clone()], 1),
+        ] {
+            assert_eq!(
+                CasImage::new(blocks),
+                Err(EncodeError::BlockContainsMarker { index })
+            );
+        }
+        assert!(
+            EncodeError::BlockContainsMarker { index: 3 }
+                .to_string()
+                .contains("block 3")
+        );
+    }
+
+    #[test]
+    fn blocks_that_only_resemble_the_marker_round_trip() {
+        let blocks = vec![
+            vec![0x55; 16],
+            vec![0x7F; 17],
+            vec![0x55; 17],
+            BLOCK_MARKER[1..].to_vec(),
+            BLOCK_MARKER[..16].to_vec(),
+        ];
+        let image = CasImage::new(blocks).expect("valid");
+        let bytes = encode(&image).expect("encodes");
+        assert_eq!(decode(&bytes), Ok(image));
     }
 }
