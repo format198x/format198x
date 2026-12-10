@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/format198x/format198x/compare/format198x-dragon-data-dragon-disk-v0.1.1...format198x-dragon-data-dragon-disk-v0.2.0) - 2026-12-10
+
+### Fixed
+
+- *(dragon-data-dragon-disk)* [**breaking**] refuse to write VDK images the reader would read back differently
+- *(dragon-data-dragon-disk)* stop contains_directory_entry panicking on small sectors
+
 ## [0.1.1](https://github.com/format198x/format198x/compare/format198x-dragon-data-dragon-disk-v0.1.0...format198x-dragon-data-dragon-disk-v0.1.1) - 2026-10-27
 
 ### Added

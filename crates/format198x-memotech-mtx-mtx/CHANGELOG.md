@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/format198x/format198x/compare/format198x-memotech-mtx-mtx-v0.1.0...format198x-memotech-mtx-mtx-v0.2.0) - 2026-12-10
+
+### Fixed
+
+- *(mtx)* [**breaking**] refuse a nameless tape whose base ends in $FF
+
 ### Added
 
 - Dependency-free crate graduated from Emu198x's `format-memotech-mtx` at

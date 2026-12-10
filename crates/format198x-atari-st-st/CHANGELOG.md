@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/format198x/format198x/compare/format198x-atari-st-st-v0.1.0...format198x-atari-st-st-v0.1.1) - 2026-12-10
+
+### Fixed
+
+- *(atari-st-st)* stop Geometry::size overflowing on a large geometry
+
 ### Added
 
 - Dependency-free crate graduated from Emu198x's `format-atari-st-st` at

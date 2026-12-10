@@ -1,7 +1,7 @@
 [package]
 name = "format198x-memotech-mtx-mtx"
 description = "Memotech MTX .mtx tape images and .RUN programs — dependency-free decoding and encoding."
-version = "0.1.0"
+version = "0.2.0"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
