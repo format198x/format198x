@@ -88,14 +88,16 @@ fuzz_target!(|data: &[u8]| {
             ),
         }
     }
-    if let Ok(bytes) = tap!(oric::encode(&files)) {
-        // Finding (#195): `encode` writes the header as given, but `decode` rejects a nonzero second
-        // flag byte as an Atmos STORE array (UnsupportedArray), and `encode` does not refuse it.
-        // Such files only get the no-panic check.
-        if files.iter().any(|f| f.header[1] != 0) {
-            probe!(oric::decode(&bytes));
-            return;
-        }
+    let written = tap!(oric::encode(&files));
+    // `decode` rejects a nonzero second header byte as an Atmos STORE array, so `encode` must
+    // refuse it too.
+    if files.iter().any(|f| f.header[1] != 0) {
+        assert!(
+            written.is_err(),
+            "a header `decode` rejects as an array was written"
+        );
+    }
+    if let Ok(bytes) = written {
         match oric::decode(&bytes) {
             Ok(back) => assert_eq!(back, files, "files read back"),
             Err(e) => panic!("the crate wrote a tape its own reader rejects: {e}"),
