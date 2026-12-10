@@ -469,3 +469,367 @@ path = "fuzz_targets/deflate-roundtrip.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "commodore-c64-d64-write"
+path = "fuzz_targets/commodore-c64-d64-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c128-d71-write"
+path = "fuzz_targets/commodore-c128-d71-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-d81-write"
+path = "fuzz_targets/commodore-c64-d81-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-amiga-adf-write"
+path = "fuzz_targets/commodore-amiga-adf-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "amstrad-cpc-dsk-write"
+path = "fuzz_targets/amstrad-cpc-dsk-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "atari-8bit-atr-write"
+path = "fuzz_targets/atari-8bit-atr-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "atari-st-msa-write"
+path = "fuzz_targets/atari-st-msa-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "atari-st-st-write"
+path = "fuzz_targets/atari-st-st-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-scl-write"
+path = "fuzz_targets/sinclair-zx-spectrum-scl-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-trd-write"
+path = "fuzz_targets/sinclair-zx-spectrum-trd-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-mdr-write"
+path = "fuzz_targets/sinclair-zx-spectrum-mdr-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "apple-ii-woz-write"
+path = "fuzz_targets/apple-ii-woz-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-tap-write"
+path = "fuzz_targets/sinclair-zx-spectrum-tap-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tzx-write"
+path = "fuzz_targets/tzx-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-pzx-write"
+path = "fuzz_targets/sinclair-zx-spectrum-pzx-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-rzx-write"
+path = "fuzz_targets/sinclair-zx-spectrum-rzx-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-sna-write"
+path = "fuzz_targets/sinclair-zx-spectrum-sna-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-szx-write"
+path = "fuzz_targets/sinclair-zx-spectrum-szx-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-z80-write"
+path = "fuzz_targets/sinclair-zx-spectrum-z80-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-prg-write"
+path = "fuzz_targets/commodore-c64-prg-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-p00-write"
+path = "fuzz_targets/commodore-c64-p00-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-t64-write"
+path = "fuzz_targets/commodore-c64-t64-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-koala-write"
+path = "fuzz_targets/commodore-c64-koala-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-art-studio-write"
+path = "fuzz_targets/commodore-c64-art-studio-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-scr-write"
+path = "fuzz_targets/sinclair-zx-spectrum-scr-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-tap-write"
+path = "fuzz_targets/commodore-c64-tap-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-g64-write"
+path = "fuzz_targets/commodore-c64-g64-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-crt-write"
+path = "fuzz_targets/commodore-c64-crt-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-vic-20-crt-write"
+path = "fuzz_targets/commodore-vic-20-crt-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nintendo-nes-ines-write"
+path = "fuzz_targets/nintendo-nes-ines-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nintendo-snes-sfc-write"
+path = "fuzz_targets/nintendo-snes-sfc-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nintendo-game-boy-cartridge-write"
+path = "fuzz_targets/nintendo-game-boy-cartridge-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nintendo-famicom-fds-write"
+path = "fuzz_targets/nintendo-famicom-fds-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dragon-data-dragon-bin-write"
+path = "fuzz_targets/dragon-data-dragon-bin-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dragon-data-dragon-cas-write"
+path = "fuzz_targets/dragon-data-dragon-cas-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dragon-data-dragon-disk-write"
+path = "fuzz_targets/dragon-data-dragon-disk-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dragon-data-dragon-pak-write"
+path = "fuzz_targets/dragon-data-dragon-pak-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "atari-8bit-xex-write"
+path = "fuzz_targets/atari-8bit-xex-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "acorn-atom-atm-write"
+path = "fuzz_targets/acorn-atom-atm-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "jupiter-ace-ace-write"
+path = "fuzz_targets/jupiter-ace-ace-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "memotech-mtx-mtx-write"
+path = "fuzz_targets/memotech-mtx-mtx-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "spectravideo-svi-cas-write"
+path = "fuzz_targets/spectravideo-svi-cas-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tangerine-oric-tap-write"
+path = "fuzz_targets/tangerine-oric-tap-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx80-o-write"
+path = "fuzz_targets/sinclair-zx80-o-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx81-p-write"
+path = "fuzz_targets/sinclair-zx81-p-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-amiga-mod-write"
+path = "fuzz_targets/commodore-amiga-mod-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-amiga-ilbm-write"
+path = "fuzz_targets/commodore-amiga-ilbm-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-c64-bas-write"
+path = "fuzz_targets/commodore-c64-bas-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sinclair-zx-spectrum-bas-write"
+path = "fuzz_targets/sinclair-zx-spectrum-bas-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "acorn-uef-write"
+path = "fuzz_targets/acorn-uef-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "acorn-adfs-write"
+path = "fuzz_targets/acorn-adfs-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "snk-neo-geo-romset-write"
+path = "fuzz_targets/snk-neo-geo-romset-write.rs"
+test = false
+doc = false
+bench = false
