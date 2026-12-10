@@ -4,7 +4,7 @@
 
 The 198x family's standalone retro disk- and media-**format** crates: small
 Rust libraries, free of outside dependencies, that read and write the on-disk
-formats of 1970s–1990s computers. See [`../../AGENTS.md`](../../AGENTS.md) for umbrella
+formats of 1970s–1990s computers. See the umbrella's project context (private; not part of this repository) for umbrella
 context and cross-project rules.
 
 ## What this is
@@ -19,7 +19,7 @@ User-facing overview is in [`README.md`](README.md).
 
 A format crate is not started here. It graduates here from the project that
 first needed it, once it has a standalone consumer — see
-[`../../decisions/formats-graduate-to-their-own-projects.md`](../../decisions/formats-graduate-to-their-own-projects.md).
+the umbrella's decision *A format graduates out of the project that first needed it* (private; not part of this repository).
 Before adding a crate, check that the format has left its originating project
 for a reason that decision recognises. Emu198x's `format-*` layouts are the
 exception: since 2026-10-25 they all move here, second reader or not
@@ -30,13 +30,12 @@ exception: since 2026-10-25 they all move here, second reader or not
 `format198x-{manufacturer}-{system}-{format}`. The org prefix is mandatory: a
 registry entry has no folder to sit in, so the name is the only place its
 provenance can live. See
-[`../../decisions/crate-naming.md`](../../decisions/crate-naming.md).
+the umbrella's decision *Published crates carry their org as a prefix* (private; not part of this repository).
 
 ## Evidence
 
 A format crate encodes a claim about how bytes are laid out on real media. That
-claim is answerable to the prose layers — [`../../reference/`](../../reference/)
-and [`../../syntheses/`](../../syntheses/) — and to the artefacts themselves.
+claim is answerable to the prose layers — the project's private reference library, which is never cited by path; cite the published source by name (title, publisher or author, year, page or section), and the umbrella's syntheses (private; not part of this repository) — and to the artefacts themselves.
 Cite upward when the layout is not obvious, and prefer a round-trip test against
 a real image over a restatement of a secondary source.
 
@@ -53,4 +52,4 @@ linked above, not restated here.
 ## Releasing
 
 Published crates follow
-[`../../decisions/releasing-published-crates.md`](../../decisions/releasing-published-crates.md).
+the umbrella's decision *how a published crate lands work and describes a release* (private; not part of this repository).
