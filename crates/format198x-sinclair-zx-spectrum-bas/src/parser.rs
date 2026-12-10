@@ -1,7 +1,29 @@
 //! Recursive descent parser: plain-text BASIC → AST.
 
 use crate::ast::*;
+use crate::rom_number;
 use crate::tokens::{KEYWORDS, KeywordRole};
+
+/// The listing route's words for a number the ROM reports as "Number too
+/// big" when the line is entered.
+const OUT_OF_RANGE: &str = "number is outside the Spectrum's range";
+const BIN_TOO_LONG: &str = "BIN needs up to 16 binary digits";
+
+/// A DATA item that is a decimal number, with an optional sign: its value,
+/// or the reason the ROM would refuse it. `None` for anything else, such as
+/// a variable name (`inf` is one, though Rust would read it as infinity).
+fn data_number(text: &str) -> Option<Result<f64, &'static str>> {
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text).trim_start();
+    if !unsigned.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
+        return None;
+    }
+    let value = text.parse::<f64>().ok()?;
+    let spelling: String = unsigned.chars().filter(|c| *c != ' ').collect();
+    Some(match rom_number::dec_to_fp(&spelling) {
+        Ok(_) => Ok(value),
+        Err(_) => Err(OUT_OF_RANGE),
+    })
+}
 
 pub fn parse_program(source: &str) -> Result<Program, String> {
     let mut lines = Vec::new();
@@ -45,12 +67,18 @@ fn parse_line(text: &str, source_line: usize) -> Result<Line, String> {
 
     let mut parser = Parser::new(&text[pos..]);
     let statements = parser.parse_statement_list();
+    if let Some(message) = parser.error {
+        return Err(format!("line {source_line}: {message}"));
+    }
     Ok(Line { number, statements })
 }
 
 struct Parser<'a> {
     src: &'a [u8],
     pos: usize,
+    /// The first number the ROM would refuse to enter, as the listing
+    /// route words it. Parsing carries on so one pass finds it.
+    error: Option<&'static str>,
 }
 
 impl<'a> Parser<'a> {
@@ -58,6 +86,7 @@ impl<'a> Parser<'a> {
         Self {
             src: text.as_bytes(),
             pos: 0,
+            error: None,
         }
     }
 
@@ -357,10 +386,13 @@ impl<'a> Parser<'a> {
                 let text = String::from_utf8_lossy(&self.src[start..self.pos])
                     .trim()
                     .to_string();
-                if let Ok(n) = text.parse::<f64>() {
-                    items.push(DataItem::Number(n));
-                } else {
-                    items.push(DataItem::Raw(text));
+                match data_number(&text) {
+                    Some(Ok(n)) => items.push(DataItem::Number(n)),
+                    Some(Err(message)) => {
+                        self.error.get_or_insert(message);
+                        items.push(DataItem::Raw(text));
+                    }
+                    None => items.push(DataItem::Raw(text)),
                 }
             }
             if !self.try_consume(b',') {
@@ -856,6 +888,10 @@ impl<'a> Parser<'a> {
                     self.pos += 1;
                 }
                 let bits = &self.src[start..self.pos];
+                if bits.len() > 16 {
+                    self.error.get_or_insert(BIN_TOO_LONG);
+                    return Expr::Number(0.0);
+                }
                 let val = bits
                     .iter()
                     .fold(0u32, |acc, &b| acc * 2 + (b - b'0') as u32);
@@ -950,6 +986,10 @@ impl<'a> Parser<'a> {
             }
         }
         let num_str = std::str::from_utf8(&self.src[start..self.pos]).unwrap_or("0");
+        if rom_number::dec_to_fp(num_str).is_err() {
+            self.error.get_or_insert(OUT_OF_RANGE);
+            return Expr::Number(0.0);
+        }
         let value = num_str.parse::<f64>().unwrap_or(0.0);
         Expr::Number(value)
     }
