@@ -118,21 +118,23 @@ fuzz_target!(|data: &[u8]| {
         pages,
         slt,
     };
-    // Finding (#191): `encode` accepts the same page number twice and writes a file that `parse`
-    // rejects (DuplicatePage(n)); its `# Errors` list does not mention it. Such snapshots only
-    // get the no-panic check; the round trip is asserted for the rest.
+    // A page number stored twice cannot be read back, so `encode` must refuse it.
     let mut numbers: Vec<u8> = snap.pages.iter().map(|(n, _)| *n).collect();
     numbers.sort_unstable();
     numbers.dedup();
     let well_formed = numbers.len() == snap.pages.len();
     for compress in [false, true] {
-        let Ok(bytes) = tap!(snap.encode(compress)) else {
-            continue;
-        };
+        let written = tap!(snap.encode(compress));
         if !well_formed {
-            probe!(z80::Z80Snapshot::parse(&bytes));
+            assert!(
+                written.is_err(),
+                "a snapshot with a repeated page was written (compress = {compress})"
+            );
             continue;
         }
+        let Ok(bytes) = written else {
+            continue;
+        };
         let back = z80::Z80Snapshot::parse(&bytes).expect("the crate's own .z80 parses");
         // The format keeps two bits of IM, three of border and six of emulator flags, and
         // v1 stores the program counter in the header rather than the extension.
