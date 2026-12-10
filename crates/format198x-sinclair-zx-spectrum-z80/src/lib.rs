@@ -594,11 +594,25 @@ impl Z80Snapshot {
     /// # Errors
     ///
     /// Returns an error when the extension's length does not match the
-    /// version, a page is not 16K, a version 1 snapshot does not hold pages
-    /// 8, 4 and 5, or its PC is zero.
+    /// version, a page is not 16K, a page number is above 18
+    /// ([`Z80Error::UnknownPage`]) or appears twice
+    /// ([`Z80Error::DuplicatePage`]), a version 1 snapshot does not hold pages
+    /// 8, 4 and 5, or its PC is zero. [`Z80Snapshot::parse`] rejects the
+    /// last three kinds of file, so `encode` does not write them.
     pub fn encode(&self, compress: bool) -> Result<Vec<u8>, Z80Error> {
         if self.pages.iter().any(|(_, p)| p.len() != PAGE_LEN) {
             return Err(Z80Error::BadPages);
+        }
+        for (index, (number, _)) in self.pages.iter().enumerate() {
+            if *number > 18 {
+                return Err(Z80Error::UnknownPage(*number));
+            }
+            if self.pages[..index]
+                .iter()
+                .any(|(earlier, _)| earlier == number)
+            {
+                return Err(Z80Error::DuplicatePage(*number));
+            }
         }
         let r = &self.registers;
         let v1 = self.version == Version::V1;
@@ -1224,6 +1238,35 @@ mod tests {
         let mut snap = v1();
         snap.slt = Some(Vec::new());
         assert_eq!(snap.encode(true), Err(Z80Error::SltInVersion1));
+    }
+
+    #[test]
+    fn encode_refuses_a_page_stored_twice() {
+        // The reported case: the same page number twice.
+        let mut snap = v3(0);
+        snap.pages[1].0 = snap.pages[0].0;
+        let number = snap.pages[0].0;
+        for compress in [true, false] {
+            assert_eq!(snap.encode(compress), Err(Z80Error::DuplicatePage(number)));
+        }
+        // Not just neighbours.
+        let mut snap = v3(0);
+        let last = snap.pages.len() - 1;
+        snap.pages[last].0 = snap.pages[0].0;
+        assert_eq!(snap.encode(true), Err(Z80Error::DuplicatePage(3)));
+    }
+
+    #[test]
+    fn encode_refuses_a_page_number_the_reader_rejects() {
+        let mut snap = v3(0);
+        snap.pages[0].0 = 19;
+        assert_eq!(snap.encode(true), Err(Z80Error::UnknownPage(19)));
+        // Pages 0 and 18 are the format's own bounds and stay writable.
+        let mut snap = v3(0);
+        snap.pages[0].0 = 0;
+        snap.pages[1].0 = 18;
+        let bytes = snap.encode(true).expect("pages 0 and 18 are valid");
+        assert_eq!(Z80Snapshot::parse(&bytes), Ok(snap));
     }
 
     #[test]
