@@ -17,7 +17,9 @@ fuzz_target!(|data: &[u8]| {
     if reparse {
         if let Ok(image) = tap!(disk::parse_vdk(rest)) {
             probe!(image.contains_directory_entry(b"A", b"B"));
-            let bytes = image.to_vdk_bytes();
+            let bytes = image
+                .to_vdk_bytes()
+                .expect("a parsed VDK has the geometry VDK carries");
             assert_eq!(
                 disk::parse_vdk(&bytes).as_ref(),
                 Ok(&image),
@@ -89,14 +91,18 @@ fuzz_target!(|data: &[u8]| {
     probe!(image.contains_directory_entry(b"GAME", b"BIN"));
     probe!(image.contains_directory_entry(b"TOOLONGNAME", b"BIN"));
     let vdk = image.to_vdk_bytes();
-    if standard && sides <= 2 && (spt, size) == (18, 256) {
+    if (spt, size) == (18, 256) {
+        let vdk = vdk.expect("18 sectors of 256 bytes is writable");
         let back = disk::parse_vdk(&vdk).expect("the crate's own VDK parses");
         assert_eq!(back, image);
     } else {
-        // Finding (#185): `from_parts` accepts any geometry and `to_vdk_bytes` writes only the track and
-        // side counts, but `parse_vdk` always assumes 18 sectors of 256 bytes, so a disk of any
-        // other geometry reads back as a different disk (or not at all). It only gets the
-        // no-panic check.
-        probe!(disk::parse_vdk(&vdk));
+        // VDK carries only 18 sectors of 256 bytes, so any other geometry must be refused.
+        assert!(
+            matches!(
+                vdk,
+                Err(disk::DragonDiskWriteError::UnsupportedGeometry { .. })
+            ),
+            "a geometry VDK cannot carry was written"
+        );
     }
 });

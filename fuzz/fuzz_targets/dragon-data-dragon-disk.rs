@@ -15,6 +15,10 @@ fuzz_target!(|data: &[u8]| {
             &data[..data.len().min(8)],
             &data[data.len().min(8)..data.len().min(11)],
         ));
-        probe!(image.to_vdk_bytes());
+        probe!(
+            image
+                .to_vdk_bytes()
+                .expect("a parsed VDK has the geometry VDK carries")
+        );
     }
 });
