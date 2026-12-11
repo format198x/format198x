@@ -58,7 +58,9 @@ pub enum MtxError {
         /// Bytes actually present after the header.
         actual: usize,
     },
-    /// On encode: the name is longer than 15 bytes or not printable ASCII.
+    /// On encode: the name is longer than 15 bytes, not printable ASCII, or ends in
+    /// a space. The name field is space padded and the reader trims trailing spaces,
+    /// so such a name would read back changed.
     InvalidName,
     /// On encode: the system-variable block's length does not match its base.
     SystemVariablesLengthMismatch {
@@ -107,7 +109,10 @@ impl core::fmt::Display for MtxError {
                 f,
                 "RUN file declares {declared} bytes of code but carries {actual}"
             ),
-            Self::InvalidName => write!(f, "tape name must be at most 15 printable ASCII bytes"),
+            Self::InvalidName => write!(
+                f,
+                "tape name must be at most 15 printable ASCII bytes and must not end in a space"
+            ),
             Self::SystemVariablesLengthMismatch { expected, actual } => write!(
                 f,
                 "system-variable block is {actual} bytes but its base implies {expected}"
@@ -196,8 +201,10 @@ impl TapeImage {
     ///
     /// # Errors
     ///
-    /// Returns an error when the name is too long or not printable ASCII,
-    /// the base is implausible, or the system-variable block's length does
+    /// Returns [`MtxError::InvalidName`] when the name is too long, not
+    /// printable ASCII, or ends in a space: the field is space padded and the
+    /// reader trims trailing spaces, so that name would read back shorter.
+    /// Returns an error when the base is implausible, or the system-variable block's length does
     /// not match the base. A nameless image whose base has `$FF` as its low
     /// byte gets [`MtxError::NamelessBaseLooksLikeMarker`]: the headerless
     /// form starts straight at the base word, so that byte would be taken for
@@ -218,7 +225,10 @@ impl TapeImage {
         let mut out = Vec::new();
         if let Some(name) = &self.name {
             let raw = name.as_bytes();
-            if raw.len() > NAME_LEN || !raw.iter().all(|b| (0x20..0x7F).contains(b)) {
+            if raw.len() > NAME_LEN
+                || !raw.iter().all(|b| (0x20..0x7F).contains(b))
+                || raw.last() == Some(&b' ')
+            {
                 return Err(MtxError::InvalidName);
             }
             out.push(TAPE_MARKER);
@@ -374,6 +384,26 @@ mod tests {
             let bytes = tape(name, USUAL_BASE, &[0x01, 0x02, 0x03]);
             let image = TapeImage::parse(&bytes).expect("parses");
             assert_eq!(image.encode().expect("encodes"), bytes);
+        }
+    }
+
+    #[test]
+    fn a_name_ending_in_a_space_is_refused_because_it_would_read_back_trimmed() {
+        let mut image = TapeImage::parse(&tape(Some("OK"), USUAL_BASE, &[])).expect("parses");
+        for name in ["A ", " ", "TWO  ", "ABCDEFGHIJKLMN "] {
+            image.name = Some(name.to_owned());
+            assert_eq!(image.encode(), Err(MtxError::InvalidName), "{name:?}");
+        }
+        assert!(MtxError::InvalidName.to_string().contains("space"));
+    }
+
+    #[test]
+    fn names_with_inner_or_leading_spaces_and_the_empty_name_still_round_trip() {
+        let mut image = TapeImage::parse(&tape(Some("OK"), USUAL_BASE, &[0x05])).expect("parses");
+        for name in ["A B", " A", "  X Y", "", "ABCDEFGHIJKLMNO"] {
+            image.name = Some(name.to_owned());
+            let bytes = image.encode().expect("encodes");
+            assert_eq!(TapeImage::parse(&bytes).as_ref(), Ok(&image), "{name:?}");
         }
     }
 
