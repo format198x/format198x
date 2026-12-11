@@ -51,17 +51,17 @@ fuzz_target!(|data: &[u8]| {
             assert_eq!(back.hardware_type, cart.hardware_type);
             assert_eq!((back.exrom, back.game), (cart.exrom, cart.game));
             assert_eq!(back.chips, cart.chips);
-            // Documented (encode: "the same cartridge when the name has no trailing
-            // whitespace and no NUL"): the field is NUL padded, and the reader stops
-            // at the first NUL and trims trailing whitespace.
-            // Finding (#222): encode accepts such a name instead of refusing it.
-            let expected = cart.name.split('\0').next().unwrap_or_default().trim_end();
-            assert_eq!(back.name, expected);
+            assert_eq!(back.name, cart.name);
         }
         Err(crt::CrtEncodeError::NameTooLong { actual }) => assert!(actual > 32),
+        Err(crt::CrtEncodeError::NameChangesOnRead) => {
+            assert!(cart.name.len() <= 32);
+            assert!(cart.name.contains('\0') || cart.name.trim_end() != cart.name);
+        }
         Err(crt::CrtEncodeError::ChipTooLarge { index }) => {
             assert!(cart.chips[index].data.len() > 65_535)
         }
         Err(crt::CrtEncodeError::NoChips) => assert!(cart.chips.is_empty()),
+        Err(other) => panic!("unexpected encode error: {other}"),
     }
 });
