@@ -35,6 +35,11 @@ jobs:
       DISCORD_RELEASE_WEBHOOK_ALL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_ALL }}
     with:
       announce: true
+      # fuzz/ is its own workspace, so a version bump leaves its lock file
+      # behind and the fuzz job's --locked build fails on the release PR.
+      # cargo metadata moves only the bumped path crates' versions.
+      release-branch-command: cargo metadata --manifest-path fuzz/Cargo.toml --format-version 1 > /dev/null
+      release-branch-commit-message: "chore(release): move the fuzz lock file to the released versions"
 
   reconcile-publish:
     name: Publish an already-tagged package
