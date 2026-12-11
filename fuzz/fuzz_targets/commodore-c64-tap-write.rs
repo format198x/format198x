@@ -21,10 +21,10 @@ fuzz_target!(|data: &[u8]| {
             let again = tap::parse_tap(&bytes).expect("re-encoded TAP parses");
             // Documented (encode_tap: "the inverse of parse_tap for the pulse stream"): every
             // pulse, including an extended one that is not a multiple of eight cycles, is written
-            // exactly.
+            // exactly, in the version the image names.
             assert_eq!(again.pulses, image.pulses);
             assert_eq!((again.system, again.video), (image.system, image.video));
-            assert_eq!(again.version, 1, "the writer emits version 1");
+            assert_eq!(again.version, image.version, "the writer keeps the version");
         }
         return;
     }
@@ -41,7 +41,13 @@ fuzz_target!(|data: &[u8]| {
         });
     }
     let image = tap::TapImage {
-        version: args::num(&mut u),
+        // Versions 0 and 1 are the two the reader accepts; 2 and the rest must be refused.
+        version: match args::len(&mut u, 5) {
+            0 | 1 => 0,
+            2 | 3 => 1,
+            4 => 2,
+            _ => args::num(&mut u),
+        },
         system: match args::len(&mut u, 7) {
             0 => tap::TapSystem::C64,
             1 => tap::TapSystem::Vic20,
@@ -61,25 +67,47 @@ fuzz_target!(|data: &[u8]| {
         },
         pulses,
     };
-    // The format carries a pulse of 1 to 2^24 - 1 cycles; the writer must refuse anything else.
-    let invalid = image.pulses.iter().position(|&p| p == 0 || p > 0x00FF_FFFF);
-    let bytes = match (tap::encode_tap(&image), invalid) {
+    // Version 0 and 1 are the only versions the reader accepts. Both carry a pulse of 1 to
+    // 2^24 - 1 cycles, but version 0 holds only a multiple of 8 from 8 to 2040, or 2048 (a zero
+    // byte). The writer must refuse anything else, reporting the first pulse it cannot hold.
+    let expected = if !matches!(image.version, 0 | 1) {
+        Some(tap::TapEncodeError::UnsupportedVersion {
+            version: image.version,
+        })
+    } else {
+        image
+            .pulses
+            .iter()
+            .enumerate()
+            .find_map(|(index, &cycles)| {
+                if cycles == 0 {
+                    Some(tap::TapEncodeError::ZeroPulse { index })
+                } else if cycles > 0x00FF_FFFF {
+                    Some(tap::TapEncodeError::PulseTooLong { index, cycles })
+                } else if image.version == 0
+                    && cycles != 2048
+                    && !(cycles % 8 == 0 && cycles <= 2040)
+                {
+                    Some(tap::TapEncodeError::PulseNeedsVersion1 { index, cycles })
+                } else {
+                    None
+                }
+            })
+    };
+    let bytes = match (tap::encode_tap(&image), expected) {
         (Ok(bytes), None) => bytes,
-        (Err(error), Some(index)) => {
-            let cycles = image.pulses[index];
-            let expected = if cycles == 0 {
-                tap::TapEncodeError::ZeroPulse { index }
-            } else {
-                tap::TapEncodeError::PulseTooLong { index, cycles }
-            };
+        (Err(error), Some(expected)) => {
             assert_eq!(error, expected);
             return;
         }
-        (Ok(_), Some(index)) => panic!("pulse {index} cannot be stored but was written"),
+        (Ok(_), Some(expected)) => panic!("the writer accepted what it must refuse: {expected}"),
         (Err(error), None) => panic!("a writable pulse stream was refused: {error}"),
     };
     let back = tap::parse_tap(&bytes).expect("the crate's own TAP parses");
-    assert_eq!(back.version, 1);
+    assert_eq!(
+        back.version, image.version,
+        "the version is written as given"
+    );
     assert_eq!(back.pulses, image.pulses, "pulses are written exactly");
     // Normalisation of unknown system and video bytes is the identity.
     assert_eq!((back.system, back.video), (image.system, image.video));
