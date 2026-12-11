@@ -51,8 +51,12 @@ fuzz_target!(|data: &[u8]| {
             assert_eq!(back.hardware_type, cart.hardware_type);
             assert_eq!((back.exrom, back.game), (cart.exrom, cart.game));
             assert_eq!(back.chips, cart.chips);
-            // The header name is zero padded and the reader trims trailing spaces and zeros.
-            assert_eq!(back.name, cart.name.trim_end_matches('\0').trim_end());
+            // Documented (encode: "the same cartridge when the name has no trailing
+            // whitespace and no NUL"): the field is NUL padded, and the reader stops
+            // at the first NUL and trims trailing whitespace.
+            // Finding (#222): encode accepts such a name instead of refusing it.
+            let expected = cart.name.split('\0').next().unwrap_or_default().trim_end();
+            assert_eq!(back.name, expected);
         }
         Err(crt::CrtEncodeError::NameTooLong { actual }) => assert!(actual > 32),
         Err(crt::CrtEncodeError::ChipTooLarge { index }) => {

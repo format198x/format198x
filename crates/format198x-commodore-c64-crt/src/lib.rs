@@ -42,7 +42,9 @@ pub struct CrtCartridge {
     pub exrom: bool,
     /// `GAME` line asserted (pulled low) at reset. Same convention as `exrom`.
     pub game: bool,
-    /// Cartridge name from the header (trimmed of NUL padding).
+    /// Cartridge name from the header: the bytes before the first NUL, with
+    /// trailing whitespace trimmed. Everything from the first NUL on is padding,
+    /// as VICE reads it.
     pub name: String,
     /// The ROM/RAM image packets, in file order.
     pub chips: Vec<CrtChip>,
@@ -156,7 +158,7 @@ impl std::error::Error for CrtEncodeError {}
 ///
 /// Writes a 64-byte header with version `$0100` and subtype 0, then one
 /// `CHIP` packet per chip with no padding. `parse(&encode(cart)?)` returns the
-/// same cartridge when the name has no trailing spaces.
+/// same cartridge when the name has no trailing whitespace and no NUL.
 ///
 /// # Errors
 ///
@@ -228,8 +230,12 @@ pub fn parse(bytes: &[u8]) -> Result<CrtCartridge, CrtParseError> {
     let exrom = bytes[0x18] == 0;
     let game = bytes[0x19] == 0;
     let hardware_type = be_u16(&bytes[0x16..0x18]);
-    let name = String::from_utf8_lossy(&bytes[0x20..0x40])
-        .trim_end_matches('\0')
+    // The name ends at its first NUL, as VICE's `strncpy` reads it; the rest of
+    // the field is padding. Trimming NULs only from the end kept any NUL that
+    // sat before other padding, such as a carriage return, in the name.
+    let field = &bytes[0x20..0x40];
+    let end = field.iter().position(|&b| b == 0).unwrap_or(field.len());
+    let name = String::from_utf8_lossy(&field[..end])
         .trim_end()
         .to_string();
 
@@ -309,6 +315,28 @@ mod tests {
         v.extend_from_slice(&(data.len() as u16).to_be_bytes());
         v.extend_from_slice(data);
         v
+    }
+
+    /// Overwrite the header's name field with `name`, NUL padded to 32 bytes.
+    fn set_name(img: &mut [u8], name: &[u8]) {
+        img[0x20..0x40].fill(0);
+        img[0x20..0x20 + name.len()].copy_from_slice(name);
+    }
+
+    #[test]
+    fn name_ends_at_its_first_nul_even_before_other_padding() {
+        // From the fuzzer (#220): a NUL, then a carriage return, then NUL
+        // padding. Trimming only trailing NULs and then whitespace left the
+        // inner NULs in the name, and the cartridge re-encoded to a different one.
+        let mut img = build_crt(0, 1, 0, 0x8000, &[0xAA; 16]);
+        set_name(&mut img, b"SEED CART\0\0\0\r");
+        let cart = parse(&img).expect("valid CRT");
+        assert_eq!(cart.name, "SEED CART");
+        let again = parse(&encode(&cart).expect("encodes")).expect("reads back");
+        assert_eq!(again, cart);
+
+        set_name(&mut img, b"AB\0CD EF");
+        assert_eq!(parse(&img).expect("valid CRT").name, "AB");
     }
 
     #[test]
