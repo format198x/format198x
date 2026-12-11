@@ -41,7 +41,14 @@ fuzz_target!(|data: &[u8]| {
     } else {
         implied
     };
-    let name = args::flag(&mut u).then(|| args::name(&mut u, 18));
+    let name = args::flag(&mut u).then(|| {
+        let mut name = args::name(&mut u, 18);
+        // Often end the name in spaces: the reader trims them, so the writer must refuse.
+        if args::len(&mut u, 3) == 0 {
+            name.push_str(&" ".repeat(1 + args::len(&mut u, 2)));
+        }
+        name
+    });
     let tape = mtx::TapeImage {
         name: name.clone(),
         system_variables_base: base,
@@ -57,6 +64,14 @@ fuzz_target!(|data: &[u8]| {
             "a nameless tape that reads back as the full form was written"
         );
     }
+    // The name field is space padded and the reader trims trailing spaces, so a name ending in
+    // one would read back changed: the writer must refuse it.
+    if tape.name.as_deref().is_some_and(|n| n.ends_with(' ')) {
+        assert!(
+            written.is_err(),
+            "a name ending in a space was written, and reads back trimmed"
+        );
+    }
     if let Ok(bytes) = written {
         match mtx::TapeImage::parse(&bytes) {
             Ok(back) => {
@@ -66,11 +81,7 @@ fuzz_target!(|data: &[u8]| {
                 );
                 assert_eq!(back.system_variables, tape.system_variables);
                 assert_eq!(back.basic, tape.basic);
-                // The name field is space padded, so trailing spaces do not come back.
-                assert_eq!(
-                    back.name,
-                    tape.name.as_ref().map(|n| n.trim_end().to_owned())
-                );
+                assert_eq!(back.name, tape.name);
             }
             Err(e) => panic!("the crate wrote a tape image its own reader rejects: {e}"),
         }
