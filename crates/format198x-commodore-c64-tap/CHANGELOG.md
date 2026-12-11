@@ -9,9 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.1](https://github.com/format198x/format198x/compare/format198x-commodore-c64-tap-v0.2.0...format198x-commodore-c64-tap-v0.2.1) - 2026-12-11
 
+### Added
+
+- `TapEncodeError` has two new variants, `UnsupportedVersion` and
+  `PulseNeedsVersion1`. The enum is `#[non_exhaustive]`, so this is not a
+  breaking change.
+
 ### Fixed
 
-- *(commodore-c64-tap)* write the TAP version the image names
+- `encode_tap` writes the version `TapImage::version` names. It always wrote
+  version 1, so a version 0 image read back as version 1.
+- `encode_tap` refuses a version other than 0 or 1 (`UnsupportedVersion`),
+  which the reader rejects, and a version 0 pulse that one byte cannot hold
+  exactly (`PulseNeedsVersion1`). Version 0 holds multiples of 8 cycles from
+  8 to 2040, and 2048 cycles as a zero byte, which is how `parse_tap` reads it.
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-commodore-c64-tap-v0.1.0...format198x-commodore-c64-tap-v0.2.0) - 2026-12-10
 
