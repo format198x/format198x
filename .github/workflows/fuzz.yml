@@ -14,9 +14,12 @@ on:
     - cron: '41 3 * * *'
   workflow_dispatch:
 
+# A new push supersedes a pull request's or main's replay, but the daily run
+# (schedule or a manual dispatch) has its own group, so a merge to main
+# while it fuzzes does not cancel it before its corpus is saved.
 concurrency:
-  group: fuzz-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: fuzz-${{ github.event_name == 'schedule' && 'daily' || github.event_name == 'workflow_dispatch' && 'daily' || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
