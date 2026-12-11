@@ -83,6 +83,7 @@ pub enum CrtMode {
 
 /// Error surfaced while parsing a CRT image.
 #[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CrtParseError {
     /// The image is shorter than the fixed header.
     TooShort { expected: usize, actual: usize },
@@ -120,12 +121,16 @@ impl std::error::Error for CrtParseError {}
 
 /// Error surfaced while encoding a CRT image.
 #[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CrtEncodeError {
     /// The name is longer than the 32-byte header field.
     NameTooLong {
         /// The name's byte count.
         actual: usize,
     },
+    /// The name holds a NUL or ends in whitespace. The reader stops at the
+    /// first NUL and trims trailing whitespace, so it would read back changed.
+    NameChangesOnRead,
     /// A chip image is larger than the 16-bit size field allows.
     ChipTooLarge {
         /// Index of the chip in [`CrtCartridge::chips`].
@@ -141,6 +146,10 @@ impl core::fmt::Display for CrtEncodeError {
             Self::NameTooLong { actual } => {
                 write!(f, "CRT name is {actual} bytes; the header field holds 32")
             }
+            Self::NameChangesOnRead => write!(
+                f,
+                "CRT name must not contain a NUL or end in whitespace, which would not read back"
+            ),
             Self::ChipTooLarge { index } => {
                 write!(
                     f,
@@ -158,16 +167,21 @@ impl std::error::Error for CrtEncodeError {}
 ///
 /// Writes a 64-byte header with version `$0100` and subtype 0, then one
 /// `CHIP` packet per chip with no padding. `parse(&encode(cart)?)` returns the
-/// same cartridge when the name has no trailing whitespace and no NUL.
+/// same cartridge.
 ///
 /// # Errors
 ///
-/// Returns an error if the name exceeds 32 bytes, a chip image exceeds 65535
-/// bytes, or there are no chips.
+/// Returns [`CrtEncodeError::NameTooLong`] if the name exceeds 32 bytes, and
+/// [`CrtEncodeError::NameChangesOnRead`] if it holds a NUL or ends in
+/// whitespace, since the reader would stop at the NUL or trim the whitespace.
+/// Returns an error if a chip image exceeds 65535 bytes, or there are no chips.
 pub fn encode(cart: &CrtCartridge) -> Result<Vec<u8>, CrtEncodeError> {
     let name = cart.name.as_bytes();
     if name.len() > 32 {
         return Err(CrtEncodeError::NameTooLong { actual: name.len() });
+    }
+    if cart.name.contains('\0') || cart.name.trim_end() != cart.name {
+        return Err(CrtEncodeError::NameChangesOnRead);
     }
     if cart.chips.is_empty() {
         return Err(CrtEncodeError::NoChips);
@@ -337,6 +351,24 @@ mod tests {
 
         set_name(&mut img, b"AB\0CD EF");
         assert_eq!(parse(&img).expect("valid CRT").name, "AB");
+    }
+
+    #[test]
+    fn encode_refuses_a_name_that_would_read_back_changed() {
+        let mut cart = parse(&build_crt(0, 1, 0, 0x8000, &[0xAA; 16])).expect("valid CRT");
+        for name in ["A\0B", "\0", "A ", "A\r", " ", "TAB\t", "NBSP\u{a0}"] {
+            cart.name = name.to_owned();
+            assert_eq!(
+                encode(&cart),
+                Err(CrtEncodeError::NameChangesOnRead),
+                "{name:?}"
+            );
+        }
+        for name in ["", "A B", " LEADING", "ÄÖÜ", &"X".repeat(32)] {
+            cart.name = name.to_owned();
+            let bytes = encode(&cart).expect("encodes");
+            assert_eq!(parse(&bytes).as_ref(), Ok(&cart), "{name:?}");
+        }
     }
 
     #[test]
