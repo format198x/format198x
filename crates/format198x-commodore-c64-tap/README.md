@@ -2,7 +2,7 @@
 
 Read and write **Commodore TAP datasette pulse images** in Rust.
 
-A Commodore TAP (`C64-TAPE-RAW` or `C16-TAPE-RAW`) stores the datasette's pulse lengths, in short one-byte or extended three-byte form. The crate reads them as durations in machine cycles and writes them back. The crate is dependency-free and returns typed errors for malformed input. `encode_tap` refuses a pulse of zero cycles or of 2^24 cycles or more, which the format cannot carry.
+A Commodore TAP (`C64-TAPE-RAW` or `C16-TAPE-RAW`) stores the datasette's pulse lengths, in short one-byte or extended three-byte form. The crate reads them as durations in machine cycles and writes them back. The crate is dependency-free and returns typed errors for malformed input. `encode_tap` writes the version the image names (0 or 1) and refuses what that version cannot hold exactly: a pulse of zero cycles, a pulse of 2^24 cycles or more, any version other than 0 or 1, and, in version 0, any pulse that is not a multiple of 8 from 8 to 2040 (or 2048, which version 0 stores as a zero byte).
 
 ## Provenance
 

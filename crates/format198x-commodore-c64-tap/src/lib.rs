@@ -231,6 +231,22 @@ pub enum TapEncodeError {
         /// The rejected cycle count.
         cycles: u32,
     },
+    /// The image's version is one the reader does not accept, so the writer
+    /// would produce a file the reader rejects. Only versions 0 and 1 exist
+    /// here.
+    UnsupportedVersion {
+        /// The rejected version.
+        version: u8,
+    },
+    /// A version 0 image cannot hold this pulse exactly. Version 0 stores a
+    /// pulse in one byte of 8 cycles, from 8 to 2040 cycles, and reads a zero
+    /// byte as 2048 cycles; it has no extended form.
+    PulseNeedsVersion1 {
+        /// Position of the pulse in the stream.
+        index: usize,
+        /// The pulse's cycle count.
+        cycles: u32,
+    },
 }
 
 impl core::fmt::Display for TapEncodeError {
@@ -246,6 +262,17 @@ impl core::fmt::Display for TapEncodeError {
                 f,
                 "TAP pulse {index} has {cycles} cycles, more than the 24-bit maximum of {MAX_PULSE_CYCLES}"
             ),
+            Self::UnsupportedVersion { version } => {
+                write!(
+                    f,
+                    "TAP version {version} cannot be written; only 0 and 1 can"
+                )
+            }
+            Self::PulseNeedsVersion1 { index, cycles } => write!(
+                f,
+                "TAP pulse {index} has {cycles} cycles, which version 0 cannot hold exactly; \
+                 version 0 holds only multiples of 8 from 8 to 2040, and 2048"
+            ),
         }
     }
 }
@@ -255,19 +282,30 @@ impl std::error::Error for TapEncodeError {}
 /// The longest pulse the three-byte extended form can hold.
 const MAX_PULSE_CYCLES: u32 = 0x00FF_FFFF;
 
-/// Encodes a [`TapImage`] to `.tap` bytes (version 1, so long pulses use the
-/// three-byte extended form). The inverse of [`parse_tap`] for the pulse stream.
+/// Encodes a [`TapImage`] to `.tap` bytes, in the version `image.version`
+/// names. The inverse of [`parse_tap`] for the pulse stream.
 ///
-/// A pulse that is a multiple of 8 cycles from 8 to 2040 takes one byte. Every
-/// other pulse is written exactly in the extended form, so no cycle count is
-/// rounded.
+/// A pulse that is a multiple of 8 cycles from 8 to 2040 takes one byte in
+/// either version. In version 1 every other pulse is written exactly in the
+/// three-byte extended form, so no cycle count is rounded. Version 0 has no
+/// extended form: its only other pulse is 2048 cycles, written as a zero byte,
+/// which is how [`parse_tap`] reads that byte back.
 ///
 /// # Errors
 ///
-/// Returns [`TapEncodeError::ZeroPulse`] for a pulse of zero cycles and
+/// Returns [`TapEncodeError::UnsupportedVersion`] for a version other than 0
+/// or 1, because the reader would reject the file. It returns
+/// [`TapEncodeError::ZeroPulse`] for a pulse of zero cycles and
 /// [`TapEncodeError::PulseTooLong`] for one of 2^24 cycles or more, because
 /// the reader would reject the first and the format cannot hold the second.
+/// A version 0 image with any other pulse that one byte cannot hold exactly
+/// (not a multiple of 8, or above 2040 other than 2048) gets
+/// [`TapEncodeError::PulseNeedsVersion1`].
 pub fn encode_tap(image: &TapImage) -> Result<Vec<u8>, TapEncodeError> {
+    let version = image.version;
+    if !matches!(version, 0 | 1) {
+        return Err(TapEncodeError::UnsupportedVersion { version });
+    }
     let mut payload = Vec::with_capacity(image.pulses.len());
     for (index, &cycles) in image.pulses.iter().enumerate() {
         if cycles == 0 {
@@ -278,6 +316,9 @@ pub fn encode_tap(image: &TapImage) -> Result<Vec<u8>, TapEncodeError> {
         }
         match u8::try_from(cycles / 8) {
             Ok(short) if cycles % 8 == 0 && short != 0 => payload.push(short),
+            // Version 0 reads a zero byte as 2048 cycles.
+            _ if version == 0 && cycles == 2048 => payload.push(0x00),
+            _ if version == 0 => return Err(TapEncodeError::PulseNeedsVersion1 { index, cycles }),
             _ => {
                 // Extended pulse: 0x00 followed by the 24-bit cycle count.
                 payload.push(0x00);
@@ -288,7 +329,7 @@ pub fn encode_tap(image: &TapImage) -> Result<Vec<u8>, TapEncodeError> {
 
     let mut out = Vec::with_capacity(TAP_HEADER_SIZE + payload.len());
     out.extend_from_slice(TAP_MAGIC_C64);
-    out.push(1); // version 1
+    out.push(version);
     out.push(image.system.to_header());
     out.push(image.video.to_header());
     out.push(0); // reserved
@@ -416,6 +457,83 @@ mod tests {
             .to_string()
             .is_empty()
         );
+    }
+
+    fn image_v(version: u8, pulses: Vec<u32>) -> TapImage {
+        TapImage {
+            version,
+            ..image(pulses)
+        }
+    }
+
+    #[test]
+    fn encode_writes_the_version_it_is_given() {
+        // The reported case: a version 0 image was written, and read back, as version 1.
+        let pulses = vec![8, 0x24 * 8, 2040, 2048];
+        let bytes = encode_tap(&image_v(0, pulses.clone())).expect("encodes");
+        assert_eq!(bytes[12], 0);
+        assert_eq!(&bytes[TAP_HEADER_SIZE..], [1, 0x24, 255, 0]);
+        let back = parse_tap(&bytes).expect("reads back");
+        assert_eq!(back.version, 0);
+        assert_eq!(back.pulses, pulses);
+        let bytes = encode_tap(&image_v(1, vec![80])).expect("encodes");
+        assert_eq!(parse_tap(&bytes).expect("reads back").version, 1);
+    }
+
+    #[test]
+    fn encode_refuses_a_version_the_reader_does_not_accept() {
+        for version in [2, 3, 255] {
+            assert_eq!(
+                encode_tap(&image_v(version, vec![80])),
+                Err(TapEncodeError::UnsupportedVersion { version })
+            );
+        }
+        assert!(
+            TapEncodeError::UnsupportedVersion { version: 2 }
+                .to_string()
+                .contains('2')
+        );
+    }
+
+    #[test]
+    fn encode_refuses_a_version_0_pulse_it_cannot_hold_exactly() {
+        for cycles in [1, 7, 9, 2041, 2047, 2049, 4096, 0x00FF_FFFF] {
+            assert_eq!(
+                encode_tap(&image_v(0, vec![80, cycles])),
+                Err(TapEncodeError::PulseNeedsVersion1 { index: 1, cycles }),
+                "{cycles}"
+            );
+            // The same pulse is fine in version 1.
+            let bytes = encode_tap(&image_v(1, vec![80, cycles])).expect("encodes");
+            assert_eq!(parse_tap(&bytes).expect("reads back").pulses[1], cycles);
+        }
+        assert!(
+            TapEncodeError::PulseNeedsVersion1 {
+                index: 0,
+                cycles: 9
+            }
+            .to_string()
+            .contains("version 0")
+        );
+        // Zero and over-long pulses keep their own errors in version 0.
+        assert_eq!(
+            encode_tap(&image_v(0, vec![0])),
+            Err(TapEncodeError::ZeroPulse { index: 0 })
+        );
+        assert_eq!(
+            encode_tap(&image_v(0, vec![1 << 24])),
+            Err(TapEncodeError::PulseTooLong {
+                index: 0,
+                cycles: 1 << 24
+            })
+        );
+    }
+
+    #[test]
+    fn a_version_0_image_with_one_byte_pulses_round_trips_as_version_0() {
+        let original = make_tap(0, &[0x24, 0x30, 0x00, 0xFF]);
+        let image = parse_tap(&original).expect("parses");
+        assert_eq!(encode_tap(&image).expect("encodes"), original);
     }
 
     #[test]
