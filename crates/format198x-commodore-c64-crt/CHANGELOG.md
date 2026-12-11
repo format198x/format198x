@@ -9,10 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-commodore-c64-crt-v0.1.0...format198x-commodore-c64-crt-v0.2.0) - 2026-12-11
 
+### Changed
+
+- **Breaking:** `CrtEncodeError` has a new variant, `NameChangesOnRead`, and
+  it and `CrtParseError` are now `#[non_exhaustive]`, so a `match` on either
+  needs a wildcard arm.
+
 ### Fixed
 
-- *(commodore-c64-crt)* [**breaking**] refuse a cartridge name that would read back changed
-- *(commodore-c64-crt)* end a cartridge name at its first NUL
+- `parse` ends a cartridge name at its first NUL, as VICE does; the rest of
+  the 32-byte field is padding. A name field holding a NUL and then other
+  bytes, such as a carriage return, kept the NUL in the name, so the
+  cartridge re-encoded as a different one.
+- `encode` refuses a name that holds a NUL or ends in whitespace
+  (`NameChangesOnRead`). The reader stops at the NUL and trims the
+  whitespace, so the name read back changed.
+
+## [0.1.0] - 2026-10-27
 
 ### Added
 

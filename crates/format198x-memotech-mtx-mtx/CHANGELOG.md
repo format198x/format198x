@@ -11,7 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(mtx)* refuse a tape name that would read back without its trailing spaces
+- `TapeImage::encode` refuses a name ending in a space with `InvalidName`.
+  The name field is space padded and the reader trims trailing spaces, so
+  the name read back shorter.
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-memotech-mtx-mtx-v0.1.0...format198x-memotech-mtx-mtx-v0.2.0) - 2026-12-10
 
