@@ -105,7 +105,7 @@ version = "0.1.1"
 
 [[package]]
 name = "format198x-commodore-c64-crt"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "format198x-commodore-c64-d64"
@@ -137,7 +137,7 @@ version = "0.2.0"
 
 [[package]]
 name = "format198x-commodore-c64-tap"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "format198x-commodore-vic-20-crt"
@@ -239,7 +239,7 @@ version = "0.1.0"
 
 [[package]]
 name = "format198x-memotech-mtx-mtx"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "format198x-nintendo-famicom-fds"
