@@ -16,7 +16,7 @@ version = "0.1.0"
 
 [[package]]
 name = "format198x-acorn-uef"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "format198x-deflate",
 ]
