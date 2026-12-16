@@ -7,6 +7,7 @@ mod common;
 mod args;
 
 use format198x_acorn_uef as uef;
+use format198x_acorn_uef::cassette::CassetteFile;
 use format198x_acorn_uef::deflate::Level;
 use libfuzzer_sys::arbitrary::Unstructured;
 use libfuzzer_sys::fuzz_target;
@@ -39,6 +40,18 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
     let mut u = Unstructured::new(rest);
+    // A file the crate puts on a tape must read back from it.
+    let size = args::len(&mut u, 600);
+    let file = CassetteFile {
+        name: args::name(&mut u, 12),
+        load_address: args::num(&mut u),
+        execution_address: args::num(&mut u),
+        locked: args::flag(&mut u),
+        data: args::payload(&mut u, size),
+    };
+    if let Ok(chunks) = tap!(file.to_chunks()) {
+        assert_eq!(CassetteFile::read_all(&chunks), Ok(vec![file]));
+    }
     let mut image = uef::Uef::new(args::num(&mut u), args::num(&mut u));
     for _ in 0..args::len(&mut u, 10) {
         let size = args::len(&mut u, 300);

@@ -1,0 +1,19 @@
+   10 REM One golf shot
+   20 MODE 1
+   30 PROCcourse
+   40 PROCshot(45,70)
+   50 END
+   60 DEF PROCcourse
+   70 GCOL 0,2:MOVE 0,200:DRAW 1279,200
+   80 GCOL 0,1:MOVE 1100,200:DRAW 1100,320
+   90 ENDPROC
+  100 DEF PROCshot(angle,power)
+  110 LOCAL T,X%,Y%
+  120 GCOL 0,3:MOVE 100,200
+  130 REPEAT
+  140 T=T+.5:X%=100+FNacross:Y%=200+FNup
+  150 DRAW X%,Y%
+  160 UNTIL Y%<200
+  170 ENDPROC
+  180 DEF FNacross=power*COS(RAD(angle))*T
+  190 DEF FNup=power*SIN(RAD(angle))*T-2.5*T*T
