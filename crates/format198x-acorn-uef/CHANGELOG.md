@@ -11,7 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(acorn-uef)* read and write the files on a BBC Micro tape
+- `cassette::CassetteFile` reads and writes the files on a BBC Micro or
+  Electron tape: the named, checksummed blocks that MOS's cassette filing
+  system loads. `to_chunks` gives the tape chunks for one file, and
+  `read_all` finds every file on a tape. Until now the crate wrote only the
+  container, not what goes inside it.
+- A test checks the blocks against a tape MOS 1.20 saved, byte for byte.
+
+## [0.1.0] - 2026-10-27
 
 ### Added
 
