@@ -11,6 +11,10 @@ name = "format198x-acorn-atom-atm"
 version = "0.1.0"
 
 [[package]]
+name = "format198x-acorn-bbc-micro-bas"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-acorn-uef"
 version = "0.1.0"
 dependencies = [

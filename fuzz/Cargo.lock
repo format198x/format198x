@@ -41,6 +41,10 @@ name = "format198x-acorn-atom-atm"
 version = "0.1.0"
 
 [[package]]
+name = "format198x-acorn-bbc-micro-bas"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-acorn-uef"
 version = "0.1.0"
 dependencies = [
@@ -176,6 +180,7 @@ version = "0.0.0"
 dependencies = [
  "format198x-acorn-adfs",
  "format198x-acorn-atom-atm",
+ "format198x-acorn-bbc-micro-bas",
  "format198x-acorn-uef",
  "format198x-amstrad-cpc-dsk",
  "format198x-apple-ii-woz",
@@ -263,6 +268,7 @@ version = "0.0.0"
 dependencies = [
  "format198x-acorn-adfs",
  "format198x-acorn-atom-atm",
+ "format198x-acorn-bbc-micro-bas",
  "format198x-acorn-uef",
  "format198x-amstrad-cpc-dsk",
  "format198x-apple-ii-woz",

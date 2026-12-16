@@ -69,6 +69,18 @@ fn acorn_atari(s: &mut Seeds) {
                     .expect("uef"),
             ),
             ("plain", plain.encode().expect("uef")),
+            ("bbc-file", {
+                let file = uef::cassette::CassetteFile {
+                    name: "SEED".to_owned(),
+                    load_address: 0xFFFF_0E00,
+                    execution_address: 0xFFFF_8023,
+                    locked: false,
+                    data: noise(600, 3),
+                };
+                let mut tape = uef::Uef::new(10, 0);
+                tape.chunks = file.to_chunks().expect("cassette file");
+                tape.encode().expect("uef")
+            }),
             (
                 "big-gz-level9",
                 big.encode_gzipped(uef::deflate::Level::BEST).expect("uef"),
@@ -77,6 +89,26 @@ fn acorn_atari(s: &mut Seeds) {
                 "big-gz-stored",
                 big.encode_gzipped(uef::deflate::Level::NONE).expect("uef"),
             ),
+        ],
+    );
+
+    let program = |text: &str| {
+        format198x_acorn_bbc_micro_bas::tokenise(text)
+            .expect("tokenise")
+            .bytes
+    };
+    s.target(
+        "acorn-bbc-micro-bas",
+        |b| format198x_acorn_bbc_micro_bas::list(b).is_ok(),
+        vec![
+            (
+                "program.bbc",
+                program(
+                    "10 MODE 1:*FX 19\n20 PROCshot(45)\n30 IF A%>5 THEN 10 ELSE GOTO 20\n\
+                     40 DEF PROCshot(a)\n50 TIME=0:REPEAT UNTIL TIME>&FF\n60 ENDPROC\n",
+                ),
+            ),
+            ("tiny.bbc", program("10 END\n")),
         ],
     );
 

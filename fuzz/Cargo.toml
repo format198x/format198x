@@ -12,6 +12,7 @@ libfuzzer-sys = "0.4"
 
 format198x-acorn-adfs = { path = "../crates/format198x-acorn-adfs" }
 format198x-acorn-atom-atm = { path = "../crates/format198x-acorn-atom-atm" }
+format198x-acorn-bbc-micro-bas = { path = "../crates/format198x-acorn-bbc-micro-bas" }
 format198x-acorn-uef = { path = "../crates/format198x-acorn-uef" }
 format198x-amstrad-cpc-dsk = { path = "../crates/format198x-amstrad-cpc-dsk" }
 format198x-apple-ii-woz = { path = "../crates/format198x-apple-ii-woz" }
@@ -81,6 +82,13 @@ bench = false
 [[bin]]
 name = "acorn-atom-atm"
 path = "fuzz_targets/acorn-atom-atm.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "acorn-bbc-micro-bas"
+path = "fuzz_targets/acorn-bbc-micro-bas.rs"
 test = false
 doc = false
 bench = false
@@ -809,6 +817,13 @@ bench = false
 [[bin]]
 name = "sinclair-zx-spectrum-bas-write"
 path = "fuzz_targets/sinclair-zx-spectrum-bas-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "acorn-bbc-micro-bas-write"
+path = "fuzz_targets/acorn-bbc-micro-bas-write.rs"
 test = false
 doc = false
 bench = false
