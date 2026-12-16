@@ -25,6 +25,29 @@ assert_eq!(Uef::parse(&gz)?, tape);
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
+To put a file on a BBC Micro or Electron tape, `CassetteFile` writes the named,
+checksummed blocks those machines load, and reads them back:
+
+```rust
+use format198x_acorn_uef::{Uef, cassette::CassetteFile};
+
+let file = CassetteFile {
+    name: "FAIRWAY".to_owned(),
+    load_address: 0xFFFF_0E00,
+    execution_address: 0xFFFF_8023,
+    locked: false,
+    data: b"\r\xFF".to_vec(),
+};
+let mut tape = Uef::new(10, 0);
+tape.chunks = file.to_chunks()?;
+assert_eq!(CassetteFile::read_all(&tape.chunks)?, [file]);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Its blocks match a tape the BBC Micro's own MOS 1.20 saved, byte for byte
+([the fixture](tests/fixtures/mos-save/README.md)). Atom tapes use different
+blocks and are not covered.
+
 `Uef::parse_with` takes `deflate::Options`, to cap how large a gzipped image
 may grow. Turning chunks into a cassette waveform at a machine's clock is the
 emulator's business.

@@ -16,6 +16,11 @@
 //! crate, re-exported as [`deflate`]. [`Uef::encode`] writes an
 //! uncompressed image and [`Uef::encode_gzipped`] a compressed one.
 //!
+//! # Files
+//!
+//! [`cassette::CassetteFile`] reads and writes the files on a BBC Micro or
+//! Electron tape: named, checksummed blocks inside the data chunks.
+//!
 //! # Not here
 //!
 //! - **The waveform.** Turning chunks into Kansas City cycles at a machine's
@@ -23,6 +28,8 @@
 //!
 //! Chunk semantics follow the UEF specification and MAME's
 //! `src/lib/formats/uef_cas.cpp`.
+
+pub mod cassette;
 
 pub use format198x_deflate as deflate;
 use format198x_deflate::{Level, Options, gzip};
