@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/format198x/format198x/compare/format198x-acorn-uef-v0.1.0...format198x-acorn-uef-v0.1.1) - 2026-12-16
+
+### Added
+
+- *(acorn-uef)* read and write the files on a BBC Micro tape
+
 ### Added
 
 - UEF container, split from Emu198x's `format-acorn-uef` at
