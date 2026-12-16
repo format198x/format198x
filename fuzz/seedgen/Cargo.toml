@@ -7,6 +7,7 @@ edition = "2024"
 [dependencies]
 format198x-acorn-adfs = { path = "../../crates/format198x-acorn-adfs" }
 format198x-acorn-atom-atm = { path = "../../crates/format198x-acorn-atom-atm" }
+format198x-acorn-bbc-micro-bas = { path = "../../crates/format198x-acorn-bbc-micro-bas" }
 format198x-acorn-uef = { path = "../../crates/format198x-acorn-uef" }
 format198x-amstrad-cpc-dsk = { path = "../../crates/format198x-amstrad-cpc-dsk" }
 format198x-apple-ii-woz = { path = "../../crates/format198x-apple-ii-woz" }

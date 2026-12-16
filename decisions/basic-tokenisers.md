@@ -1,4 +1,4 @@
-# The Spectrum and C64 BASIC tokenisers belong in Format198x
+# The BASIC tokenisers belong in Format198x
 
 **Status:** Active
 
@@ -19,6 +19,13 @@ part of Format198x's remit.
 
 Each crate graduated unchanged: same public interface, same tests, same
 behaviour, only the crate name and workspace changed.
+
+## BBC BASIC, added 2026-12-16
+
+`format198x-acorn-bbc-micro-bas` covers BBC BASIC II on the same terms. It was
+written here, not moved from another project: Build198x needs it to put
+Code198x's BBC Micro lessons on tape, and no family project had one. The
+tape's blocks went into `format198x-acorn-uef`, whose container they fill.
 
 ## Why now
 

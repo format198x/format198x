@@ -1,0 +1,16 @@
+# The BBC BASIC tokeniser: numbered text listings to the bytes BASIC II
+# stores. Build198x writes Code198x's BBC Micro lessons to tape with it; see
+# decisions/basic-tokenisers.md.
+[package]
+name = "format198x-acorn-bbc-micro-bas"
+description = "BBC BASIC II — tokenise numbered text listings into stored program bytes, and list them as the BBC Micro does."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["bbc-micro", "acorn", "basic", "tokeniser", "retro"]
+categories = ["encoding", "parser-implementations"]
+
+[lints]
+workspace = true
