@@ -1,0 +1,15 @@
+[package]
+name = "format198x-commodore-amiga-hdf"
+description = "Deterministic Amiga RDB hard disk images with one classic FFS partition."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords = ["amiga", "hdf", "rdb", "ffs", "disk-image"]
+categories = ["filesystem", "encoding", "emulators"]
+
+[dependencies]
+format198x-commodore-amiga-dos = { version = "0.1.0", path = "../format198x-commodore-amiga-dos" }
+
+[lints]
+workspace = true

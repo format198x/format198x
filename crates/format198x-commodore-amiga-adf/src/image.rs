@@ -87,6 +87,10 @@ pub struct Image<'a> {
 }
 
 impl<'a> Image<'a> {
+    pub(crate) fn with_geometry(bytes: &'a [u8], geometry: Geometry) -> Self {
+        Self { bytes, geometry }
+    }
+
     /// Open a raw ADF image, accepting either DD or HD.
     ///
     /// A file in another disk-image container — IPF, DMS, a zip, a gzipped
@@ -242,12 +246,6 @@ impl<'a> ImageMut<'a> {
 
     /// The whole image.
     pub fn bytes(&self) -> &[u8] {
-        self.bytes
-    }
-
-    /// The whole image, mutable. Crate-internal: the filesystem layer writes
-    /// through it by block number, having already range-checked the block.
-    pub(crate) fn bytes_mut(&mut self) -> &mut [u8] {
         self.bytes
     }
 }

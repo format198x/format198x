@@ -121,9 +121,13 @@ header and extension pointer tables.
 ## Scope
 
 Out, each its own later scope: the Dir-Cache and long-name variants (`DOS\4`
-to `DOS\7`), hard-disk (RDB) layouts, multi-disk sets, copy protection, and
+to `DOS\7`), multi-disk sets, copy protection, and
 custom bootblocks or trackloaders. An unsupported DOS type is reported as
 `Error::UnsupportedFilesystem`, never as corruption.
+
+The [HDF crate](commodore-amiga-hdf.md) owns the hard-disk RDB layout.
+Both crates use the bounded block writer in
+`format198x-commodore-amiga-dos`. ADF owns floppy geometry and boot code.
 
 Amended 2026-11-30 for issue #113: reading International volumes (`DOS\2`,
 `DOS\3`) moved in. Every Commodore Workbench 3.0 disk is `DOS\3`, and

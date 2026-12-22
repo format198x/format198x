@@ -137,9 +137,9 @@ if report.is_sound() {
   `xdftool`, not derived from the root-block formula alone. International
   volumes (`DOS\2`/`DOS\3`, as on Workbench 3.0) are read, matching names
   the way they do; the writer makes `DOS\0`/`DOS\1`. Directory-cache and
-  long-name volumes (`DOS\4` to `DOS\7`), hard-disk (RDB) layouts, and
-  multi-disk sets are not yet covered; the first are reported as
-  `Error::UnsupportedFilesystem` rather than as corrupt.
+  long-name volumes (`DOS\4` to `DOS\7`) report
+  `Error::UnsupportedFilesystem`. This crate handles individual floppies.
+  The [HDF crate](../format198x-commodore-amiga-hdf) handles hard disk images.
 - **Raw verification is limited by the format.** An ADF stores decoded sectors
   with no per-sector check data — that absence is what distinguishes it from a
   flux image like IPF. So `Image::verify` can confirm the file is an ADF of a

@@ -1,3 +1,4 @@
+#[cfg(test)]
 use crate::layout::{BSIZE, OFS_DATA};
 
 /// Which Amiga filesystem to write.
@@ -41,10 +42,20 @@ impl FileSystem {
     }
 
     /// Payload bytes per data block: OFS reserves 24 for the block header.
+    #[cfg(test)]
     pub(crate) fn data_capacity(self) -> usize {
         match self {
             Self::Ofs => OFS_DATA,
             Self::Ffs => BSIZE,
+        }
+    }
+}
+
+impl From<FileSystem> for format198x_commodore_amiga_dos::FileSystem {
+    fn from(fs: FileSystem) -> Self {
+        match fs {
+            FileSystem::Ofs => Self::Ofs,
+            FileSystem::Ffs => Self::Ffs,
         }
     }
 }

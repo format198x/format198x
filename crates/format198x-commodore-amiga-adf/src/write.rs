@@ -2,134 +2,9 @@ use crate::error::Error;
 use crate::fs::FileSystem;
 use crate::geometry::{DD, Geometry};
 use crate::image::ImageMut;
-use crate::layout::*;
+use crate::layout::{EXE_PROTECT, validate_name};
 use crate::mutate::DiskMut;
-
-/// Insert `child` into `parent`'s hash table under `name`, chaining on a slot
-/// collision via the sibling chain (`hash_chain` at `BSIZE-16`). This makes the
-/// writer correct for *any* set of names, not only ones that happen not to
-/// collide.
-///
-/// Returns the block it altered — the parent when the slot was empty, or the
-/// last sibling in the chain when it was not. Does not checksum: the whole-disk
-/// builder checksums every header once at the end, and a mutator checksums the
-/// one block this names.
-pub(crate) fn dir_insert(img: &mut [u8], parent: u32, child: u32, name: &str, intl: bool) -> u32 {
-    let slot = 24 + 4 * name_hash(name, intl);
-    let head = read_u32(block(img, parent), slot);
-    if head == 0 {
-        put_u32(block_mut(img, parent), slot, child);
-        parent
-    } else {
-        let mut cur = head;
-        loop {
-            let next = read_u32(block(img, cur), BSIZE - 16);
-            if next == 0 {
-                break;
-            }
-            cur = next;
-        }
-        put_u32(block_mut(img, cur), BSIZE - 16, child);
-        cur
-    }
-}
-
-/// Extension blocks a file of `data_n` data blocks needs beyond its header's 72
-/// pointer slots.
-pub(crate) fn ext_count(data_n: usize) -> usize {
-    data_n.saturating_sub(1) / HT_SIZE
-}
-
-/// Write a file's data blocks — any length. OFS wraps each block in a 24-byte
-/// header (type/key/sequence/size/next/checksum) and chains them; FFS writes
-/// raw 512-byte sectors, relying on the header/extension pointer tables for
-/// order.
-pub(crate) fn write_file_data(
-    img: &mut [u8],
-    fs: FileSystem,
-    header_key: u32,
-    data_blocks: &[u32],
-    payload: &[u8],
-) {
-    let cap = fs.data_capacity();
-    for (i, &blk) in data_blocks.iter().enumerate() {
-        let start = i * cap;
-        let chunk = &payload[start..(start + cap).min(payload.len())];
-        match fs {
-            FileSystem::Ffs => {
-                block_mut(img, blk)[..chunk.len()].copy_from_slice(chunk);
-            }
-            FileSystem::Ofs => {
-                let next = data_blocks.get(i + 1).copied().unwrap_or(0);
-                let b = block_mut(img, blk);
-                put_u32(b, 0, T_DATA);
-                put_u32(b, 4, header_key);
-                put_u32(b, 8, i as u32 + 1); // 1-based sequence
-                put_u32(b, 12, chunk.len() as u32);
-                put_u32(b, 16, next);
-                b[24..24 + chunk.len()].copy_from_slice(chunk);
-                let c = checksum(b, 20);
-                put_u32(block_mut(img, blk), 20, c);
-            }
-        }
-    }
-}
-
-/// Fill a header/ext block's data-pointer table (slots from the top down).
-fn put_ptr_table(img: &mut [u8], blk: u32, ptrs: &[u32]) {
-    let b = block_mut(img, blk);
-    for (i, &d) in ptrs.iter().enumerate() {
-        put_u32(b, 24 + 4 * (HT_SIZE - 1 - i), d);
-    }
-}
-
-/// Write a file header plus any extension blocks holding its data-block
-/// pointers (72 per block) — a file of any size, up to the disk. The header is
-/// left unchecksummed (a directory insert may set its `hash_chain`); the ext
-/// blocks, which inserts never touch, are checksummed here.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn write_file_header(
-    img: &mut [u8],
-    hdr: u32,
-    ext: &[u32],
-    name: &str,
-    parent: u32,
-    data_blocks: &[u32],
-    byte_size: u32,
-    protect: u32,
-) {
-    let first = &data_blocks[..data_blocks.len().min(HT_SIZE)];
-    {
-        let b = block_mut(img, hdr);
-        put_u32(b, 0, T_HEADER);
-        put_u32(b, 4, hdr); // own block number
-        put_u32(b, 8, first.len() as u32); // high_seq: pointers in this block
-        put_u32(b, 16, data_blocks.first().copied().unwrap_or(0)); // first_data (0 if empty)
-        put_u32(b, BSIZE - 192, protect);
-        put_u32(b, BSIZE - 188, byte_size);
-        put_name(b, name);
-        put_u32(b, BSIZE - 12, parent);
-        put_u32(b, BSIZE - 8, ext.first().copied().unwrap_or(0)); // extension
-        put_u32(b, BSIZE - 4, ST_FILE);
-    }
-    put_ptr_table(img, hdr, first);
-    for (k, &e) in ext.iter().enumerate() {
-        let start = HT_SIZE * (k + 1);
-        let these = &data_blocks[start..(start + HT_SIZE).min(data_blocks.len())];
-        {
-            let b = block_mut(img, e);
-            put_u32(b, 0, T_LIST);
-            put_u32(b, 4, e); // own block number
-            put_u32(b, 8, these.len() as u32);
-            put_u32(b, BSIZE - 12, hdr); // parent: the file header
-            put_u32(b, BSIZE - 8, ext.get(k + 1).copied().unwrap_or(0)); // next ext
-            put_u32(b, BSIZE - 4, ST_FILE);
-        }
-        put_ptr_table(img, e, these);
-        let c = checksum(block(img, e), 20);
-        put_u32(block_mut(img, e), 20, c);
-    }
-}
+use format198x_commodore_amiga_dos::VolumeTree;
 
 /// Master `exe` (a KS1.x hunk executable) into a bootable OFS DD `.adf` — the
 /// bare A500/KS1.3 shape. Convenience for [`master_fs`] with
@@ -156,68 +31,6 @@ pub fn master_fs(exe: &[u8], name: &str, volume: &str, fs: FileSystem) -> Result
     vol.build()
 }
 
-/// A directory in the volume tree: named children in insertion order.
-#[derive(Default)]
-struct DirNode {
-    entries: Vec<(String, Child)>,
-}
-
-enum Child {
-    File { bytes: Vec<u8>, protect: u32 },
-    Dir(DirNode),
-}
-
-impl DirNode {
-    /// Get-or-create a child directory named `name`; error if a *file* already
-    /// occupies that name.
-    fn dir_child(&mut self, name: &str, path: &str) -> Result<&mut DirNode, Error> {
-        if let Some(i) = self
-            .entries
-            .iter()
-            .position(|(n, _)| name_eq(n, name, false))
-        {
-            match &mut self.entries[i].1 {
-                Child::Dir(d) => Ok(d),
-                Child::File { .. } => Err(Error::BadPath {
-                    path: path.to_owned(),
-                    reason: "a path component is a file, not a directory",
-                }),
-            }
-        } else {
-            self.entries
-                .push((name.to_owned(), Child::Dir(DirNode::default())));
-            let last = self.entries.len() - 1;
-            match &mut self.entries[last].1 {
-                Child::Dir(d) => Ok(d),
-                _ => unreachable!(),
-            }
-        }
-    }
-
-    fn has(&self, name: &str) -> bool {
-        self.entries.iter().any(|(n, _)| name_eq(n, name, false))
-    }
-}
-
-/// Split a slash-separated path into validated, non-empty components.
-pub(crate) fn split_path(path: &str) -> Result<Vec<String>, Error> {
-    let parts: Vec<String> = path
-        .split('/')
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned)
-        .collect();
-    if parts.is_empty() {
-        return Err(Error::BadPath {
-            path: path.to_owned(),
-            reason: "empty path",
-        });
-    }
-    for p in &parts {
-        validate_name(p, "path component")?;
-    }
-    Ok(parts)
-}
-
 /// A double-density Amiga floppy volume you fill with files and directories,
 /// then [`build`](Volume::build) into a deterministic 880 KB `.adf` image.
 ///
@@ -235,7 +48,7 @@ pub struct Volume {
     fs: FileSystem,
     geometry: Geometry,
     bootable: bool,
-    root: DirNode,
+    tree: VolumeTree,
 }
 
 impl Volume {
@@ -247,7 +60,7 @@ impl Volume {
             fs,
             geometry: DD,
             bootable: false,
-            root: DirNode::default(),
+            tree: VolumeTree::default(),
         }
     }
 
@@ -286,26 +99,7 @@ impl Volume {
         bytes: &[u8],
         protect: u32,
     ) -> Result<&mut Self, Error> {
-        let parts = split_path(path)?;
-        let (dirs, leaf) = parts.split_at(parts.len() - 1);
-        let leaf = &leaf[0];
-        let mut cur = &mut self.root;
-        for d in dirs {
-            cur = cur.dir_child(d, path)?;
-        }
-        if cur.has(leaf) {
-            return Err(Error::BadPath {
-                path: path.to_owned(),
-                reason: "already exists",
-            });
-        }
-        cur.entries.push((
-            leaf.clone(),
-            Child::File {
-                bytes: bytes.to_vec(),
-                protect,
-            },
-        ));
+        self.tree.add_file_with_protection(path, bytes, protect)?;
         Ok(self)
     }
 
@@ -313,11 +107,7 @@ impl Volume {
     /// intermediate directories. Idempotent for an existing directory; errors
     /// if a file already occupies the path.
     pub fn add_dir(&mut self, path: &str) -> Result<&mut Self, Error> {
-        let parts = split_path(path)?;
-        let mut cur = &mut self.root;
-        for p in &parts {
-            cur = cur.dir_child(p, path)?;
-        }
+        self.tree.add_dir(path)?;
         Ok(self)
     }
 
@@ -334,30 +124,8 @@ impl Volume {
         let mut img = ImageMut::blank(self.geometry);
         {
             let mut disk = DiskMut::format(&mut img, &self.label, self.fs, self.bootable)?;
-            let root = self.geometry.root_block();
-            place_tree(&mut disk, &self.root, root)?;
-            disk.reseal();
+            self.tree.populate(disk.writer())?;
         }
         Ok(img)
     }
-}
-
-/// Place `dir`'s children under `parent`, depth first in insertion order.
-///
-/// The order is the contract: block numbers fall out of the order they are
-/// asked for, so walking the tree this way is what keeps a given input
-/// producing a given image, byte for byte.
-fn place_tree(disk: &mut DiskMut, dir: &DirNode, parent: u32) -> Result<(), Error> {
-    for (name, child) in &dir.entries {
-        match child {
-            Child::File { bytes, protect } => {
-                disk.place_file(parent, name, bytes, *protect)?;
-            }
-            Child::Dir(sub) => {
-                let hdr = disk.place_dir(parent, name)?;
-                place_tree(disk, sub, hdr)?;
-            }
-        }
-    }
-    Ok(())
 }

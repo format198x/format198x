@@ -53,9 +53,9 @@
 //! rather than a corrupt image. International volumes (`DOS\2`/`DOS\3`, as on
 //! Workbench 3.0) are read, with their Latin-1 name folding; the writer makes
 //! `DOS\0`/`DOS\1`. Directory-cache and long-name volumes (`DOS\4` to
-//! `DOS\7`) are reported as [`Error::UnsupportedFilesystem`]. Those, hard-disk
-//! (RDB) layouts, and multi-disk sets are the remaining generality frontier —
-//! each its own later scope.
+//! `DOS\7`) are reported as [`Error::UnsupportedFilesystem`]. This crate
+//! writes individual floppies. `format198x-commodore-amiga-hdf` writes hard
+//! disk images.
 //!
 //! Layout facts were taken as ground truth from a known-good `xdftool` disk and
 //! cross-checked against ADFlib (adflib/ADFlib) and gadf (sphair/gadf, public
@@ -84,12 +84,9 @@
 //! Soundness is a filesystem question, answered by [`Disk::verify`] and
 //! [`Disk::check`].
 //!
-//! Pure byte-layout — `core`/`std` only, no dependencies. Internally organised
-//! as small modules — `error`, `fs`, `geometry` and `image` (the raw layer),
-//! `layout` (block constants and primitives), `mutate` ([`DiskMut`], and the
-//! one implementation of placing an entry on a disk), `write`
-//! ([`Volume`]/[`master`]), `read` ([`Disk`]) and `check`
-//! ([`Disk::check`]) — re-exported here.
+//! [`Volume`] and [`DiskMut`] use the bounded filesystem writer in
+//! `format198x-commodore-amiga-dos`. This crate handles floppy geometry,
+//! boot code, reading and verification.
 
 mod check;
 mod error;

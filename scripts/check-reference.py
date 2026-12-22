@@ -139,6 +139,17 @@ CHECKS = {
         "direction": "format198x-write/xdftool-fsck-and-read",
         "env": {"FORMAT198X_XDFTOOL": "{tool}"},
     },
+    "hdf-write": {
+        "crate": "commodore-amiga-hdf",
+        "tool": "rdbtool",
+        "version": None,
+        "package": "amitools",
+        "also": [{"tool": "xdftool", "variable": "FORMAT198X_XDFTOOL"}],
+        "target": ["--test", "amitools"],
+        "test": "generated_disk_exports_and_recovers_with_amitools",
+        "direction": "format198x-write/rdbtool-export-and-xdftool-read",
+        "env": {"FORMAT198X_RDBTOOL": "{tool}"},
+    },
     "mod-encode": {
         "crate": "commodore-amiga-mod",
         "tool": "openmpt123",
@@ -398,16 +409,13 @@ def run_check(name, selected):
             return dict(
                 record, status="skipped", reason=f"{also['tool']} was not found on PATH"
             )
-        version = subprocess.run(
-            [path, *also["version"]], capture_output=True, text=True, check=False
-        )
-        record.setdefault("also", []).append(
-            {
-                "name": also["tool"],
-                "sha256": sha256(Path(path)),
-                "version": (version.stdout + version.stderr).strip(),
-            }
-        )
+        info = {"name": also["tool"], "sha256": sha256(Path(path))}
+        if "version" in also:
+            version = subprocess.run(
+                [path, *also["version"]], capture_output=True, text=True, check=False
+            )
+            info["version"] = (version.stdout + version.stderr).strip()
+        record.setdefault("also", []).append(info)
         also_env[also["variable"]] = path
     with (
         tempfile.TemporaryDirectory(prefix="format198x-ref-") as scratch,
