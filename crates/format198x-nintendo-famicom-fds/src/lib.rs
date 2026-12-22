@@ -60,6 +60,7 @@ pub struct Side<'a> {
 
 /// Why a file could not be parsed.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FdsError {
     /// The file holds less than one side.
     TooShort {
@@ -84,6 +85,9 @@ pub enum FdsError {
     },
     /// More sides than the fwNES header's one-byte count can declare.
     TooManySides(usize),
+    /// The first side given to [`write()`] starts with [`HEADER_MAGIC`] and no
+    /// header was asked for, so [`parse()`] would take the side for a header.
+    SideLooksLikeHeader,
 }
 
 impl fmt::Display for FdsError {
@@ -105,6 +109,9 @@ impl fmt::Display for FdsError {
             Self::TooManySides(count) => write!(
                 f,
                 "{count} FDS sides do not fit the fwNES header's count of at most 255"
+            ),
+            Self::SideLooksLikeHeader => f.write_str(
+                "the first FDS side starts like a fwNES header, so it can only be written with one",
             ),
         }
     }
@@ -168,6 +175,9 @@ pub fn parse(data: &[u8]) -> Result<FdsImage<'_>, FdsError> {
 /// [`FdsError::SideTooLong`] if a side is longer than 65,500 bytes, and
 /// [`FdsError::TooManySides`] if `header` is set and there are more than 255
 /// sides for its one-byte count. Nothing is cut to fit.
+/// [`FdsError::SideLooksLikeHeader`] if `header` is not set and the first side
+/// starts with [`HEADER_MAGIC`], which [`parse()`] would read as a header. A
+/// side the drive can read starts with block type 1, so none does.
 pub fn write<S: AsRef<[u8]>>(sides: &[S], header: bool) -> Result<Vec<u8>, FdsError> {
     if sides.is_empty() {
         return Err(FdsError::NoSides);
@@ -179,6 +189,9 @@ pub fn write<S: AsRef<[u8]>>(sides: &[S], header: bool) -> Result<Vec<u8>, FdsEr
         .find(|&(_, len)| len > SIDE_LEN)
     {
         return Err(FdsError::SideTooLong { index, len });
+    }
+    if !header && sides[0].as_ref().starts_with(&HEADER_MAGIC) {
+        return Err(FdsError::SideLooksLikeHeader);
     }
     let mut out = Vec::with_capacity(HEADER_LEN + sides.len() * SIDE_LEN);
     if header {
@@ -412,5 +425,26 @@ mod tests {
             assert_eq!(image.sides.len(), 1);
             assert_eq!(&image.sides[0].bytes[..10], &[7u8; 10]);
         }
+    }
+
+    #[test]
+    fn a_side_that_starts_like_a_header_needs_one() {
+        let sides = [b"FDS\x1A and more".to_vec(), vec![1]];
+        assert_eq!(write(&sides, false), Err(FdsError::SideLooksLikeHeader));
+        assert!(
+            FdsError::SideLooksLikeHeader
+                .to_string()
+                .contains("fwNES header")
+        );
+
+        let bytes = write(&sides, true).expect("a header tells them apart");
+        let image = parse(&bytes).expect("parses");
+        assert!(image.has_header);
+        assert!(image.sides[0].bytes.starts_with(&sides[0]));
+
+        // Only the start of the file is ambiguous.
+        let swapped = [sides[1].clone(), sides[0].clone()];
+        let bytes = write(&swapped, false).expect("writes");
+        assert!(!parse(&bytes).expect("parses").has_header);
     }
 }
