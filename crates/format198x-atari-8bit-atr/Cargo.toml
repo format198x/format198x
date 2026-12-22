@@ -1,7 +1,7 @@
 [package]
 name = "format198x-atari-8bit-atr"
 description = "Atari 8-bit ATR disk images — dependency-free decoding, sector access and encoding."
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true

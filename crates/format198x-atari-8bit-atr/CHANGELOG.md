@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/format198x/format198x/compare/format198x-atari-8bit-atr-v0.1.0...format198x-atari-8bit-atr-v0.1.1) - 2026-12-22
+
+### Fixed
+
+- *(atari-8bit-atr)* read a double-density image of only its boot sectors
+
 ### Added
 
 - Dependency-free crate graduated from Emu198x's `format-atari-8bit-atr` at
