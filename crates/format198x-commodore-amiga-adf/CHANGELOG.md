@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.9](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.8...format198x-commodore-amiga-adf-v0.3.9) - 2026-12-22
+
+### Added
+
+- *(amiga)* master RDB hard disks with one FFS data partition
+
 ## [0.3.8](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.7...format198x-commodore-amiga-adf-v0.3.8) - 2026-11-30
 
 ### Fixed
