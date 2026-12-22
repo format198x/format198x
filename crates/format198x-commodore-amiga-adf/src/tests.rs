@@ -230,19 +230,26 @@ fn dir_insert_chains_on_hash_collision() {
     let (first, second) = (first.unwrap(), second.unwrap());
     assert_eq!(name_hash(&first, false), name_hash(&second, false));
 
-    let mut img = vec![0u8; DD.blocks() as usize * BSIZE];
+    let mut vol = Volume::new("Collision", FileSystem::Ffs);
+    vol.add_file(&first, b"first").unwrap();
+    vol.add_file(&second, b"second").unwrap();
+    let img = vol.build().unwrap();
     let parent = DD.root_block();
-    dir_insert(&mut img, parent, 100, &first, false);
-    dir_insert(&mut img, parent, 101, &second, false);
     let slot = 24 + 4 * name_hash(&first, false);
-    assert_eq!(read_u32(block(&img, parent), slot), 100, "slot holds first");
+    let first = DD.first_free();
+    let second = first + 2;
     assert_eq!(
-        read_u32(block(&img, 100), BSIZE - 16),
-        101,
+        read_u32(block(&img, parent), slot),
+        first,
+        "slot holds first"
+    );
+    assert_eq!(
+        read_u32(block(&img, first), BSIZE - 16),
+        second,
         "second chains off first"
     );
     assert_eq!(
-        read_u32(block(&img, 101), BSIZE - 16),
+        read_u32(block(&img, second), BSIZE - 16),
         0,
         "chain terminates"
     );

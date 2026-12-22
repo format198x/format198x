@@ -1,10 +1,10 @@
 use crate::error::Error;
 use crate::fs::FileSystem;
-use crate::geometry::{Geometry, RESERVED};
+use crate::geometry::Geometry;
 use crate::image::{Image, ImageMut};
 use crate::layout::*;
 use crate::read::Disk;
-use crate::write::{dir_insert, ext_count, split_path, write_file_data, write_file_header};
+use format198x_commodore_amiga_dos::{VolumeWriter, split_path};
 
 /// A writable AmigaDOS volume — the layer that changes a disk that already
 /// exists, rather than building one from nothing.
@@ -34,30 +34,25 @@ use crate::write::{dir_insert, ext_count, split_path, write_file_data, write_fil
 /// disk.as_disk().verify().unwrap();
 /// ```
 pub struct DiskMut<'a> {
-    image: ImageMut<'a>,
+    writer: VolumeWriter<'a>,
+    geometry: Geometry,
     fs: FileSystem,
     /// International mode (`DOS\2`/`DOS\3`), which changes how names hash.
     intl: bool,
-    /// Where the next allocation scan starts. A hint only — correctness never
-    /// depends on it, so freeing a block simply resets it.
-    hint: u32,
 }
 
 impl<'a> DiskMut<'a> {
     /// Open an existing ADF image for modification. Validates it exactly as
     /// [`Disk::open`] does.
     pub fn open(bytes: &'a mut [u8]) -> Result<Self, Error> {
-        let (fs, intl) = {
-            let disk = Disk::from_image(Image::open(bytes)?)?;
-            (disk.filesystem(), disk.is_international())
-        };
-        let image = ImageMut::open(bytes)?;
-        let hint = image.geometry().first_free();
-        Ok(DiskMut {
-            image,
+        let disk = Disk::from_image(Image::open(bytes)?)?;
+        let (geometry, fs, intl) = (disk.geometry(), disk.filesystem(), disk.is_international());
+        let writer = VolumeWriter::open(bytes, fs.into(), intl)?;
+        Ok(Self {
+            writer,
+            geometry,
             fs,
             intl,
-            hint,
         })
     }
 
@@ -81,61 +76,31 @@ impl<'a> DiskMut<'a> {
         bootable: bool,
     ) -> Result<Self, Error> {
         validate_name(label, "volume name")?;
-        let mut image = ImageMut::open(bytes)?;
-        let geometry = image.geometry();
-        let root_blk = geometry.root_block();
-        let bitmap_blk = geometry.bitmap_block();
-
-        let img = image.bytes_mut();
-        img.fill(0);
-        write_boot_block(img, fs, bootable);
-
-        {
-            let b = block_mut(img, root_blk);
-            put_u32(b, 0, T_HEADER);
-            put_u32(b, 12, HT_SIZE as u32); // hash-table size (root only)
-            put_u32(b, BSIZE - 200, 0xffff_ffff); // bitmap flag: valid
-            put_u32(b, BSIZE - 196, bitmap_blk); // bm_pages[0]
-            put_name(b, label);
-            put_u32(b, BSIZE - 4, ST_ROOT);
-        }
-
-        // Every block free but the root, the bitmap, and the bits past the end
-        // of the disk, which name no block and so must never be handed out.
-        let words = ((geometry.blocks() - RESERVED) as usize).div_ceil(32);
-        {
-            let b = block_mut(img, bitmap_blk);
-            for i in 0..words {
-                put_u32(b, 4 + 4 * i, 0xffff_ffff);
-            }
-        }
-        let hint = geometry.first_free();
-        // `format` writes DOS\0/DOS\1, which are not international.
-        let mut disk = DiskMut {
-            image,
+        let geometry = ImageMut::open(bytes)?.geometry();
+        let mut writer = VolumeWriter::format(bytes, label, fs.into())?;
+        write_boot_block(writer.bytes_mut(), fs, bootable);
+        Ok(Self {
+            writer,
+            geometry,
             fs,
             intl: false,
-            hint,
-        };
-        disk.set_free(root_blk, false);
-        disk.set_free(bitmap_blk, false);
-        for n in geometry.blocks()..(RESERVED + words as u32 * 32) {
-            disk.set_free(n, false);
-        }
-        disk.reseal();
-        Ok(disk)
+        })
+    }
+
+    pub(crate) fn writer(&mut self) -> &mut VolumeWriter<'a> {
+        &mut self.writer
     }
 
     /// A read-only view of the volume — `list`, `read`, `verify`, and the raw
     /// [`Image`] beneath.
     pub fn as_disk(&self) -> Disk<'_> {
-        Disk::from_image(self.image.as_image())
+        Disk::from_image(Image::with_geometry(self.writer.bytes(), self.geometry))
             .unwrap_or_else(|_| unreachable!("a DiskMut is a valid volume by construction"))
     }
 
     /// The media's geometry.
     pub fn geometry(&self) -> Geometry {
-        self.image.geometry()
+        self.geometry
     }
 
     /// The volume's filesystem.
@@ -171,8 +136,8 @@ impl<'a> DiskMut<'a> {
             self.unlink(parent, &leaf)?;
             self.release(existing)?;
         }
-        self.place_file(parent, &leaf, bytes, protect)?;
-        self.reseal();
+        self.writer.place_file(parent, &leaf, bytes, protect)?;
+        self.writer.reseal();
         Ok(())
     }
 
@@ -184,7 +149,7 @@ impl<'a> DiskMut<'a> {
         for name in &parts {
             parent = self.dir_child(parent, name, path)?;
         }
-        self.reseal();
+        self.writer.reseal();
         Ok(())
     }
 
@@ -209,102 +174,8 @@ impl<'a> DiskMut<'a> {
         }
         self.unlink(parent, &leaf)?;
         self.release(hdr)?;
-        self.reseal();
+        self.writer.reseal();
         Ok(())
-    }
-
-    // -----------------------------------------------------------------------
-    // Placing entries — the one implementation of putting a node on a disk.
-    // `Volume::build` walks its tree and calls these, so there is no second
-    // copy of the block layout to drift from this one.
-    // -----------------------------------------------------------------------
-
-    /// Write a file header, its extension blocks and its data blocks under
-    /// `parent`, and link it in. Returns the header block.
-    pub(crate) fn place_file(
-        &mut self,
-        parent: u32,
-        name: &str,
-        bytes: &[u8],
-        protect: u32,
-    ) -> Result<u32, Error> {
-        validate_name(name, "file name")?;
-        let data_n = if bytes.is_empty() {
-            0
-        } else {
-            bytes.len().div_ceil(self.fs.data_capacity())
-        };
-
-        // Check the whole cost before spending any of it. Allocating until the
-        // disk runs out would leave a half-written file linked to nothing.
-        let needed = 1 + ext_count(data_n) + data_n;
-        let available = self.free_blocks();
-        if needed as u32 > available {
-            return Err(Error::DiskFull {
-                needed: needed as u32,
-                available,
-            });
-        }
-
-        // Allocated in the order the whole-disk builder has always used —
-        // header, then extension blocks, then data — so that re-expressing
-        // `Volume::build` over this leaves its output byte-identical.
-        let hdr = self.alloc()?;
-        let mut ext = Vec::with_capacity(ext_count(data_n));
-        for _ in 0..ext_count(data_n) {
-            ext.push(self.alloc()?);
-        }
-        let mut data = Vec::with_capacity(data_n);
-        for _ in 0..data_n {
-            data.push(self.alloc()?);
-        }
-
-        let fs = self.fs;
-        let img = self.image.bytes_mut();
-        write_file_data(img, fs, hdr, &data, bytes);
-        write_file_header(
-            img,
-            hdr,
-            &ext,
-            name,
-            parent,
-            &data,
-            bytes.len() as u32,
-            protect,
-        );
-        let touched = dir_insert(img, parent, hdr, name, self.intl);
-        self.seal(hdr);
-        self.seal(touched);
-        Ok(hdr)
-    }
-
-    /// Write a directory header under `parent` and link it in. Returns the
-    /// header block.
-    pub(crate) fn place_dir(&mut self, parent: u32, name: &str) -> Result<u32, Error> {
-        validate_name(name, "path component")?;
-        let hdr = self.alloc()?;
-        let img = self.image.bytes_mut();
-        {
-            let b = block_mut(img, hdr);
-            b.fill(0);
-            put_u32(b, 0, T_HEADER);
-            put_u32(b, 4, hdr); // own block
-            put_name(b, name);
-            put_u32(b, BSIZE - 12, parent);
-            put_u32(b, BSIZE - 4, ST_USERDIR);
-        }
-        let touched = dir_insert(img, parent, hdr, name, self.intl);
-        self.seal(hdr);
-        self.seal(touched);
-        Ok(hdr)
-    }
-
-    /// Recompute the bitmap and root checksums. Called once per public
-    /// operation rather than per block, since both are disturbed by nearly
-    /// everything and neither is expensive.
-    pub(crate) fn reseal(&mut self) {
-        self.seal_at(self.geometry().bitmap_block(), 0);
-        self.seal(self.geometry().root_block());
     }
 
     // -----------------------------------------------------------------------
@@ -347,7 +218,7 @@ impl<'a> DiskMut<'a> {
                 })
             };
         }
-        self.place_dir(parent, name)
+        Ok(self.writer.place_dir(parent, name)?)
     }
 
     /// Take `child` out of `parent`'s hash table, mending the sibling chain
@@ -380,13 +251,15 @@ impl<'a> DiskMut<'a> {
         };
         let next = read_u32(self.as_disk().cblock(hdr)?, BSIZE - 16);
 
-        let img = self.image.bytes_mut();
+        let img = self.writer.bytes_mut();
         match prev {
             None => put_u32(block_mut(img, parent), slot, next),
             Some(p) => put_u32(block_mut(img, p), BSIZE - 16, next),
         }
         put_u32(block_mut(img, hdr), BSIZE - 16, 0);
-        self.seal(prev.unwrap_or(parent));
+        let changed = block_mut(img, prev.unwrap_or(parent));
+        let c = checksum(changed, 20);
+        put_u32(changed, 20, c);
         Ok(hdr)
     }
 
@@ -411,104 +284,15 @@ impl<'a> DiskMut<'a> {
                 }
             }
             for blk in data.into_iter().chain(ext) {
-                self.set_free(blk, true);
-                self.wipe(blk);
+                self.writer.release(blk)?;
             }
         }
-        self.set_free(hdr, true);
-        self.wipe(hdr);
-        self.hint = self.geometry().first_free();
+        self.writer.release(hdr)?;
         Ok(())
     }
 
-    /// Zero a freed block. Not required by the format — nothing reads a free
-    /// block — but it keeps output deterministic, so a disk written, emptied
-    /// and rewritten matches one written straight.
-    fn wipe(&mut self, n: u32) {
-        block_mut(self.image.bytes_mut(), n).fill(0);
-    }
-
-    // -----------------------------------------------------------------------
-    // The bitmap
-    // -----------------------------------------------------------------------
-
-    /// Take the lowest free block, preferring the region above the root.
-    ///
-    /// The upper region is searched first because that is the only region the
-    /// whole-disk builder ever used, so a volume that fitted there before is
-    /// laid out identically now. The region below the root is what makes the
-    /// rest of the disk reachable at all — the builder allocated upward from
-    /// the root and never looked beneath it, which capped a volume at half its
-    /// media.
-    fn alloc(&mut self) -> Result<u32, Error> {
-        let g = self.geometry();
-        let regions = [(self.hint, g.blocks()), (RESERVED, g.root_block())];
-        for (start, end) in regions {
-            for n in start..end {
-                if self.is_free(n) {
-                    self.set_free(n, false);
-                    self.hint = n + 1;
-                    return Ok(n);
-                }
-            }
-        }
-        Err(Error::DiskFull {
-            needed: 1,
-            available: self.free_blocks(),
-        })
-    }
-
     /// How many 512-byte blocks the volume has free.
-    ///
-    /// Read from the bitmap, so it reflects everything written and deleted so
-    /// far. A file costs its data blocks plus a header, plus one extension
-    /// block per 72 data blocks beyond the first 72.
     pub fn free_blocks(&self) -> u32 {
-        let g = self.geometry();
-        (RESERVED..g.blocks()).filter(|&n| self.is_free(n)).count() as u32
-    }
-
-    /// Whether the bitmap says block `n` is free. Blocks outside the bitmap's
-    /// range — the two boot blocks — are never free.
-    fn is_free(&self, n: u32) -> bool {
-        let g = self.geometry();
-        if !(RESERVED..g.blocks()).contains(&n) {
-            return false;
-        }
-        let i = (n - RESERVED) as usize;
-        let bitmap = &self.image.as_image().bytes()[g.bitmap_block() as usize * BSIZE..][..BSIZE];
-        read_u32(bitmap, 4 + 4 * (i / 32)) & (1 << (i % 32)) != 0
-    }
-
-    /// Mark block `n` free or used. A set bit means free, which is AmigaDOS's
-    /// convention and the opposite of most.
-    fn set_free(&mut self, n: u32, free: bool) {
-        let g = self.geometry();
-        let i = (n - RESERVED) as usize;
-        let bitmap_blk = g.bitmap_block();
-        let b = block_mut(self.image.bytes_mut(), bitmap_blk);
-        let off = 4 + 4 * (i / 32);
-        let mut w = read_u32(b, off);
-        if free {
-            w |= 1 << (i % 32);
-        } else {
-            w &= !(1 << (i % 32));
-        }
-        put_u32(b, off, w);
-    }
-
-    // -----------------------------------------------------------------------
-    // Checksums
-    // -----------------------------------------------------------------------
-
-    /// Recompute a header-style checksum (offset 20).
-    fn seal(&mut self, n: u32) {
-        self.seal_at(n, 20);
-    }
-
-    fn seal_at(&mut self, n: u32, off: usize) {
-        let img = self.image.bytes_mut();
-        let c = checksum(block(img, n), off);
-        put_u32(block_mut(img, n), off, c);
+        self.writer.free_blocks()
     }
 }

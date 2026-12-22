@@ -47,6 +47,17 @@ evidence = [
   "https://github.com/format198x/format198x/issues/57#issuecomment-7275712033",
 ]
 
+[commodore-amiga-dos]
+level = 0
+
+[commodore-amiga-hdf]
+level = 2
+decision = "decisions/commodore-amiga-hdf.md"
+evidence = [
+  "scripts/check-reference.py",
+  "decisions/commodore-amiga-hdf.md",
+]
+
 [commodore-amiga-hunk]
 level = 0
 

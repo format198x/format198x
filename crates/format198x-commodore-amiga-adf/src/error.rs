@@ -127,3 +127,15 @@ impl core::fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+impl From<format198x_commodore_amiga_dos::Error> for Error {
+    fn from(error: format198x_commodore_amiga_dos::Error) -> Self {
+        use format198x_commodore_amiga_dos::Error as Shared;
+        match error {
+            Shared::InvalidName { what, len } => Self::InvalidName { what, len },
+            Shared::BadPath { path, reason } => Self::BadPath { path, reason },
+            Shared::DiskFull { needed, available } => Self::DiskFull { needed, available },
+            Shared::InvalidVolume { what } => Self::Corrupt { what },
+        }
+    }
+}

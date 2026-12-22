@@ -23,6 +23,8 @@ not just the 198x projects.
 | [`format198x-atari-st-msa`](crates/format198x-atari-st-msa) | Atari ST `.msa` floppy archives — expand, compress | Initial release |
 | [`format198x-atari-st-st`](crates/format198x-atari-st-st) | Atari ST `.st` floppy images — geometry, read, write | Initial release |
 | [`format198x-commodore-amiga-adf`](crates/format198x-commodore-amiga-adf) | Amiga ADF floppy images (OFS/FFS) — read, write, verify | [![crates.io](https://img.shields.io/crates/v/format198x-commodore-amiga-adf.svg)](https://crates.io/crates/format198x-commodore-amiga-adf) |
+| [`format198x-commodore-amiga-dos`](crates/format198x-commodore-amiga-dos) | Shared AmigaDOS OFS and FFS volume writer | — |
+| [`format198x-commodore-amiga-hdf`](crates/format198x-commodore-amiga-hdf) | Amiga whole-drive HDF — write a single FFS data partition | — |
 | [`format198x-commodore-amiga-hunk`](crates/format198x-commodore-amiga-hunk) | AmigaDOS Hunk executables — parse and materialize fixed-base images | — |
 | [`format198x-commodore-amiga-ilbm`](crates/format198x-commodore-amiga-ilbm) | Amiga IFF/ILBM images — interleaved bitplanes, ByteRun1, CAMG flags | [![crates.io](https://img.shields.io/crates/v/format198x-commodore-amiga-ilbm.svg)](https://crates.io/crates/format198x-commodore-amiga-ilbm) |
 | [`format198x-commodore-amiga-mod`](crates/format198x-commodore-amiga-mod) | ProTracker MOD modules — 31 samples, patterns, order table | [![crates.io](https://img.shields.io/crates/v/format198x-commodore-amiga-mod.svg)](https://crates.io/crates/format198x-commodore-amiga-mod) |
@@ -118,6 +120,7 @@ comparison actually ran. These checks are the evidence for level 1 in
 |---|---|---|---|
 | `ilbm-decode`, `ilbm-encode` | Amiga ILBM | Netpbm (`ppmtoilbm`, `ilbmtoppm`) | each way |
 | `adf-read`, `adf-write` | Amiga ADF | amitools' `xdftool` (`fsck` and `read` for our disks) | each way |
+| `hdf-write` | Amiga HDF | amitools 0.10.2 (`rdbtool` and `xdftool`) | ours to theirs |
 | `d64` | C64 D64 | VICE `c1541` | both |
 | `mod-encode` | Amiga MOD | OpenMPT (`openmpt123`) and `xmp`, which only read MOD | ours to theirs; see `decisions/commodore-amiga-mod.md` |
 | `c64-bas`, `c64-bas-list`, `c64-bas-question-mark` | C64 BASIC | VICE `petcat` (`?` asserted as the documented difference) | each way |

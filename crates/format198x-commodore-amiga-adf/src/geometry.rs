@@ -66,12 +66,14 @@ impl Geometry {
     }
 
     /// The bitmap block, immediately after the root.
+    #[cfg(test)]
     pub(crate) const fn bitmap_block(self) -> u32 {
         self.root_block() + 1
     }
 
     /// The first block the file tree may use. Blocks are allocated upward from
     /// here, which is what makes the writer's output deterministic.
+    #[cfg(test)]
     pub(crate) const fn first_free(self) -> u32 {
         self.root_block() + 2
     }
