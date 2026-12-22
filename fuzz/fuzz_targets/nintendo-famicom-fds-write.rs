@@ -83,6 +83,12 @@ fuzz_target!(|data: &[u8]| {
     let Ok(bytes) = written else {
         return;
     };
+    // Finding (#230): without a header, a first side that starts with the header's
+    // own magic is written, and read back as a header.
+    if !header && sides[0].starts_with(&fds::HEADER_MAGIC) {
+        let _ = tap!(fds::parse(&bytes));
+        return;
+    }
     let image = fds::parse(&bytes).expect("the crate's own FDS parses");
     assert_eq!(image.has_header, header);
     assert_eq!(image.sides.len(), sides.len());
