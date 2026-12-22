@@ -399,7 +399,7 @@ fn normalise(raw: &[u8], sector_size: u16) -> Result<(BootSectorLayout, Vec<u8>,
         return Ok((BootSectorLayout::Physical, raw.to_vec(), 0));
     }
 
-    if raw.len() > boot_logical {
+    if raw.len() >= boot_logical {
         // Logical: widen the three short sectors so every sector is one stride.
         let tail = raw.len() - boot_logical;
         let whole_tail = tail - tail % size;
@@ -599,6 +599,23 @@ mod tests {
         bytes[8..10].copy_from_slice(&42u16.to_le_bytes());
         let atr = AtrImage::parse(&bytes).expect("parses");
         assert_eq!(atr.encode(), bytes);
+    }
+
+    /// A double-density image cut off before its fourth sector still has its
+    /// three boot sectors, and is written back as exactly those.
+    #[test]
+    fn a_double_density_image_of_only_boot_sectors_round_trips() {
+        let mut image = header(24, 256, 0);
+        image.extend((0..3 * 128).map(|i| (i % 97 + 1) as u8));
+        let whole = AtrImage::parse(&image).expect("boot sectors alone parse");
+        assert_eq!(whole.sector_count(), 3);
+        assert_eq!(whole.encode(), image);
+
+        image.extend([0x55; 178]);
+        let cut = AtrImage::parse(&image).expect("a part-written fourth sector parses");
+        assert_eq!(cut.trailing_bytes(), 178);
+        assert_eq!(cut.encode(), whole.encode());
+        assert!(AtrImage::parse(&cut.encode()).is_ok());
     }
 
     #[test]
