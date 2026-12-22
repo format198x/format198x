@@ -1,0 +1,13 @@
+[package]
+name = "format198x-nintendo-nes-tiles"
+description = "Nintendo NES tile patterns, nametables and palette RAM images"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["nes", "chr", "tiles", "retro"]
+categories = ["encoding", "multimedia::images"]
+
+[lints]
+workspace = true
