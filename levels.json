@@ -231,7 +231,17 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-nintendo-nes-tiles": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-nintendo-snes-sfc": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
+    "format198x-sega-master-system-tiles": {
       "level": 0,
       "name": "graduated",
       "evidence": []

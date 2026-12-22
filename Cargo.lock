@@ -168,7 +168,15 @@ name = "format198x-nintendo-nes-ines"
 version = "0.1.0"
 
 [[package]]
+name = "format198x-nintendo-nes-tiles"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-nintendo-snes-sfc"
+version = "0.1.0"
+
+[[package]]
+name = "format198x-sega-master-system-tiles"
 version = "0.1.0"
 
 [[package]]

@@ -165,7 +165,13 @@ level = 0
 [nintendo-nes-ines]
 level = 0
 
+[nintendo-nes-tiles]
+level = 0
+
 [nintendo-snes-sfc]
+level = 0
+
+[sega-master-system-tiles]
 level = 0
 
 [sinclair-zx-spectrum-bas]
