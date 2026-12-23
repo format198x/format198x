@@ -29,10 +29,10 @@ Checked on 2026-12-23.
 | Koala | 0.1.1 | 0 | Every byte survives a read and write, or is refused | Pass | Our tests |
 | Koala | 0.1.1 | 0 | Other lengths are refused | Pass | Our tests |
 | Koala | 0.1.1 | 0 | Period files | Unknown | |
-| iNES and NES 2.0 | 0.1.0 | 0 | Every byte survives `parse` and `to_bytes`, or is refused | Pass | Our tests |
-| iNES and NES 2.0 | 0.1.0 | 0 | 335 different real files write back unchanged | Pass | Local files, not in CI |
-| iNES and NES 2.0 | 0.1.0 | 0 | Rebuilding with `encode` says what it drops | Fail: [#242](https://github.com/format198x/format198x/issues/242) | Our tests |
-| iNES | 0.1.0 | 0 | Text left in an old header is not read as a mapper number | Fail: [#241](https://github.com/format198x/format198x/issues/241) | NESdev wiki, "iNES" |
+| iNES and NES 2.0 | 0.1.1 | 0 | Every byte survives `parse` and `to_bytes`, or is refused | Pass | Our tests |
+| iNES and NES 2.0 | 0.1.1 | 0 | 335 different real files write back unchanged | Pass | Local files, not in CI |
+| iNES and NES 2.0 | 0.1.1 | 0 | Rebuilding with `encode` says what it drops | Pass since 0.1.1 ([#242](https://github.com/format198x/format198x/issues/242)) | Our tests |
+| iNES | 0.1.1 | 0 | Text left in an old header is not read as a mapper number | Pass since 0.1.1 ([#241](https://github.com/format198x/format198x/issues/241)) | NESdev wiki, "iNES" |
 
 No independent tool has been compared with these four crates, which is what
 level 0 means.
@@ -68,10 +68,10 @@ The checks marked "Our tests" make their own input, listed in each crate's
 cargo test --test preservation
 ```
 
-Checks for a known defect are ignored until it is fixed. To see them fail:
+The check for text in an old iNES header is with that crate's reader tests:
 
 ```sh
-cargo test -p format198x-nintendo-nes-ines --test preservation -- --ignored
+cargo test -p format198x-nintendo-nes-ines --test parse
 ```
 
 The real NES files are a private collection, mostly modern test ROMs, so they

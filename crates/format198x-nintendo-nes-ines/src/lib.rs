@@ -17,7 +17,9 @@
 //!
 //! Format-author specification: <https://fms.komkon.org/EMUL8/NES.html>.
 //! NES 2.0 sizes: the NESdev wiki's "NES 2.0" page (PRG-ROM and CHR-ROM Area
-//! sections), <https://www.nesdev.org/wiki/NES_2.0>.
+//! sections), <https://www.nesdev.org/wiki/NES_2.0>. Telling old headers from
+//! later ones: the NESdev wiki's "INES" page (Variant comparison section),
+//! <https://www.nesdev.org/wiki/INES>.
 
 use std::fmt;
 
@@ -52,6 +54,11 @@ pub struct InesHeader {
     /// NES 2.0 can extend it or use the exponent form.
     pub chr_rom_banks: u8,
     /// Mapper number: 8 bits for iNES, 12 for NES 2.0.
+    ///
+    /// Only 4 bits for an old iNES header, which used nothing past byte 6.
+    /// Tools often wrote text such as `DiskDude!` over bytes 7 to 15, so
+    /// byte 7's mapper bits are ignored when byte 7 AND `$0C` is `$04`, or
+    /// when bytes 12 to 15 are not all zero. NES 2.0 headers are exempt.
     pub mapper_number: u16,
     /// The mirroring the header declares.
     pub mirroring: HeaderMirroring,
@@ -239,8 +246,15 @@ fn decode_header(data: &[u8; HEADER_LEN]) -> Result<Decoded, InesError> {
             nes2_rom_size(chr_banks, data[9] >> 4, CHR_BANK).ok_or(InesError::ChrSizeOverflow)?;
         (mapper_number, prg_size, chr_size)
     } else {
+        // Old headers stop at byte 6, and tools wrote text over the rest.
+        let old_header = (flags7 & 0x0C) == 0x04 || data[12..] != [0; 4];
+        let mapper_number = if old_header {
+            mapper_lo
+        } else {
+            mapper_hi | mapper_lo
+        };
         (
-            u16::from(mapper_hi | mapper_lo),
+            u16::from(mapper_number),
             usize::from(prg_banks) * PRG_BANK,
             usize::from(chr_banks) * CHR_BANK,
         )
@@ -353,7 +367,12 @@ impl InesImage<'_> {
 /// counts banks up to `$EFF`, and otherwise uses the exponent form,
 /// 2^E × (2M + 1) bytes, so any length of that shape fits. The NES 2.0
 /// fields this crate does not model — submapper, RAM sizes, timing, console
-/// type and miscellaneous ROM count — are written as zero.
+/// type and miscellaneous ROM count — are written as zero. So are the iNES
+/// ones: the VS System bit (byte 7), the PRG RAM count (byte 8) and the PAL
+/// bit (byte 9). Nothing is written after the CHR ROM.
+///
+/// To write back a file you parsed, use [`InesImage::to_bytes`], which keeps
+/// all of these.
 ///
 /// # Errors
 ///
