@@ -200,7 +200,8 @@ impl<'a> Disk<'a> {
         }
         let size = read_u32(hb, BSIZE - 188) as usize;
         let blocks = self.data_blocks(hdr)?;
-        let mut out = Vec::with_capacity(size);
+        // The header's size is untrusted: reserve no more than the blocks can hold.
+        let mut out = Vec::with_capacity(size.min(blocks.len() * BSIZE));
         for d in blocks {
             let db = self.cblock(d)?;
             match self.fs {
