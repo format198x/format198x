@@ -3,7 +3,7 @@ use crate::fs::FileSystem;
 pub(crate) use format198x_commodore_amiga_dos::layout::fold;
 pub(crate) use format198x_commodore_amiga_dos::layout::{
     BSIZE, EXE_PROTECT, HT_SIZE, MAX_NAME, OFS_DATA, ST_FILE, ST_ROOT, ST_USERDIR, T_DATA,
-    T_HEADER, T_LIST, block, block_mut, checksum, name_eq, name_hash, put_u32, read_u32,
+    T_HEADER, T_LIST, block, block_mut, checksum, latin1, name_eq, name_hash, put_u32, read_u32,
 };
 
 pub(crate) fn validate_name(name: &str, what: &'static str) -> Result<(), crate::Error> {

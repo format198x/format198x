@@ -1,11 +1,12 @@
 /// A classic AmigaDOS volume could not be written.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
-    /// A name is empty, longer than 30 bytes or outside the ASCII write profile.
+    /// A name is empty, longer than 30 characters, or has a character that
+    /// ISO-8859-1 cannot hold.
     InvalidName {
         /// What the name identifies.
         what: &'static str,
-        /// The supplied byte length.
+        /// The supplied length in characters.
         len: usize,
     },
     /// A path is empty, duplicates an entry or routes through a file.
@@ -33,7 +34,10 @@ impl core::fmt::Display for Error {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::InvalidName { what, len } => {
-                write!(f, "{what}: must be 1..=30 ASCII bytes (got {len})")
+                write!(
+                    f,
+                    "{what}: must be 1 to 30 ISO-8859-1 characters (got {len})"
+                )
             }
             Self::BadPath { path, reason } => write!(f, "bad path {path:?}: {reason}"),
             Self::DiskFull { needed, available } => {

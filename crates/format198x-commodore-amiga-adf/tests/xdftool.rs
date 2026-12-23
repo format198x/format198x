@@ -4,7 +4,8 @@
 //! - disks xdftool creates must read back here, file for file, with `check`
 //!   sound;
 //! - disks `Volume` builds must pass xdftool's `fsck` and read back through
-//!   xdftool, file for file.
+//!   xdftool, file for file. So must files written to an international disk,
+//!   which hashes accented names differently.
 //!
 //! Each runs over OFS and FFS, DD and HD, with files sized to land on the
 //! awkward cases: one OFS block exactly, one sector exactly, enough blocks
@@ -15,18 +16,20 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use format198x_commodore_amiga_adf::{DD, Disk, FileSystem, Geometry, HD, Volume};
+use format198x_commodore_amiga_adf::{DD, Disk, DiskMut, FileSystem, Geometry, HD, Volume};
 
 const DIRS: [&str; 2] = ["d", "d/e"];
 
 /// `(path, length)`, each filled with a pattern that depends on the path.
-const FILES: [(&str, usize); 6] = [
+const FILES: [(&str, usize); 8] = [
     ("small", 100),
     ("block", 488),
     ("sector", 512),
     ("big", 40_000),
     ("d/nested", 3_000),
     ("d/e/empty", 0),
+    ("Español.info", 600),
+    ("d/©1990 Straße", 700),
 ];
 
 fn contents(path: &str, len: usize) -> Vec<u8> {
@@ -162,6 +165,27 @@ fn disks_this_crate_writes_pass_xdftool() {
                 let data = std::fs::read(&out).expect("xdftool's read");
                 assert_eq!(data, contents(path, len), "{label}: {path}");
             }
+        }
+    }
+    for fs_name in ["ofs+intl", "ffs+intl"] {
+        let scratch = Scratch::new(&format!("ours-{fs_name}"));
+        let image = scratch.path("ours.adf");
+        let path = text(&image);
+        run(&[path, "create", "+", "format", "Witness", fs_name]);
+        let mut bytes = std::fs::read(&image).expect("xdftool's image");
+        let mut disk = DiskMut::open(&mut bytes).expect("opens");
+        assert!(disk.as_disk().is_international(), "{fs_name}");
+        for (name, len) in FILES {
+            disk.write_file(name, &contents(name, len)).expect("fits");
+        }
+        std::fs::write(&image, bytes).expect("our image");
+        let report = run(&[path, "fsck"]);
+        assert!(report.contains("Filesystem is clean"), "{report}");
+        for (name, len) in FILES {
+            let out = scratch.path("out.bin");
+            run(&[path, "read", name, text(&out)]);
+            let data = std::fs::read(&out).expect("xdftool's read");
+            assert_eq!(data, contents(name, len), "{fs_name}: {name}");
         }
     }
 }

@@ -2,7 +2,7 @@ use crate::error::Error;
 use crate::fs::FileSystem;
 use crate::geometry::{DD, Geometry};
 use crate::image::ImageMut;
-use crate::layout::{EXE_PROTECT, validate_name};
+use crate::layout::{EXE_PROTECT, latin1, validate_name};
 use crate::mutate::DiskMut;
 use format198x_commodore_amiga_dos::VolumeTree;
 
@@ -25,7 +25,10 @@ pub fn master_fs(exe: &[u8], name: &str, volume: &str, fs: FileSystem) -> Result
     let mut vol = Volume::new(volume, fs);
     // `s/startup-sequence` is added before the executable so the block layout
     // matches the historical single-exe master exactly — byte-stable output.
-    vol.add_file("s/startup-sequence", format!("{name}\n").as_bytes())?;
+    // AmigaDOS reads the script as ISO-8859-1, as it does the name on disk.
+    let mut script = latin1(name);
+    script.push(b'\n');
+    vol.add_file("s/startup-sequence", &script)?;
     vol.add_file(name, exe)?;
     vol.set_bootable(true);
     vol.build()

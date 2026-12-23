@@ -35,7 +35,7 @@ impl Volume {
 
     /// Add a file with a slash-separated relative path. Creates parent
     /// directories as needed. A path has up to 128 components, each 1 to 30
-    /// ASCII bytes. Names are case-insensitive.
+    /// ISO-8859-1 characters. The case of `a` to `z` is ignored.
     pub fn add_file(&mut self, path: &str, bytes: &[u8]) -> Result<&mut Self, Error> {
         validate_path(path)?;
         self.tree.add_file(path, bytes)?;
@@ -76,8 +76,8 @@ impl Volume {
 fn validate_component(name: &str) -> Result<(), Error> {
     validate_name(name, "AmigaDOS name")?;
     if name
-        .bytes()
-        .any(|byte| byte.is_ascii_control() || matches!(byte, b':' | b'/'))
+        .chars()
+        .any(|c| c.is_control() || matches!(c, ':' | '/'))
     {
         return Err(Error::BadPath {
             path: name.to_owned(),

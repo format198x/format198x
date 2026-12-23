@@ -10,12 +10,14 @@ pub enum Error {
     /// Bootblock and other non-DOS disks are not damaged; they simply cannot
     /// be interpreted through [`Disk`](crate::Disk).
     NotAFilesystem,
-    /// A file or volume name is empty, longer than 30 bytes, or not
-    /// AmigaDOS-legal (ASCII only).
+    /// A file or volume name is empty, longer than 30 characters, or has a
+    /// character that ISO-8859-1 cannot hold, such as `€`. An accent must be
+    /// part of its letter: `é` spelt as `e` and a combining accent is two
+    /// characters, and the second is refused.
     InvalidName {
         /// Which name was rejected — e.g. `"file name"`, `"volume name"`.
         what: &'static str,
-        /// The length supplied.
+        /// The length supplied, in characters.
         len: usize,
     },
     /// The content does not fit on the volume's media. Counts are in 512-byte
@@ -93,7 +95,10 @@ impl core::fmt::Display for Error {
         match self {
             Self::NotAFilesystem => write!(f, "ADF has no AmigaDOS filesystem"),
             Self::InvalidName { what, len } => {
-                write!(f, "{what}: must be 1..=30 ASCII bytes (got {len})")
+                write!(
+                    f,
+                    "{what}: must be 1 to 30 ISO-8859-1 characters (got {len})"
+                )
             }
             Self::DiskFull { needed, available } => {
                 write!(f, "disk full: {needed} blocks needed, {available} free")

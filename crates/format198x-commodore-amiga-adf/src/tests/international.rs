@@ -13,7 +13,7 @@ const DEMO_DIR: (&[u8], usize) = (b"\xa91990 Demo", 47); // "©1990 Demo"
 const CAFE: (&[u8], usize) = (b"Caf\xe9", 3); // "Café": slot 35 when not international
 const AEGIR: (&[u8], usize) = (b"\xc6gir", 48); // "Ægir"
 
-fn set_dos_type(image: &mut [u8], dos_type: u8) {
+pub(super) fn set_dos_type(image: &mut [u8], dos_type: u8) {
     image[3] = dos_type;
     put_u32(image, 4, 0);
     let sum = boot_checksum(&image[..1024]);

@@ -104,17 +104,24 @@ pub fn name_eq(left: &str, right: &str, intl: bool) -> bool {
 
 /// Write a `name_len`-prefixed AmigaDOS name into `block` ending at its tail
 /// (the name field ends 80 bytes from the block end: len byte at `BSIZE-80`).
+/// The name must have passed [`validate_name`].
 pub fn put_name(block: &mut [u8], name: &str) {
+    let name = latin1(name);
     block[BSIZE - 80] = name.len() as u8;
-    block[BSIZE - 79..BSIZE - 79 + name.len()].copy_from_slice(name.as_bytes());
+    block[BSIZE - 79..BSIZE - 79 + name.len()].copy_from_slice(&name);
 }
 
+/// A name as AmigaDOS stores it: ISO-8859-1, one byte for each character. The
+/// name must have passed [`validate_name`], so every character fits a byte.
+pub fn latin1(name: &str) -> Vec<u8> {
+    name.chars().map(|c| c as u8).collect()
+}
+
+/// Accept 1 to 30 characters, each of which ISO-8859-1 can hold.
 pub fn validate_name(name: &str, what: &'static str) -> Result<(), Error> {
-    if name.is_empty() || name.len() > MAX_NAME || !name.is_ascii() {
-        return Err(Error::InvalidName {
-            what,
-            len: name.len(),
-        });
+    let len = name.chars().count();
+    if !(1..=MAX_NAME).contains(&len) || name.chars().any(|c| c > '\u{FF}') {
+        return Err(Error::InvalidName { what, len });
     }
     Ok(())
 }
