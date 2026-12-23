@@ -1,6 +1,6 @@
 //! The layout as the header describes it.
 
-use format198x_nintendo_nes_ines::{HeaderMirroring, InesError, parse};
+use format198x_nintendo_nes_ines::{HEADER_LEN, HeaderMirroring, InesError, parse};
 
 fn header(prg: u8, chr: u8, flags6: u8, flags7: u8) -> Vec<u8> {
     let mut data = vec![0u8; 16];
@@ -95,5 +95,35 @@ fn malformed_files_are_rejected() {
         InesError::ChrExtentOverflow,
     ] {
         assert!(!error.to_string().is_empty());
+    }
+}
+
+/// Bytes 7 to 15 of a header whose low mapper bits are 1, and the mapper number
+/// it should give.
+#[test]
+fn text_in_an_old_header_is_not_read_as_a_mapper_number() {
+    for (tail, mapper, why) in [
+        (*b"DiskDude!", 0x01, "the usual text"),
+        ([0x40, 0, 0, 0, 0, 0, 0, 0, 0], 0x41, "a clean iNES header"),
+        (
+            [0x40, 1, 1, 0, 0, 0, 0, 0, 0],
+            0x41,
+            "iNES RAM and PAL bytes",
+        ),
+        ([0x44, 0, 0, 0, 0, 0, 0, 0, 0], 0x01, "byte 7 marks it old"),
+        ([0x40, 0, 0, 0, 0, 1, 0, 0, 0], 0x01, "byte 12 set"),
+        ([0x40, 0, 0, 0, 0, 0, 0, 0, 1], 0x01, "byte 15 set"),
+        (
+            [0x48, 0, 0, 0, 0, 1, 0, 0, 1],
+            0x41,
+            "NES 2.0 uses 12 to 15",
+        ),
+    ] {
+        let mut file = header(1, 0, 0x10, 0);
+        file[7..16].copy_from_slice(&tail);
+        file.resize(HEADER_LEN + 16 * 1024, 0);
+        let image = parse(&file).expect("parses");
+        assert_eq!(image.header.mapper_number, mapper, "{why}");
+        assert!(image.to_bytes().expect("writes") == file, "{why}");
     }
 }

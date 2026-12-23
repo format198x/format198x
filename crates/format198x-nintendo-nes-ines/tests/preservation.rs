@@ -86,11 +86,3 @@ fn rebuilding_with_encode_drops_what_it_has_no_field_for() {
     let changed: Vec<usize> = (0..kept).filter(|&i| rebuilt[i] != original[i]).collect();
     assert_eq!(changed, [7, 8, 9]);
 }
-
-#[test]
-#[ignore = "DEFECT #241: the text adds 64 to the mapper number"]
-fn text_in_an_old_header_is_not_read_as_a_mapper_number() {
-    let mut file = file(false);
-    file[7..16].copy_from_slice(b"DiskDude!");
-    assert_eq!(parse(&file).expect("parses").header.mapper_number, 0);
-}
