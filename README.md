@@ -100,6 +100,11 @@ evidence and a reference check, one above 1 a decision record naming its period
 authority. It also checks `levels.json`, the copy the site reads, is current;
 `--write` regenerates it. CI's **Evidence levels** job runs the check.
 
+## What a read and write preserves
+
+[`docs/preservation.md`](docs/preservation.md) records, for the formats we use
+most, what survives being read and written back, and what is refused.
+
 ## Reference validation
 
 Some crates are checked against an independent implementation of their
