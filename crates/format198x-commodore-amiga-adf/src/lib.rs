@@ -106,7 +106,7 @@ mod tests;
 pub use check::{Problem, Report};
 pub use error::Error;
 pub use fs::FileSystem;
-pub use geometry::{DD, Geometry, HD};
+pub use geometry::{DD, DD_82, Geometry, HD};
 pub use image::{Image, ImageMut, identify_container};
 pub use inspect::{
     ComponentProvenance, FileProvenance, OfsDataProvenance, PathProvenance, VolumeProvenance,

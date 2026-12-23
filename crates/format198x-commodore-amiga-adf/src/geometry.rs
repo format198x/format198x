@@ -31,7 +31,33 @@ pub const HD: Geometry = Geometry {
     sectors_per_track: 22,
 };
 
+/// A double-density floppy imaged with two cylinders past the usual 80:
+/// 82 × 2 × 11 × 512 = 923,648 bytes. AmigaDOS mounts 80 cylinders whatever
+/// the disk holds, so the filesystem is the one [`DD`] has and the last two
+/// cylinders are outside it. See [`Geometry::volume`].
+pub const DD_82: Geometry = Geometry {
+    cylinders: 82,
+    heads: 2,
+    sectors_per_track: 11,
+};
+
+/// The cylinders AmigaDOS mounts on a floppy.
+const VOLUME_CYLINDERS: u16 = 80;
+
 impl Geometry {
+    /// The part of the media an AmigaDOS volume covers: the first 80 cylinders.
+    /// Any after those can be read as sectors, but no file is ever on them.
+    pub const fn volume(self) -> Geometry {
+        Geometry {
+            cylinders: if self.cylinders > VOLUME_CYLINDERS {
+                VOLUME_CYLINDERS
+            } else {
+                self.cylinders
+            },
+            ..self
+        }
+    }
+
     /// Total 512-byte blocks — `cylinders × heads × sectors_per_track`.
     pub const fn blocks(self) -> u32 {
         self.cylinders as u32 * self.heads as u32 * self.sectors_per_track as u32
@@ -47,7 +73,8 @@ impl Geometry {
     }
 
     /// Where AmigaDOS puts the root block on media of this shape — 880 on a DD
-    /// floppy, 1760 on HD.
+    /// floppy, 1760 on HD. Cylinders past the [`volume`](Geometry::volume) do
+    /// not move it.
     ///
     /// Commodore published the arithmetic. From the *AmigaDOS Manual, 3rd
     /// edition* (Baker, Jesup et al., 1991), `rootblock.c`:
@@ -62,7 +89,7 @@ impl Geometry {
     /// halfway across the disk, which is where a seeking head spends least time
     /// getting to it from anywhere.
     pub const fn root_block(self) -> u32 {
-        (self.blocks() - 1 + RESERVED) >> 1
+        (self.volume().blocks() - 1 + RESERVED) >> 1
     }
 
     /// The bitmap block, immediately after the root.
@@ -79,13 +106,15 @@ impl Geometry {
     }
 
     /// The geometry an image of `len` bytes must have, if this crate knows one
-    /// that size. Only DD and HD share a length, so the mapping is
+    /// that size. No two of them share a length, so the mapping is
     /// unambiguous.
     pub(crate) const fn for_len(len: usize) -> Option<Geometry> {
         if len == DD.len() {
             Some(DD)
         } else if len == HD.len() {
             Some(HD)
+        } else if len == DD_82.len() {
+            Some(DD_82)
         } else {
             None
         }

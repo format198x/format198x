@@ -81,7 +81,8 @@ pub struct Disk<'a> {
 
 impl<'a> Disk<'a> {
     /// Open and validate an ADF image: it must be a floppy of a geometry this
-    /// crate knows — [`DD`](crate::DD) or [`HD`](crate::HD) — with a recognised
+    /// crate knows — [`DD`](crate::DD), [`HD`](crate::HD) or
+    /// [`DD_82`](crate::DD_82) — with a recognised
     /// `DOS` boot signature and a root block. Cheap — the deep checksum pass is
     /// [`verify`](Disk::verify).
     ///
@@ -130,7 +131,8 @@ impl<'a> Disk<'a> {
         self.image
     }
 
-    /// The media's geometry.
+    /// The media's geometry. [`Geometry::volume`] gives the part the filesystem
+    /// covers.
     pub fn geometry(&self) -> Geometry {
         self.image.geometry()
     }
@@ -309,9 +311,9 @@ impl<'a> Disk<'a> {
         Ok(header_name(self.img, blk))
     }
 
-    /// Blocks on this volume's media.
+    /// Blocks the filesystem covers, which the media can exceed.
     pub(crate) fn blocks(&self) -> u32 {
-        self.geometry().blocks()
+        self.geometry().volume().blocks()
     }
 
     /// Where the root block sits on this volume's media.
@@ -322,9 +324,10 @@ impl<'a> Disk<'a> {
     /// The 512-byte slice for a filesystem block pointer.
     ///
     /// Stricter than [`Image::block`]: a filesystem pointer may not name the
-    /// two reserved boot blocks, so the accepted range is `2..blocks`.
+    /// two reserved boot blocks or a block past the volume, so the accepted
+    /// range is `2..blocks`.
     pub(crate) fn cblock(&self, n: u32) -> Result<&'a [u8], Error> {
-        if n < RESERVED {
+        if !(RESERVED..self.blocks()).contains(&n) {
             return Err(Error::Corrupt {
                 what: "block pointer out of range",
             });

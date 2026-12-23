@@ -454,7 +454,7 @@ impl Walk<'_, '_> {
 
                 entry = read_u32(eb, BSIZE - 16);
                 guard += 1;
-                if guard > self.disk.geometry().blocks() {
+                if guard > self.disk.blocks() {
                     self.problems.push(Problem::Cycle {
                         block: entry,
                         what: "hash chain",
@@ -629,14 +629,13 @@ impl Walk<'_, '_> {
     /// the dangerous direction: the next write lands on live data. The other
     /// direction only wastes space.
     fn bitmap_agreement(&mut self) {
-        let geometry = self.disk.geometry();
         let Some(&bitmap_blk) = self.bitmap_blocks.first() else {
             return;
         };
         let Ok(bitmap) = self.disk.cblock(bitmap_blk) else {
             return;
         };
-        for n in RESERVED..geometry.blocks() {
+        for n in RESERVED..self.disk.blocks() {
             let i = (n - RESERVED) as usize;
             let free = read_u32(bitmap, 4 + 4 * (i / 32)) & (1 << (i % 32)) != 0;
             match (self.reachable.contains(&n), free) {
