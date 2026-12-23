@@ -291,6 +291,9 @@ const MAX_PULSE_CYCLES: u32 = 0x00FF_FFFF;
 /// extended form: its only other pulse is 2048 cycles, written as a zero byte,
 /// which is how [`parse_tap`] reads that byte back.
 ///
+/// The signature is `C16-TAPE-RAW` when `image.system` is [`TapSystem::C16`],
+/// and `C64-TAPE-RAW` for every other machine.
+///
 /// # Errors
 ///
 /// Returns [`TapEncodeError::UnsupportedVersion`] for a version other than 0
@@ -328,7 +331,12 @@ pub fn encode_tap(image: &TapImage) -> Result<Vec<u8>, TapEncodeError> {
     }
 
     let mut out = Vec::with_capacity(TAP_HEADER_SIZE + payload.len());
-    out.extend_from_slice(TAP_MAGIC_C64);
+    // C16 and Plus/4 images carry their own signature; every other machine
+    // shares the C64's.
+    out.extend_from_slice(match image.system {
+        TapSystem::C16 => TAP_MAGIC_C16,
+        _ => TAP_MAGIC_C64,
+    });
     out.push(version);
     out.push(image.system.to_header());
     out.push(image.video.to_header());
@@ -364,6 +372,16 @@ mod tests {
         assert_eq!(image.system, TapSystem::C64);
         assert_eq!(image.video, TapVideo::Pal);
         assert_eq!(image.pulses, vec![0x24 * 8, 0x30 * 8]);
+    }
+
+    #[test]
+    fn c16_images_keep_their_signature() {
+        let mut bytes = make_tap(1, &[0x24]);
+        bytes[..12].copy_from_slice(TAP_MAGIC_C16);
+        bytes[13] = 2;
+        let image = parse_tap(&bytes).expect("C16 TAP should parse");
+        assert_eq!(image.system, TapSystem::C16);
+        assert_eq!(encode_tap(&image).expect("encode"), bytes);
     }
 
     #[test]
