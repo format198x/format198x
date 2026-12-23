@@ -17,7 +17,10 @@ const SIGNATURES: [&[u8]; 3] = [
 /// One loadable program entry extracted from a `T64` container.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct T64Program {
-    /// Decoded entry name.
+    /// Entry name, one character per PETSCII byte, so every name reads and
+    /// writes back exactly. Unshifted letters, digits and most punctuation
+    /// are ASCII. Shifted letters are U+00C1 to U+00DA, not `a` to `z`.
+    /// The spaces that pad it are removed.
     pub name: String,
     /// Start address recorded in the archive entry.
     pub start_address: u16,
@@ -219,9 +222,8 @@ fn parse_entry(
 #[derive(Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum T64EncodeError {
-    /// A name is too long for its field, holds a character the name decoder
-    /// cannot read back (only `A-Z`, `0-9` and space round-trip), or ends in a
-    /// space (the decoder drops trailing spaces).
+    /// A name is too long for its field, holds a character above U+00FF, or
+    /// ends in a space, which is the padding.
     InvalidName,
     /// There are more entries than the 16-bit directory count can hold.
     TooManyEntries,
@@ -242,7 +244,7 @@ impl core::fmt::Display for T64EncodeError {
         match self {
             Self::InvalidName => write!(
                 f,
-                "T64 names must fit their field, use only A-Z, 0-9 and space, and not end in a space"
+                "T64 names must fit their field, use only characters up to U+00FF, and not end in a space"
             ),
             Self::TooManyEntries => write!(f, "T64 directory holds at most 65535 entries"),
             Self::EntryTooLong => write!(f, "T64 entry payload runs past $FFFF"),
@@ -261,18 +263,15 @@ const TAPE_NAME_LEN: usize = 24;
 const ENTRY_NAME_LEN: usize = 16;
 
 fn encode_name(name: &str, width: usize) -> Result<Vec<u8>, T64EncodeError> {
-    let bytes = name.as_bytes();
-    // A trailing space reads back trimmed, so such a name would not round-trip.
-    // This also refuses an all-space name.
-    if bytes.len() > width
-        || bytes.last() == Some(&b' ')
-        || !bytes
-            .iter()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || *b == b' ')
-    {
+    let mut field = name
+        .chars()
+        .map(|c| u8::try_from(c).ok())
+        .collect::<Option<Vec<u8>>>()
+        .ok_or(T64EncodeError::InvalidName)?;
+    // Trailing spaces are padding, so they would not read back.
+    if field.len() > width || field.last() == Some(&b' ') {
         return Err(T64EncodeError::InvalidName);
     }
-    let mut field = bytes.to_vec();
     field.resize(width, b' ');
     Ok(field)
 }
@@ -324,18 +323,10 @@ pub fn encode(tape_name: &str, programs: &[T64Program]) -> Result<Vec<u8>, T64En
     Ok(out)
 }
 
+/// A name, one character per byte, without the spaces that pad it.
 fn decode_name(bytes: &[u8]) -> String {
-    let mut text = String::new();
-    for &byte in bytes {
-        let ch = match byte {
-            0x00 | 0x20 => ' ',
-            0x41..=0x5A | 0x30..=0x39 => char::from(byte),
-            0xC1..=0xDA => char::from(byte - 0x80),
-            _ => '?',
-        };
-        text.push(ch);
-    }
-    text.trim_end().to_owned()
+    let name: String = bytes.iter().copied().map(char::from).collect();
+    name.trim_end_matches(' ').to_owned()
 }
 
 /// The README's examples, run as doctests.
@@ -357,6 +348,7 @@ mod tests {
         bytes[0x42..0x44].copy_from_slice(&start.to_le_bytes());
         bytes[0x44..0x46].copy_from_slice(&(start + data.len() as u16).to_le_bytes());
         bytes[0x48..0x4C].copy_from_slice(&(0x400u32).to_le_bytes());
+        bytes[0x50..0x60].fill(b' ');
         bytes[0x50..0x50 + name.len()].copy_from_slice(name);
         bytes.extend_from_slice(data);
         bytes
@@ -401,14 +393,14 @@ mod tests {
         bytes[0x42..0x44].copy_from_slice(&0x0801u16.to_le_bytes());
         bytes[0x44..0x46].copy_from_slice(&0x0803u16.to_le_bytes());
         bytes[0x48..0x4C].copy_from_slice(&0x300u32.to_le_bytes());
-        bytes[0x50..0x55].copy_from_slice(b"FIRST");
+        bytes[0x50..0x60].copy_from_slice(b"FIRST           ");
 
         // Entry 1 at $60: "SECOND", $C000, payload [0xCC] at offset $302.
         bytes[0x60] = 1;
         bytes[0x62..0x64].copy_from_slice(&0xC000u16.to_le_bytes());
         bytes[0x64..0x66].copy_from_slice(&0xC001u16.to_le_bytes());
         bytes[0x68..0x6C].copy_from_slice(&0x302u32.to_le_bytes());
-        bytes[0x70..0x76].copy_from_slice(b"SECOND");
+        bytes[0x70..0x80].copy_from_slice(b"SECOND          ");
 
         bytes[0x300] = 0xAA;
         bytes[0x301] = 0xBB;
@@ -463,7 +455,7 @@ mod tests {
         image[0x42..0x44].copy_from_slice(&0x0801u16.to_le_bytes());
         image[0x44..0x46].copy_from_slice(&0u16.to_le_bytes()); // end = 0 (bad)
         image[0x48..0x4C].copy_from_slice(&0x300u32.to_le_bytes());
-        image[0x50..0x54].copy_from_slice(b"LAST");
+        image[0x50..0x60].copy_from_slice(b"LAST            ");
         image[0x300..0x303].copy_from_slice(&[0xDE, 0xAD, 0xBE]);
 
         let program = extract_first_program(&image).expect("a bad-end entry recovers to EOF");
@@ -541,6 +533,29 @@ mod tests {
     }
 
     #[test]
+    fn every_byte_of_a_name_reads_and_writes_back() {
+        for byte in 0..=255u8 {
+            let c = char::from(byte);
+            for name in [format!("{c}AB"), format!("A{c}B"), format!("AB{c}")] {
+                let program = T64Program {
+                    name: name.clone(),
+                    start_address: 0x0801,
+                    end_address: 0x0802,
+                    data: vec![1],
+                };
+                let result = encode(&name, std::slice::from_ref(&program));
+                if name.ends_with(' ') {
+                    assert_eq!(result, Err(T64EncodeError::InvalidName));
+                } else {
+                    let image = result.expect("encodes");
+                    assert_eq!(image[0x28 + name.find(c).expect("c")], byte);
+                    assert_eq!(extract_programs(&image), Ok(vec![program]));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn encode_rejects_unreadable_names_and_overlong_entries() {
         let program = |name: &str, start: u16, len: usize| T64Program {
             name: name.to_owned(),
@@ -549,7 +564,7 @@ mod tests {
             data: vec![0; len],
         };
         assert_eq!(
-            encode("lower", &[program("OK", 0x0801, 1)]),
+            encode("€", &[program("OK", 0x0801, 1)]),
             Err(T64EncodeError::InvalidName)
         );
         assert_eq!(

@@ -69,9 +69,19 @@ pub fn name(u: &mut Unstructured<'_>, max: usize) -> String {
     name_from(u, max, PRINTABLE)
 }
 
-/// Letters, digits and spaces, plus the occasional hostile character.
-pub fn alnum_name(u: &mut Unstructured<'_>, max: usize) -> String {
-    name_from(u, max, ALNUM_SPACE)
+/// A name of up to `max` characters, one for each byte of any value, with an occasional
+/// arbitrary character to test rejection paths.
+pub fn petscii_name(u: &mut Unstructured<'_>, max: usize) -> String {
+    let n = len(u, max);
+    (0..n)
+        .map(|_| {
+            if len(u, 63) == 0 {
+                u.arbitrary::<char>().unwrap_or('?')
+            } else {
+                char::from(num::<u8>(u))
+            }
+        })
+        .collect()
 }
 
 /// Splits a writer target's input into its mode and the rest. A mode of zero (one input in

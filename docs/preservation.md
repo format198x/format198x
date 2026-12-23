@@ -50,14 +50,16 @@ Checked on 2026-12-23.
 | ADF | 0.3.13 | 2 | Names in ISO-8859-1 are written as AmigaDOS stores them | Pass since 0.3.13 ([#268](https://github.com/format198x/format198x/issues/268)) | amitools, both ways, in CI; and 113 files with accented names replaced on 15 Commodore system disks, not in CI |
 | ADF | 0.3.14 | 2 | On an 82-cylinder image, files read as amitools reads them, and a change leaves the last two cylinders alone | Pass since 0.3.14 ([#267](https://github.com/format198x/format198x/issues/267)) | Our tests, and 18 sound magazine disks, not in CI |
 | ADF | 0.3.12 | 2 | A change that fails leaves the disk as it was | Pass since 0.3.12 ([#263](https://github.com/format198x/format198x/issues/263)) | Our tests |
-| D64, D71, D81 | 0.1.1, 0.1.2, 0.1.2 | 1 | The first program on 325 different real disks is the one `c1541` reads | Pass | VICE's `c1541`, on local files, not in CI |
-| D64, D71, D81 | 0.1.1, 0.1.2, 0.1.2 | 1 | Names keep every character | Fail ([#277](https://github.com/format198x/format198x/issues/277)) | 4,146 names on 360 local disks, 2,046 of them damaged |
-| D64, D71, D81 | 0.1.1, 0.1.2, 0.1.2 | 1 | Every directory entry is listed | Fail ([#278](https://github.com/format198x/format198x/issues/278)) | VICE's `c1541`, on local files, not in CI |
+| D64, D71, D81 | 0.2.0 | 1 | The first program on 321 different real disks is the one `c1541` reads | Pass | VICE's `c1541`, on local files, not in CI |
+| D64, D71, D81 | 0.2.0 | 1 | Names keep every character | Pass since 0.2.0 ([#277](https://github.com/format198x/format198x/issues/277)) | Our tests, and 4,234 names on 361 local disks compared with the raw bytes, not in CI |
+| D64, D71, D81 | 0.2.0 | 1 | Every directory entry is listed | Pass since 0.2.0 ([#278](https://github.com/format198x/format198x/issues/278)) | Our tests, and the same disks, which have 82 entries with no data |
+| D64 | 0.2.0 | 1 | 40-track images are read and written | Pass since 0.2.0 ([#279](https://github.com/format198x/format198x/issues/279)) | Our tests, and one local disk, not in CI |
 | G64 | 0.2.0 | 0 | Every track of 118 different real disks survives a write and read | Pass | Local files, not in CI |
-| T64 | 0.2.0 | 0 | Files written by C64S are read | Pass after 0.2.0 ([#275](https://github.com/format198x/format198x/issues/275)) | Our tests, and 234 different local files, not in CI |
-| T64 | 0.2.0 | 0 | Names keep every character | Fail ([#277](https://github.com/format198x/format198x/issues/277)) | Reading the code |
-| C64 TAP | 0.2.1 | 0 | The pulses, machine and video standard of 157 different real tapes survive | Pass | Local files, not in CI |
-| C64 TAP | 0.2.1 | 0 | A C16 image keeps its signature | Pass after 0.2.1 ([#276](https://github.com/format198x/format198x/issues/276)) | Our tests, and 15 local tapes, not in CI |
+| T64 | 0.2.1 | 0 | Files written by C64S are read | Pass since 0.2.1 ([#275](https://github.com/format198x/format198x/issues/275)) | Our tests, and 234 different local files, not in CI |
+| T64 | 0.3.0 | 0 | Names keep every character | Pass since 0.3.0 ([#277](https://github.com/format198x/format198x/issues/277)) | Our tests, and 387 names in 234 local files compared with the raw bytes, not in CI |
+| C64 TAP | 0.3.0 | 0 | The pulses, machine and video standard of 161 different real tapes survive | Pass | Local files, not in CI |
+| C64 TAP | 0.2.2 | 0 | A C16 image keeps its signature | Pass since 0.2.2 ([#276](https://github.com/format198x/format198x/issues/276)) | Our tests, and 15 local tapes, not in CI |
+| C64 TAP | 0.3.0 | 0 | Version 2 images are read and written | Pass since 0.3.0 ([#280](https://github.com/format198x/format198x/issues/280)) | VICE's manual, our tests, and four local tapes, not in CI |
 | CRT | 0.2.0 | 0 | 191 different real cartridges survive a write and read | Pass | Local files, not in CI |
 
 Level 0 means no independent tool has been compared with the crate, so PRG,
@@ -116,6 +118,9 @@ SCR, Koala and iNES rest on our own reading of the format.
 
 - **G64** keeps every track, but not the filler between tracks or the block of
   mastering data that KryoFlux's DTC adds. Three of the 118 files have one.
+- **D64, D71, D81 and T64** names hold one character per PETSCII byte. Unshifted
+  letters, digits and most punctuation are ASCII; shifted letters are U+00C1 to
+  U+00DA. Only the padding is dropped: `$A0` on disks and spaces on T64.
 - **C64 TAP** keeps the pulses and not the bytes. A short pulse stored in the
   long form is written in the short form, and anything after the declared
   length is dropped.
@@ -201,12 +206,12 @@ FORMAT198X_CRT_CORPUS_DIR=/path/to/files \
 | Koala | 39 | 23 | `411085f11176942297bf869625f75ca6507f73139ebacf4bcaae7fba92bf7bbc` |
 | ILBM | 701 | 698 | `5fb158ee835a404ffb23b658da15ff909c3ace682d10d3ed9c46aedf53049145` |
 | ADF | 297 | 210 | `2310676f0817fbd00ca7bfa874bb6c7c9408b9e3c6fb6e26f24715921830ceb2` |
-| D64 | 310 | 280 | `08dbb424dd7021a121377c6604e88300507bbaddb5a16473ce493734b3cec20c` |
-| D71 | 28 | 21 | `57c8925fbd94bd50655822e2bec40a0cce62aa29cfdc0e7ed09d76684087b005` |
-| D81 | 28 | 24 | `51e6fb05f306aeae65821cb6ed815701a2e77f1711658d9c28f939aea7eb628d` |
+| D64 | 310 | 278 | `08dbb424dd7021a121377c6604e88300507bbaddb5a16473ce493734b3cec20c` |
+| D71 | 28 | 20 | `57c8925fbd94bd50655822e2bec40a0cce62aa29cfdc0e7ed09d76684087b005` |
+| D81 | 28 | 23 | `51e6fb05f306aeae65821cb6ed815701a2e77f1711658d9c28f939aea7eb628d` |
 | G64 | 118 | 118 | `6cf12bef30d84a3b7377d26b08b2f8aad1981c92e5790947be2432e3fbae8606` |
 | T64 | 234 | 234 | `2b66aec57bd4e2badedb17cfc0c2a9077d2d2c2aa2662fe9952b0eca8312e4f5` |
-| C64 TAP | 170 | 157 | `1b20d93afd0e38abbe6dc74fe30615f80786b7e5094e32c68505bd34cb8eb08d` |
+| C64 TAP | 170 | 161 | `1b20d93afd0e38abbe6dc74fe30615f80786b7e5094e32c68505bd34cb8eb08d` |
 | CRT | 200 | 191 | `e1316e8ef3ef56f8e195d2288a85509b8e3e456b31d894e33bc3477307855533` |
 
 The files that were not checked:
@@ -222,11 +227,11 @@ The files that were not checked:
   21 have no valid root block, 6 use a directory cache and 4 are not AmigaDOS
   disks. Another 33 already had faults that `check` reports, so a change could
   not be judged.
-- **D64, D71 and D81:** 35 disks do not start with a program, which is the only
-  file the test compares. Another six are refused: a 40-track D64, a D81 cut
-  short, and four with no valid CBM directory.
-- **C64 TAP:** five are shorter than their header says, four are version 2, three
-  are not TAP files and one holds a pulse of zero length.
+- **D64, D71 and D81:** 40 disks do not start with a program, which is the only
+  file the test compares. Another five are refused: a D81 cut short, and four
+  with no valid CBM directory.
+- **C64 TAP:** five are shorter than their header says, three are not TAP files
+  and one holds a pulse of zero length.
 - **CRT:** five are cut short, and four give a header length of 32, which VICE
   refuses too.
 
