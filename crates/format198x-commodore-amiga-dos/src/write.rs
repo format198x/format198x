@@ -11,13 +11,47 @@ pub struct VolumeWriter<'a> {
     fs: FileSystem,
     intl: bool,
     blocks: u32,
+    /// The block holding the free map, as the root block records it.
+    bitmap: u32,
     hint: u32,
 }
 
 impl<'a> VolumeWriter<'a> {
     /// Borrow a partition whose filesystem was validated by the caller.
     /// The slice must hold whole 512-byte blocks and fit a single bitmap.
+    ///
+    /// The bitmap may be anywhere on the volume: the root block says where.
+    ///
+    /// # Errors
+    ///
+    /// Refuses a volume whose bitmap is marked invalid, missing or damaged,
+    /// since blocks it offers as free may be in use.
     pub fn open(bytes: &'a mut [u8], fs: FileSystem, intl: bool) -> Result<Self, Error> {
+        let mut disk = Self::unformatted(bytes, fs, intl)?;
+        let root = block(disk.bytes, disk.root());
+        let invalid = |what| Err(Error::InvalidVolume { what });
+        if read_u32(root, BSIZE - 200) != u32::MAX {
+            return invalid("the bitmap is not marked valid");
+        }
+        let bitmap = read_u32(root, BSIZE - 196);
+        if !(RESERVED..disk.blocks).contains(&bitmap) || bitmap == disk.root() {
+            return invalid("the bitmap is outside the partition's blocks");
+        }
+        // Pages 2 to 25, then the extension block that would list more.
+        if (1..=25).any(|page| read_u32(root, BSIZE - 196 + 4 * page) != 0) {
+            return invalid("expected a volume with one bitmap");
+        }
+        let page = block(disk.bytes, bitmap);
+        if read_u32(page, 0) != checksum(page, 0) {
+            return invalid("the bitmap's checksum is wrong");
+        }
+        disk.bitmap = bitmap;
+        Ok(disk)
+    }
+
+    /// Check the size only, and put the bitmap where [`format`](Self::format)
+    /// does, just after the root.
+    fn unformatted(bytes: &'a mut [u8], fs: FileSystem, intl: bool) -> Result<Self, Error> {
         let blocks = bytes.len() / BSIZE;
         if !bytes.len().is_multiple_of(BSIZE)
             || !(6..=(RESERVED + BITMAP_BITS) as usize).contains(&blocks)
@@ -27,13 +61,14 @@ impl<'a> VolumeWriter<'a> {
             });
         }
         let blocks = blocks as u32;
-        let hint = ((blocks - 1 + RESERVED) >> 1) + 2;
+        let after_root = ((blocks - 1 + RESERVED) >> 1) + 1;
         Ok(Self {
             bytes,
             fs,
             intl,
             blocks,
-            hint,
+            bitmap: after_root,
+            hint: after_root,
         })
     }
 
@@ -41,7 +76,7 @@ impl<'a> VolumeWriter<'a> {
     /// DOS type and otherwise zeroes. A floppy can install its own bootstrap.
     pub fn format(bytes: &'a mut [u8], label: &str, fs: FileSystem) -> Result<Self, Error> {
         validate_name(label, "volume name")?;
-        let mut disk = Self::open(bytes, fs, false)?;
+        let mut disk = Self::unformatted(bytes, fs, false)?;
         let root = disk.root();
         let bitmap = disk.bitmap();
         disk.bytes.fill(0);
@@ -79,13 +114,20 @@ impl<'a> VolumeWriter<'a> {
         self.bytes
     }
 
+    /// Put back bytes saved before a change that failed.
+    #[doc(hidden)]
+    pub fn restore(&mut self, saved: &[u8]) {
+        self.bytes.copy_from_slice(saved);
+        self.hint = self.root() + 1;
+    }
+
     /// The partition-relative root block.
     pub fn root(&self) -> u32 {
         (self.blocks - 1 + RESERVED) >> 1
     }
 
     fn bitmap(&self) -> u32 {
-        self.root() + 1
+        self.bitmap
     }
 
     fn data_block(&self, n: u32) -> bool {
@@ -103,7 +145,7 @@ impl<'a> VolumeWriter<'a> {
         }
         self.set_free(n, true);
         block_mut(self.bytes, n).fill(0);
-        self.hint = self.root() + 2;
+        self.hint = self.root() + 1;
         Ok(())
     }
 
@@ -224,7 +266,8 @@ impl<'a> VolumeWriter<'a> {
         self.seal(self.root());
     }
 
-    /// Take the lowest free block, preferring the region above the root.
+    /// Take the lowest free block, preferring the region above the root, and
+    /// clear it: AmigaDOS leaves a deleted file's blocks as they were.
     ///
     /// The upper region is searched first because that is the only region the
     /// whole-disk builder ever used, so a volume that fitted there before is
@@ -238,6 +281,7 @@ impl<'a> VolumeWriter<'a> {
             for n in start..end {
                 if self.is_free(n) {
                     self.set_free(n, false);
+                    block_mut(self.bytes, n).fill(0);
                     self.hint = n + 1;
                     return Ok(n);
                 }

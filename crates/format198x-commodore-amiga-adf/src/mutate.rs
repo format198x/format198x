@@ -42,8 +42,13 @@ pub struct DiskMut<'a> {
 }
 
 impl<'a> DiskMut<'a> {
-    /// Open an existing ADF image for modification. Validates it exactly as
-    /// [`Disk::open`] does.
+    /// Open an existing ADF image for modification.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Disk::open`] does, and refuses a disk whose bitmap is marked
+    /// invalid, missing or damaged. Blocks such a bitmap offers as free may be
+    /// in use, so a write could destroy another file.
     pub fn open(bytes: &'a mut [u8]) -> Result<Self, Error> {
         let disk = Disk::from_image(Image::open(bytes)?)?;
         let (geometry, fs, intl) = (disk.geometry(), disk.filesystem(), disk.is_international());
@@ -118,6 +123,12 @@ impl<'a> DiskMut<'a> {
     /// and its protection bits go back to a normal readable, executable file;
     /// [`write_file_with_protection`](DiskMut::write_file_with_protection)
     /// sets them. Other files on the disk are not touched.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the name is not one this crate writes, the path runs through
+    /// a file, the disk is full or its structure is damaged. The disk is then
+    /// left as it was, with any old file still in place.
     pub fn write_file(&mut self, path: &str, bytes: &[u8]) -> Result<(), Error> {
         self.write_file_with_protection(path, bytes, EXE_PROTECT)
     }
@@ -131,6 +142,23 @@ impl<'a> DiskMut<'a> {
         bytes: &[u8],
         protect: u32,
     ) -> Result<(), Error> {
+        self.all_or_nothing(|disk| disk.replace(path, bytes, protect))
+    }
+
+    /// Run `change`, and put every byte back if it fails part way.
+    fn all_or_nothing(
+        &mut self,
+        change: impl FnOnce(&mut Self) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        let saved = self.writer.bytes().to_vec();
+        let result = change(self);
+        if result.is_err() {
+            self.writer.restore(&saved);
+        }
+        result
+    }
+
+    fn replace(&mut self, path: &str, bytes: &[u8], protect: u32) -> Result<(), Error> {
         let (parent, leaf) = self.parent_of(path, true)?;
         if let Some(existing) = self.as_disk().lookup(parent, &leaf)? {
             if read_u32(self.as_disk().cblock(existing)?, BSIZE - 4) != ST_FILE {
@@ -149,7 +177,12 @@ impl<'a> DiskMut<'a> {
 
     /// Create a directory at `path`, and any missing directories above it.
     /// Succeeds quietly if it is already there; errors if a file holds the name.
+    /// A failure leaves the disk as it was.
     pub fn create_dir(&mut self, path: &str) -> Result<(), Error> {
+        self.all_or_nothing(|disk| disk.make_dirs(path))
+    }
+
+    fn make_dirs(&mut self, path: &str) -> Result<(), Error> {
         let parts = split_path(path)?;
         let mut parent = self.geometry().root_block();
         for name in &parts {
@@ -162,8 +195,13 @@ impl<'a> DiskMut<'a> {
     /// Remove the file or directory at `path`, freeing every block it held.
     ///
     /// A directory must be empty; removing one with children would orphan them,
-    /// and silently leaking blocks is worse than refusing.
+    /// and silently leaking blocks is worse than refusing. A failure leaves the
+    /// disk as it was.
     pub fn delete(&mut self, path: &str) -> Result<(), Error> {
+        self.all_or_nothing(|disk| disk.remove(path))
+    }
+
+    fn remove(&mut self, path: &str) -> Result<(), Error> {
         let (parent, leaf) = self.parent_of(path, false)?;
         let Some(hdr) = self.as_disk().lookup(parent, &leaf)? else {
             return Err(Error::NotFound {
