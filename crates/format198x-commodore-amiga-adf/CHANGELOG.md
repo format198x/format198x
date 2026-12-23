@@ -18,7 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(commodore-amiga-adf)* write names with accented letters
+- Names can hold any ISO-8859-1 character, so a file such as `Español.info` can
+  be written as well as read
+  ([#268](https://github.com/format198x/format198x/issues/268)).
+
+### Changed
+
+- The limit of 30, and the length in `Error::InvalidName`, count characters and
+  not bytes.
+- `master` and `master_fs` write the program's name into `startup-sequence` as
+  ISO-8859-1.
 
 ## [0.3.12](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.11...format198x-commodore-amiga-adf-v0.3.12) - 2026-12-23
 
