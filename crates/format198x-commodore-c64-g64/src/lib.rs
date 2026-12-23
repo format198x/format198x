@@ -295,6 +295,10 @@ impl std::error::Error for G64WriteError {}
 /// emitted). The `max_track_length` field is honoured, but raised to fit the
 /// longest track if a written track outgrew it.
 ///
+/// Three things in a file are not kept: the filler between tracks, a speed
+/// value on a slot with no track, and the `EXT` block of mastering data (write
+/// splice, bit cell size and so on) that KryoFlux's DTC adds after the tables.
+///
 /// # Errors
 ///
 /// Returns [`G64WriteError`] when [`parse`] would reject the result or read it
