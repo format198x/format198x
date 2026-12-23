@@ -26,11 +26,16 @@ const HEADER_SECTOR: u8 = 0;
 /// One parsed directory entry from a `D81` image.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct D81DirectoryEntry {
-    /// Entry name decoded to plain text.
+    /// Entry name, one character per PETSCII byte, so every name reads and
+    /// writes back exactly. Unshifted letters, digits and most punctuation
+    /// are ASCII. Shifted letters are U+00C1 to U+00DA, not `a` to `z`.
+    /// Only the `$A0` padding is removed: spaces before it, and anything
+    /// after an earlier `$A0`, are part of the name.
     pub name: String,
     /// CBM DOS file type.
     pub file_type: D81FileType,
-    /// First data track.
+    /// First data track. It is 0 for an entry with no data, which some disks
+    /// use as a separator in the directory.
     pub start_track: u8,
     /// First data sector.
     pub start_sector: u8,
@@ -45,9 +50,9 @@ pub struct D81DirectoryEntry {
 /// Parsed `D81` directory information.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct D81Directory {
-    /// Disk name from the header sector.
+    /// Disk name from the header sector, in the same form as an entry name.
     pub disk_name: String,
-    /// Two-byte disk id.
+    /// Two-byte disk id, one character per byte.
     pub disk_id: String,
     /// Parsed directory entries.
     pub entries: Vec<D81DirectoryEntry>,
@@ -143,7 +148,7 @@ pub fn parse_directory(bytes: &[u8]) -> Result<D81Directory, D81ParseError> {
     let header = sector(bytes, HEADER_TRACK, HEADER_SECTOR)?;
     // Header block: disk name at $04-$13 ($A0-padded), disk id at $16-$17.
     let disk_name = decode_petscii_name(&header[0x04..0x14]);
-    let disk_id = decode_petscii_name(&header[0x16..0x18]);
+    let disk_id = decode_petscii(&header[0x16..0x18]);
 
     let mut entries = Vec::new();
     let mut visited = vec![false; total_sector_count()];
@@ -168,7 +173,7 @@ pub fn parse_directory(bytes: &[u8]) -> Result<D81Directory, D81ParseError> {
             let start_sector = dir_sector[slot + 4];
             let blocks = u16::from_le_bytes([dir_sector[slot + 30], dir_sector[slot + 31]]);
 
-            if file_type_byte == 0 || start_track == 0 {
+            if file_type_byte == 0 {
                 continue;
             }
 
@@ -204,7 +209,7 @@ pub fn extract_first_prg(bytes: &[u8]) -> Result<D81Program, D81ParseError> {
     let entry = directory
         .entries
         .iter()
-        .find(|entry| matches!(entry.file_type, D81FileType::Prg))
+        .find(|entry| matches!(entry.file_type, D81FileType::Prg) && entry.start_track != 0)
         .ok_or(D81ParseError::NoLoadableEntries)?;
 
     let data = read_sector_chain(bytes, entry.start_track, entry.start_sector)?;
@@ -260,14 +265,13 @@ const TRACK_SECTOR_COUNTS: [u8; 80] = [40; 80];
 /// One failure while mastering a `D81` image.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum D81WriteError {
-    /// A disk or file name exceeds 16 bytes, contains a character outside
-    /// `A-Z`, `a-z`, `0-9` and space, or ends in a space (the reader drops
-    /// trailing spaces).
+    /// A disk or file name is over 16 characters, holds a character above
+    /// U+00FF, or ends in U+00A0, which is the padding.
     InvalidName {
         /// The rejected name.
         name: String,
     },
-    /// The disk id is not exactly two ASCII letters or digits.
+    /// The disk id is not exactly two characters, each up to U+00FF.
     InvalidId,
     /// The files need more blocks than the disk has free.
     DiskFull,
@@ -280,9 +284,9 @@ impl core::fmt::Display for D81WriteError {
         match self {
             Self::InvalidName { name } => write!(
                 f,
-                "D81 name {name:?} must be at most 16 of A-Z, a-z, 0-9 and space, and must not end in a space"
+                "D81 name {name:?} must be at most 16 characters up to U+00FF, and must not end in U+00A0"
             ),
-            Self::InvalidId => write!(f, "D81 disk id must be two of A-Z, a-z and 0-9"),
+            Self::InvalidId => write!(f, "D81 disk id must be two characters up to U+00FF"),
             Self::DiskFull => write!(f, "files do not fit the 3160 free blocks of a D81"),
             Self::DirectoryFull => write!(f, "a D81 directory holds at most 296 files"),
         }
@@ -297,20 +301,22 @@ const FILE_INTERLEAVE: u8 = 1;
 const DIRECTORY_INTERLEAVE: u8 = 1;
 
 fn encode_name(name: &str, width: usize) -> Result<Vec<u8>, D81WriteError> {
-    let raw = name.as_bytes();
-    // A trailing space reads back trimmed, so such a name would not round-trip.
-    // This also refuses an all-space name.
-    if raw.len() > width
-        || raw.last() == Some(&b' ')
-        || !raw.iter().all(|b| b.is_ascii_alphanumeric() || *b == b' ')
-    {
-        return Err(D81WriteError::InvalidName {
-            name: name.to_owned(),
-        });
+    let invalid = || D81WriteError::InvalidName {
+        name: name.to_owned(),
+    };
+    let mut field = petscii_bytes(name).ok_or_else(invalid)?;
+    // A trailing $A0 is padding, so it would not read back.
+    if field.len() > width || field.last() == Some(&PADDING) {
+        return Err(invalid());
     }
-    let mut field = raw.to_vec();
-    field.resize(width, 0xA0);
+    field.resize(width, PADDING);
     Ok(field)
+}
+
+/// The bytes of a name held as one character per byte, or `None` if a
+/// character is above U+00FF.
+fn petscii_bytes(name: &str) -> Option<Vec<u8>> {
+    name.chars().map(|c| u8::try_from(c).ok()).collect()
 }
 
 /// Free-sector map for mastering, one flag per sector.
@@ -395,10 +401,9 @@ pub fn master(
     files: &[D81Program],
 ) -> Result<Vec<u8>, D81WriteError> {
     let name_field = encode_name(disk_name, 16)?;
-    let id = disk_id.as_bytes();
-    if id.len() != 2 || !id.iter().all(u8::is_ascii_alphanumeric) {
-        return Err(D81WriteError::InvalidId);
-    }
+    let id = petscii_bytes(disk_id)
+        .filter(|id| id.len() == 2)
+        .ok_or(D81WriteError::InvalidId)?;
     if files.len() > 296 {
         return Err(D81WriteError::DirectoryFull);
     }
@@ -481,7 +486,7 @@ pub fn master(
     header[2] = b'D';
     header[4..20].copy_from_slice(&name_field);
     header[20..22].fill(0xA0);
-    header[22..24].copy_from_slice(id);
+    header[22..24].copy_from_slice(&id);
     header[24] = 0xA0;
     header[25..27].copy_from_slice(b"3D");
     header[27..29].fill(0xA0);
@@ -497,7 +502,7 @@ pub fn master(
         }
         bam[2] = b'D';
         bam[3] = !b'D';
-        bam[4..6].copy_from_slice(id);
+        bam[4..6].copy_from_slice(&id);
         bam[6] = 0xC0;
         for (t, row) in alloc.used[half * 40..half * 40 + 40].iter().enumerate() {
             let entry = &mut bam[16 + t * 6..22 + t * 6];
@@ -609,20 +614,21 @@ const fn total_sector_count() -> usize {
     TRACK_COUNT as usize * SECTORS_PER_TRACK as usize
 }
 
+/// The byte that pads a name to its field.
+const PADDING: u8 = 0xA0;
+
+/// A name, one character per byte, without its padding.
 fn decode_petscii_name(bytes: &[u8]) -> String {
-    let mut text = String::with_capacity(bytes.len());
-    for &byte in bytes {
-        let ch = match byte {
-            0x00 | 0xA0 | 0x20 => ' ',
-            0x30..=0x39 | 0x41..=0x5A => char::from(byte),
-            0x61..=0x7A => char::from(byte),
-            0xC1..=0xDA => char::from(byte - 0x80),
-            0xE1..=0xFA => char::from(byte - 0x80),
-            _ => '?',
-        };
-        text.push(ch);
-    }
-    text.trim_end().to_owned()
+    let end = bytes
+        .iter()
+        .rposition(|&byte| byte != PADDING)
+        .map_or(0, |last| last + 1);
+    decode_petscii(&bytes[..end])
+}
+
+/// Every byte as the character with the same number.
+fn decode_petscii(bytes: &[u8]) -> String {
+    bytes.iter().copied().map(char::from).collect()
 }
 
 #[cfg(test)]
@@ -899,7 +905,7 @@ mod tests {
 
     #[test]
     fn rejects_names_and_ids_outside_the_d64_contract() {
-        for name in ["A NAME OVER 16 CHARS", "BAD!", "é"] {
+        for name in ["A NAME OVER 16 CHARS", "€", "PAD\u{A0}"] {
             assert!(matches!(
                 master(name, "AB", &[]),
                 Err(D81WriteError::InvalidName { .. })
@@ -909,7 +915,7 @@ mod tests {
                 Err(D81WriteError::InvalidName { .. })
             ));
         }
-        for id in ["", "A", "ABC", "A ", "é"] {
+        for id in ["", "A", "ABC", "€A"] {
             assert_eq!(master("OK", id, &[]), Err(D81WriteError::InvalidId));
         }
         assert!(master("MiXeD 123", "a1", &[program("ABCDEFGHIJKLMNOP", 1)]).is_ok());
@@ -937,26 +943,46 @@ mod tests {
     }
 
     #[test]
-    fn rejects_names_ending_in_a_space() {
-        // The reader trims trailing spaces, so these would not read back the same.
-        for name in ["E ", " ", "  ", "AB "] {
-            assert!(
-                matches!(
-                    master(name, "AB", &[]),
-                    Err(D81WriteError::InvalidName { .. })
-                ),
-                "disk name {name:?}"
-            );
-            assert!(
-                matches!(
-                    master("OK", "AB", &[program(name, 1)]),
-                    Err(D81WriteError::InvalidName { .. })
-                ),
-                "file name {name:?}"
-            );
+    fn every_byte_of_a_name_reads_and_writes_back() {
+        for byte in 0..=255u8 {
+            let c = char::from(byte);
+            for name in [format!("{c}AB"), format!("A{c}B"), format!("AB{c}")] {
+                let result = master(&name, &format!("{c}1"), &[program(&name, 1)]);
+                if name.ends_with('\u{A0}') {
+                    // This is the padding, so it would not read back.
+                    assert!(matches!(result, Err(D81WriteError::InvalidName { .. })));
+                    continue;
+                }
+                let directory = parse_directory(&result.expect("masters")).expect("parses");
+                assert_eq!(directory.disk_name, name);
+                assert_eq!(directory.disk_id, format!("{c}1"));
+                assert_eq!(directory.entries[0].name, name);
+            }
         }
-        // A leading space or an empty name still reads back the same.
-        assert!(master(" E", "AB", &[program(" F", 1)]).is_ok());
-        assert!(master("", "AB", &[program("", 1)]).is_ok());
+        // Spaces before the padding belong to the name, and a name may be empty.
+        for name in ["", " ", "AB ", " AB"] {
+            let image = master(name, "AB", &[program(name, 1)]).expect("masters");
+            let directory = parse_directory(&image).expect("parses");
+            assert_eq!(directory.disk_name, name);
+            assert_eq!(directory.entries[0].name, name);
+        }
+    }
+
+    #[test]
+    fn an_entry_with_no_data_is_listed_but_not_read() {
+        let mut image =
+            master("DISK", "AB", &[program("-----", 1), program("REAL", 5)]).expect("masters");
+        let (track, sector_num) = (40, 3);
+        let mut block: [u8; SECTOR_SIZE] = read_sector(&image, track, sector_num)
+            .expect("directory")
+            .try_into()
+            .expect("a sector");
+        block[3] = 0;
+        write_sector(&mut image, track, sector_num, &block).expect("writes");
+        let directory = parse_directory(&image).expect("parses");
+        assert_eq!(directory.entries.len(), 2);
+        assert_eq!(directory.entries[0].name, "-----");
+        assert_eq!(directory.entries[0].start_track, 0);
+        assert_eq!(extract_first_prg(&image).expect("reads").name, "REAL");
     }
 }

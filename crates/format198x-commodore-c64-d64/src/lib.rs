@@ -7,24 +7,34 @@
 
 const D64_STANDARD_SIZE: usize = 174_848;
 const D64_STANDARD_WITH_ERROR_INFO_SIZE: usize = 175_531;
+const D64_40_TRACK_SIZE: usize = 196_608;
+const D64_40_TRACK_WITH_ERROR_INFO_SIZE: usize = 197_376;
 const SECTOR_SIZE: usize = 256;
 const DIRECTORY_TRACK: u8 = 18;
 const DIRECTORY_START_SECTOR: u8 = 1;
 const BAM_TRACK: u8 = 18;
 const BAM_SECTOR: u8 = 0;
-const TRACK_SECTOR_COUNTS: [u8; 35] = [
+/// Sectors on each track. The 1541 formats 35; some tools go on to 40.
+const TRACK_SECTOR_COUNTS: [u8; 40] = [
     21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 19, 19, 19, 19, 19, 19, 19,
-    18, 18, 18, 18, 18, 18, 17, 17, 17, 17, 17,
+    18, 18, 18, 18, 18, 18, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17,
 ];
+/// The tracks on a disk the 1541 formats itself.
+const STANDARD_TRACKS: usize = 35;
 
 /// One parsed directory entry from a `D64` image.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct D64DirectoryEntry {
-    /// Entry name decoded to plain text.
+    /// Entry name, one character per PETSCII byte, so every name reads and
+    /// writes back exactly. Unshifted letters, digits and most punctuation
+    /// are ASCII. Shifted letters are U+00C1 to U+00DA, not `a` to `z`.
+    /// Only the `$A0` padding is removed: spaces before it, and anything
+    /// after an earlier `$A0`, are part of the name.
     pub name: String,
     /// CBM DOS file type.
     pub file_type: D64FileType,
-    /// First data track.
+    /// First data track. It is 0 for an entry with no data, which some disks
+    /// use as a separator in the directory.
     pub start_track: u8,
     /// First data sector.
     pub start_sector: u8,
@@ -39,9 +49,9 @@ pub struct D64DirectoryEntry {
 /// Parsed `D64` directory information.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct D64Directory {
-    /// Disk name from the BAM sector.
+    /// Disk name from the BAM sector, in the same form as an entry name.
     pub disk_name: String,
-    /// Two-byte disk id, when present.
+    /// Two-byte disk id, one character per byte.
     pub disk_id: String,
     /// Parsed directory entries.
     pub entries: Vec<D64DirectoryEntry>,
@@ -75,7 +85,7 @@ pub enum D64ParseError {
     /// The image is not one of the currently supported standard sizes.
     UnsupportedSize { actual: usize },
 
-    /// One track number was outside the standard 35-track image.
+    /// One track number was outside the image.
     InvalidTrack { track: u8 },
 
     /// One sector number was outside the track's valid range.
@@ -136,7 +146,7 @@ pub fn parse_directory(bytes: &[u8]) -> Result<D64Directory, D64ParseError> {
 
     let bam = sector(bytes, BAM_TRACK, BAM_SECTOR)?;
     let disk_name = decode_petscii_name(&bam[0x90..0xA0]);
-    let disk_id = decode_petscii_name(&bam[0xA2..0xA4]);
+    let disk_id = decode_petscii(&bam[0xA2..0xA4]);
 
     let mut entries = Vec::new();
     let mut visited = vec![false; total_sector_count()];
@@ -161,7 +171,7 @@ pub fn parse_directory(bytes: &[u8]) -> Result<D64Directory, D64ParseError> {
             let start_sector = dir_sector[slot + 4];
             let blocks = u16::from_le_bytes([dir_sector[slot + 30], dir_sector[slot + 31]]);
 
-            if file_type_byte == 0 || start_track == 0 {
+            if file_type_byte == 0 {
                 continue;
             }
 
@@ -197,7 +207,7 @@ pub fn extract_first_prg(bytes: &[u8]) -> Result<D64Program, D64ParseError> {
     let entry = directory
         .entries
         .iter()
-        .find(|entry| matches!(entry.file_type, D64FileType::Prg))
+        .find(|entry| matches!(entry.file_type, D64FileType::Prg) && entry.start_track != 0)
         .ok_or(D64ParseError::NoLoadableEntries)?;
 
     let data = read_sector_chain(bytes, entry.start_track, entry.start_sector)?;
@@ -208,11 +218,12 @@ pub fn extract_first_prg(bytes: &[u8]) -> Result<D64Program, D64ParseError> {
     })
 }
 
-/// Returns the number of sectors on one standard 35-track `D64` track.
+/// Returns the number of sectors on one `D64` track, from 1 to 40. Tracks 36
+/// to 40 exist only on a 40-track image.
 ///
 /// # Errors
 ///
-/// Returns an error if the track is outside the supported 35-track range.
+/// Returns an error if the track is 0 or above 40.
 pub fn sectors_in_track(track: u8) -> Result<u8, D64ParseError> {
     if track == 0 || usize::from(track) > TRACK_SECTOR_COUNTS.len() {
         return Err(D64ParseError::InvalidTrack { track });
@@ -248,7 +259,7 @@ pub fn write_sector(
     data: &[u8; SECTOR_SIZE],
 ) -> Result<(), D64ParseError> {
     validate_d64_size(bytes)?;
-    let offset = sector_offset(track, sector_num)?;
+    let offset = sector_in(bytes, track, sector_num)?;
     bytes[offset..offset + SECTOR_SIZE].copy_from_slice(data);
     Ok(())
 }
@@ -256,14 +267,13 @@ pub fn write_sector(
 /// One failure while mastering a `D64` image.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum D64WriteError {
-    /// A disk or file name is too long, holds a character that would not
-    /// read back the same (only `A-Z`, `a-z`, `0-9` and space do), or ends in
-    /// a space (the reader drops trailing spaces).
+    /// A disk or file name is over 16 characters, holds a character above
+    /// U+00FF, or ends in U+00A0, which is the padding.
     InvalidName {
         /// The rejected name.
         name: String,
     },
-    /// The disk id is not exactly two such characters.
+    /// The disk id is not exactly two characters, each up to U+00FF.
     InvalidId,
     /// The files need more blocks than the disk has free.
     DiskFull,
@@ -276,9 +286,9 @@ impl core::fmt::Display for D64WriteError {
         match self {
             Self::InvalidName { name } => write!(
                 f,
-                "D64 name {name:?} must be at most 16 of A-Z, a-z, 0-9 and space, and must not end in a space"
+                "D64 name {name:?} must be at most 16 characters up to U+00FF, and must not end in U+00A0"
             ),
-            Self::InvalidId => write!(f, "D64 disk id must be two of A-Z, a-z and 0-9"),
+            Self::InvalidId => write!(f, "D64 disk id must be two characters up to U+00FF"),
             Self::DiskFull => write!(f, "files do not fit the 664 free blocks of a D64"),
             Self::DirectoryFull => write!(f, "a D64 directory holds at most 144 files"),
         }
@@ -293,20 +303,22 @@ const FILE_INTERLEAVE: u8 = 10;
 const DIRECTORY_INTERLEAVE: u8 = 3;
 
 fn encode_name(name: &str, width: usize) -> Result<Vec<u8>, D64WriteError> {
-    let raw = name.as_bytes();
-    // A trailing space reads back trimmed, so such a name would not round-trip.
-    // This also refuses an all-space name.
-    if raw.len() > width
-        || raw.last() == Some(&b' ')
-        || !raw.iter().all(|b| b.is_ascii_alphanumeric() || *b == b' ')
-    {
-        return Err(D64WriteError::InvalidName {
-            name: name.to_owned(),
-        });
+    let invalid = || D64WriteError::InvalidName {
+        name: name.to_owned(),
+    };
+    let mut field = petscii_bytes(name).ok_or_else(invalid)?;
+    // A trailing $A0 is padding, so it would not read back.
+    if field.len() > width || field.last() == Some(&PADDING) {
+        return Err(invalid());
     }
-    let mut field = raw.to_vec();
-    field.resize(width, 0xA0);
+    field.resize(width, PADDING);
     Ok(field)
+}
+
+/// The bytes of a name held as one character per byte, or `None` if a
+/// character is above U+00FF.
+fn petscii_bytes(name: &str) -> Option<Vec<u8>> {
+    name.chars().map(|c| u8::try_from(c).ok()).collect()
 }
 
 /// Free-sector map for mastering, one flag per sector.
@@ -317,7 +329,7 @@ struct Allocator {
 impl Allocator {
     fn new() -> Self {
         Self {
-            used: TRACK_SECTOR_COUNTS
+            used: TRACK_SECTOR_COUNTS[..STANDARD_TRACKS]
                 .iter()
                 .map(|&n| vec![false; usize::from(n)])
                 .collect(),
@@ -389,10 +401,9 @@ pub fn master(
     files: &[D64Program],
 ) -> Result<Vec<u8>, D64WriteError> {
     let name_field = encode_name(disk_name, 16)?;
-    let id = disk_id.as_bytes();
-    if id.len() != 2 || !id.iter().all(u8::is_ascii_alphanumeric) {
-        return Err(D64WriteError::InvalidId);
-    }
+    let id = petscii_bytes(disk_id)
+        .filter(|id| id.len() == 2)
+        .ok_or(D64WriteError::InvalidId)?;
     if files.len() > 144 {
         return Err(D64WriteError::DirectoryFull);
     }
@@ -485,7 +496,7 @@ pub fn master(
     bam[0x90..0xA0].copy_from_slice(&name_field);
     bam[0xA0] = 0xA0;
     bam[0xA1] = 0xA0;
-    bam[0xA2..0xA4].copy_from_slice(id);
+    bam[0xA2..0xA4].copy_from_slice(&id);
     bam[0xA4] = 0xA0;
     bam[0xA5] = b'2';
     bam[0xA6] = b'A';
@@ -557,14 +568,26 @@ fn read_sector_chain(
 
 fn validate_d64_size(bytes: &[u8]) -> Result<(), D64ParseError> {
     match bytes.len() {
-        D64_STANDARD_SIZE | D64_STANDARD_WITH_ERROR_INFO_SIZE => Ok(()),
+        D64_STANDARD_SIZE
+        | D64_STANDARD_WITH_ERROR_INFO_SIZE
+        | D64_40_TRACK_SIZE
+        | D64_40_TRACK_WITH_ERROR_INFO_SIZE => Ok(()),
         actual => Err(D64ParseError::UnsupportedSize { actual }),
     }
 }
 
 fn sector(bytes: &[u8], track: u8, sector_num: u8) -> Result<&[u8], D64ParseError> {
-    let offset = sector_offset(track, sector_num)?;
+    let offset = sector_in(bytes, track, sector_num)?;
     Ok(&bytes[offset..offset + SECTOR_SIZE])
+}
+
+/// Where a sector starts, if this image has that track.
+fn sector_in(bytes: &[u8], track: u8, sector_num: u8) -> Result<usize, D64ParseError> {
+    // Without this, track 36 of a 35-track image would land in its error table.
+    if usize::from(track) > STANDARD_TRACKS && bytes.len() < D64_40_TRACK_SIZE {
+        return Err(D64ParseError::InvalidTrack { track });
+    }
+    sector_offset(track, sector_num)
 }
 
 fn sector_offset(track: u8, sector_num: u8) -> Result<usize, D64ParseError> {
@@ -602,20 +625,21 @@ const fn total_sector_count() -> usize {
     total
 }
 
+/// The byte that pads a name to its field.
+const PADDING: u8 = 0xA0;
+
+/// A name, one character per byte, without its padding.
 fn decode_petscii_name(bytes: &[u8]) -> String {
-    let mut text = String::with_capacity(bytes.len());
-    for &byte in bytes {
-        let ch = match byte {
-            0x00 | 0xA0 | 0x20 => ' ',
-            0x30..=0x39 | 0x41..=0x5A => char::from(byte),
-            0x61..=0x7A => char::from(byte),
-            0xC1..=0xDA => char::from(byte - 0x80),
-            0xE1..=0xFA => char::from(byte - 0x80),
-            _ => '?',
-        };
-        text.push(ch);
-    }
-    text.trim_end().to_owned()
+    let end = bytes
+        .iter()
+        .rposition(|&byte| byte != PADDING)
+        .map_or(0, |last| last + 1);
+    decode_petscii(&bytes[..end])
+}
+
+/// Every byte as the character with the same number.
+fn decode_petscii(bytes: &[u8]) -> String {
+    bytes.iter().copied().map(char::from).collect()
 }
 
 /// The README's examples, run as doctests.
@@ -641,6 +665,7 @@ mod tests {
         let mut bam = [0u8; SECTOR_SIZE];
         bam[0] = 18;
         bam[1] = 1;
+        bam[0x90..0xA0].fill(PADDING);
         bam[0x90..0x98].copy_from_slice(b"DEMO DIS");
         bam[0x98] = b'K';
         bam[0xA2..0xA4].copy_from_slice(b"42");
@@ -650,6 +675,7 @@ mod tests {
         directory[2] = 0x82;
         directory[3] = 1;
         directory[4] = 0;
+        directory[5..21].fill(PADDING);
         directory[5..10].copy_from_slice(b"HELLO");
         directory[30..32].copy_from_slice(&(1u16).to_le_bytes());
         put_sector(
@@ -701,9 +727,10 @@ mod tests {
         assert_eq!(sectors_in_track(18), Ok(19));
         assert_eq!(sectors_in_track(25), Ok(18));
         assert_eq!(sectors_in_track(31), Ok(17));
+        assert_eq!(sectors_in_track(40), Ok(17));
         assert_eq!(
-            sectors_in_track(36),
-            Err(D64ParseError::InvalidTrack { track: 36 })
+            sectors_in_track(41),
+            Err(D64ParseError::InvalidTrack { track: 41 })
         );
     }
 
@@ -855,7 +882,7 @@ mod tests {
     #[test]
     fn mastering_rejects_what_cannot_be_written() {
         assert!(matches!(
-            master("BAD!", "AB", &[]),
+            master("€", "AB", &[]),
             Err(D64WriteError::InvalidName { .. })
         ));
         assert_eq!(master("OK", "A", &[]), Err(D64WriteError::InvalidId));
@@ -875,26 +902,69 @@ mod tests {
     }
 
     #[test]
-    fn rejects_names_ending_in_a_space() {
-        // The reader trims trailing spaces, so these would not read back the same.
-        for name in ["E ", " ", "  ", "AB "] {
-            assert!(
-                matches!(
-                    master(name, "AB", &[]),
-                    Err(D64WriteError::InvalidName { .. })
-                ),
-                "disk name {name:?}"
-            );
-            assert!(
-                matches!(
-                    master("OK", "AB", &[program(name, 1)]),
-                    Err(D64WriteError::InvalidName { .. })
-                ),
-                "file name {name:?}"
-            );
+    fn every_byte_of_a_name_reads_and_writes_back() {
+        for byte in 0..=255u8 {
+            let c = char::from(byte);
+            for name in [format!("{c}AB"), format!("A{c}B"), format!("AB{c}")] {
+                let result = master(&name, &format!("{c}1"), &[program(&name, 1)]);
+                if name.ends_with('\u{A0}') {
+                    // This is the padding, so it would not read back.
+                    assert!(matches!(result, Err(D64WriteError::InvalidName { .. })));
+                    continue;
+                }
+                let directory = parse_directory(&result.expect("masters")).expect("parses");
+                assert_eq!(directory.disk_name, name);
+                assert_eq!(directory.disk_id, format!("{c}1"));
+                assert_eq!(directory.entries[0].name, name);
+            }
         }
-        // A leading space or an empty name still reads back the same.
-        assert!(master(" E", "AB", &[program(" F", 1)]).is_ok());
-        assert!(master("", "AB", &[program("", 1)]).is_ok());
+        // Spaces before the padding belong to the name, and a name may be empty.
+        for name in ["", " ", "AB ", " AB"] {
+            let image = master(name, "AB", &[program(name, 1)]).expect("masters");
+            let directory = parse_directory(&image).expect("parses");
+            assert_eq!(directory.disk_name, name);
+            assert_eq!(directory.entries[0].name, name);
+        }
+    }
+
+    #[test]
+    fn an_entry_with_no_data_is_listed_but_not_read() {
+        let mut image =
+            master("DISK", "AB", &[program("-----", 1), program("REAL", 5)]).expect("masters");
+        let (track, sector_num) = (18, 1);
+        let mut block: [u8; SECTOR_SIZE] = read_sector(&image, track, sector_num)
+            .expect("directory")
+            .try_into()
+            .expect("a sector");
+        block[3] = 0;
+        write_sector(&mut image, track, sector_num, &block).expect("writes");
+        let directory = parse_directory(&image).expect("parses");
+        assert_eq!(directory.entries.len(), 2);
+        assert_eq!(directory.entries[0].name, "-----");
+        assert_eq!(directory.entries[0].start_track, 0);
+        assert_eq!(extract_first_prg(&image).expect("reads").name, "REAL");
+    }
+
+    #[test]
+    fn forty_track_images_reach_track_40() {
+        let sector = [0x5A; SECTOR_SIZE];
+        for (size, last) in [
+            (D64_STANDARD_SIZE, 35),
+            (D64_STANDARD_WITH_ERROR_INFO_SIZE, 35),
+            (D64_40_TRACK_SIZE, 40),
+            (D64_40_TRACK_WITH_ERROR_INFO_SIZE, 40),
+        ] {
+            let mut image = master("DISK", "AB", &[program("FILE", 5)]).expect("masters");
+            image.resize(size, 0);
+            assert_eq!(extract_first_prg(&image).expect("reads").data.len(), 5);
+            write_sector(&mut image, last, 16, &sector).expect("the last sector writes");
+            assert_eq!(read_sector(&image, last, 16), Ok(&sector[..]));
+            let past = last + 1;
+            let refused = Err(D64ParseError::InvalidTrack { track: past });
+            assert_eq!(read_sector(&image, past, 0), refused);
+            let before = image.clone();
+            assert!(write_sector(&mut image, past, 0, &sector).is_err());
+            assert_eq!(image, before);
+        }
     }
 }

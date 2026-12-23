@@ -29,12 +29,12 @@ fn chain(image: &[u8], mut track: u8, mut sector: u8) -> Vec<u8> {
 fuzz_target!(|data: &[u8]| {
     use format198x_commodore_c64_d81 as d81;
     let mut u = Unstructured::new(data);
-    let disk_name = args::alnum_name(&mut u, 18);
-    let disk_id = args::alnum_name(&mut u, 3);
+    let disk_name = args::petscii_name(&mut u, 18);
+    let disk_id = args::petscii_name(&mut u, 3);
     let count = args::len(&mut u, 12);
     let mut files = Vec::new();
     for _ in 0..count {
-        let name = args::alnum_name(&mut u, 18);
+        let name = args::petscii_name(&mut u, 18);
         let size = if args::flag(&mut u) { 3000 } else { 800_000 };
         let data = args::payload(&mut u, size);
         files.push(d81::D81Program {
@@ -44,18 +44,15 @@ fuzz_target!(|data: &[u8]| {
         });
     }
     let mastered = tap!(d81::master(&disk_name, &disk_id, &files));
-    // Documented (master `# Errors`): a name that ends in a space reads back trimmed, so it is
+    // Documented (InvalidName): a name that ends in U+00A0 would lose it as padding, so it is
     // refused (as InvalidName, unless another limit, such as a full disk, is hit first).
-    let trailing_space = disk_name.ends_with(' ') || files.iter().any(|f| f.name.ends_with(' '));
-    if trailing_space {
-        assert!(
-            mastered.is_err(),
-            "a name ending in a space must be refused"
-        );
+    let padded = |name: &str| name.ends_with('\u{A0}');
+    if padded(&disk_name) || files.iter().any(|f| padded(&f.name)) {
+        assert!(mastered.is_err(), "a name ending in padding was written");
     }
     if let Ok(image) = mastered {
         let dir = d81::parse_directory(&image).expect("mastered image has a readable directory");
-        // The docs: names are 16 characters, A-Z a-z 0-9 and space, padded with 0xA0.
+        // The docs: names are up to 16 characters, one for each byte, padded with 0xA0.
         assert_eq!(dir.disk_id, disk_id, "disk id reads back");
         assert_eq!(dir.entries.len(), files.len(), "entry count");
         for (entry, file) in dir.entries.iter().zip(&files) {

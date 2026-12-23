@@ -15,9 +15,11 @@ assert_eq!(extract_first_prg(&disk)?.data, [1, 8, 0]);
 `master` creates a standard 819,200-byte DOS `3D` image, with closed PRG
 entries in the supplied order. It includes every payload byte (including
 the load address), recomputes block counts, and reserves track 40 from
-file data. Names use D64's restricted ASCII contract (up to 16 letters,
-digits or spaces); IDs are two ASCII letters or digits. The existing reader trims trailing
-spaces from names. It creates only
+file data. Names hold one character per PETSCII
+byte, up to 16, so every name reads and writes back exactly: unshifted
+letters are `A` to `Z`, and shifted ones are U+00C1 to U+00DA. IDs are two
+such characters. Entries with no data, which some disks use as separators,
+are listed with a start track of 0. It creates only
 the root directory; it does not edit existing images, create REL files or
 create partitions.
 

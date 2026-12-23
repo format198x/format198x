@@ -11,9 +11,8 @@ use libfuzzer_sys::arbitrary::Unstructured;
 use libfuzzer_sys::fuzz_target;
 
 fn name(u: &mut Unstructured<'_>, max: usize) -> String {
-    // The format takes A-Z, 0-9 and space only: other characters must be refused. A name
-    // ending in a space is refused too, since the reader trims it.
-    args::name_from(u, max, b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ")
+    // Any byte can be in a name. A name ending in a space is refused, since that is padding.
+    args::petscii_name(u, max)
 }
 
 fuzz_target!(|data: &[u8]| {
@@ -25,8 +24,7 @@ fuzz_target!(|data: &[u8]| {
             for program in &programs {
                 probe!(program.prg_bytes().len());
             }
-            // Re-encode what was read. Names read back with `?` for characters the writer
-            // refuses, and the tape name is not exposed, so only a clean re-encode is checked.
+            // Re-encode what was read. A program that runs past $FFFF is refused.
             if let Ok(bytes) = tap!(t64::encode("TAPE", &programs)) {
                 let again = t64::extract_programs(&bytes).expect("re-encoded T64 reads");
                 assert_eq!(again, programs, "programs differ after re-encoding");
