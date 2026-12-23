@@ -6,6 +6,14 @@
 const HEADER_LEN: usize = 0x40;
 const ENTRY_LEN: usize = 0x20;
 
+/// The signatures found at the start of real files. C64S wrote the last two,
+/// and VICE accepts the same three.
+const SIGNATURES: [&[u8]; 3] = [
+    b"C64 tape image file",
+    b"C64S tape file",
+    b"C64S tape image file",
+];
+
 /// One loadable program entry extracted from a `T64` container.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct T64Program {
@@ -121,7 +129,7 @@ fn validate_header(bytes: &[u8]) -> Result<usize, T64ParseError> {
             actual: bytes.len(),
         });
     }
-    if !bytes[..32].starts_with(b"C64 tape image file") {
+    if !SIGNATURES.iter().any(|sig| bytes.starts_with(sig)) {
         return Err(T64ParseError::InvalidSignature);
     }
     Ok(u16::from_le_bytes([bytes[0x24], bytes[0x25]]) as usize)
@@ -364,6 +372,21 @@ mod tests {
         assert_eq!(program.end_address, 0x0804);
         assert_eq!(program.data, vec![0x11, 0x22, 0x33]);
         assert_eq!(program.prg_bytes(), vec![0x01, 0x08, 0x11, 0x22, 0x33]);
+    }
+
+    #[test]
+    fn reads_every_signature_c64s_wrote() {
+        for signature in [
+            &b"C64S tape image file"[..],
+            b"C64S tape file\r\nDemo tape\x1a......",
+            b"C64 tape image file\r\n",
+        ] {
+            let mut image = make_t64(b"HELLO", 0x0801, &[0x11]);
+            image[..32].fill(0);
+            image[..signature.len()].copy_from_slice(signature);
+            let program = extract_first_program(&image).expect("signature should be accepted");
+            assert_eq!(program.data, vec![0x11]);
+        }
     }
 
     /// Build a T64 with two type-1 program entries back to back.
