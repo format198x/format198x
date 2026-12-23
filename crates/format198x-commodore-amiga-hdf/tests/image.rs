@@ -135,7 +135,8 @@ fn rejects_invalid_or_conflicting_paths() {
         ".",
         "DH0:file",
         "a\0b",
-        "é",
+        "€",
+        "a\u{80}b",
     ] {
         assert!(volume.add_file(path, b"").is_err(), "{path:?}");
     }

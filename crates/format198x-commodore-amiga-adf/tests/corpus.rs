@@ -103,15 +103,9 @@ fn replacing_a_file_on_a_real_disk_leaves_the_rest_alone() {
             let (name, contents, _) = names[pick];
             let new: Vec<u8> = contents.iter().flatten().map(|byte| !byte).collect();
             let mut changed = image.clone();
-            let result =
-                DiskMut::open(&mut changed).and_then(|mut disk| disk.write_file(name, &new));
-            // The writer takes ASCII names only, and must then change nothing.
-            if matches!(result, Err(Error::InvalidName { .. })) && !name.is_ascii() {
-                assert!(changed == image, "{}: {name}", path.display());
-                println!("name refused: {}: {name}", path.display());
-                continue;
-            }
-            result.unwrap_or_else(|error| panic!("{}: {name}: {error}", path.display()));
+            DiskMut::open(&mut changed)
+                .and_then(|mut disk| disk.write_file(name, &new))
+                .unwrap_or_else(|error| panic!("{}: {name}: {error}", path.display()));
             let disk = Disk::open(&changed).expect("opens");
             let report = disk.check();
             assert!(report.is_sound(), "{}: {name}: {report}", path.display());

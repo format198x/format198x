@@ -47,6 +47,7 @@ Checked on 2026-12-23.
 | ADF | 0.3.10 | 2 | Replacing a file leaves the others alone | Pass | Our tests |
 | ADF | 0.3.11 | 2 | Replacing a file says what it drops | Pass since 0.3.11 ([#249](https://github.com/format198x/format198x/issues/249)) | Our tests |
 | ADF | 0.3.12 | 2 | Replacing a file on 210 different period disks leaves the rest alone | Pass since 0.3.12 ([#261](https://github.com/format198x/format198x/issues/261), [#262](https://github.com/format198x/format198x/issues/262)) | Local files, not in CI |
+| ADF | 0.3.13 | 2 | Names in ISO-8859-1 are written as AmigaDOS stores them | Pass since 0.3.13 ([#268](https://github.com/format198x/format198x/issues/268)) | amitools, both ways, in CI; and 113 files with accented names replaced on 15 Commodore system disks, not in CI |
 | ADF | 0.3.12 | 2 | A change that fails leaves the disk as it was | Pass since 0.3.12 ([#263](https://github.com/format198x/format198x/issues/263)) | Our tests |
 
 Level 0 means no independent tool has been compared with the crate, so PRG,
@@ -77,7 +78,7 @@ SCR, Koala and iNES rest on our own reading of the format.
 | | | IPF, DMS, zip and gzip files | `UnsupportedContainer` |
 | | | Any other size, including 82-cylinder images (923,648 bytes) | `Corrupt` |
 | | | On writing, a disk whose bitmap is marked invalid, missing or damaged | `Corrupt` |
-| | | On writing, a name with characters outside ASCII, though such names are read | `InvalidName` |
+| | | On writing, a name over 30 characters, or with a character outside ISO-8859-1 | `InvalidName` |
 
 ## Details worth knowing
 

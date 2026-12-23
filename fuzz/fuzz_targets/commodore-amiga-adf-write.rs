@@ -18,9 +18,9 @@ fn path(u: &mut Unstructured<'_>) -> String {
     let depth = 1 + args::len(u, 2);
     let mut parts = Vec::new();
     for _ in 0..depth {
-        let part = match args::len(u, 9) {
+        let part = match args::len(u, 11) {
             0 => args::name(u, 34),
-            n => ["a", "A", "b", "B", "dir", "DIR", "s", "c"][n % 8].to_owned(),
+            n => ["a", "A", "b", "B", "dir", "DIR", "s", "c", "é", "É"][n % 10].to_owned(),
         };
         parts.push(part);
     }
@@ -112,7 +112,8 @@ fn single(u: &mut Unstructured<'_>) {
         files.insert(name.clone(), exe);
         files.insert(
             "s/startup-sequence".to_owned(),
-            format!("{name}\n").into_bytes(),
+            // The script is ISO-8859-1, like the name on disk.
+            name.chars().map(|c| c as u8).chain([b'\n']).collect(),
         );
         assert_sound(&image, &volume, &files);
     }

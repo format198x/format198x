@@ -52,7 +52,8 @@
 //! to any depth, and a tree too large for the disk is a typed error
 //! rather than a corrupt image. International volumes (`DOS\2`/`DOS\3`, as on
 //! Workbench 3.0) are read, with their Latin-1 name folding; the writer makes
-//! `DOS\0`/`DOS\1`. Directory-cache and long-name volumes (`DOS\4` to
+//! `DOS\0`/`DOS\1`. Names are ISO-8859-1, so `Español` can be written as well
+//! as read. Directory-cache and long-name volumes (`DOS\4` to
 //! `DOS\7`) are reported as [`Error::UnsupportedFilesystem`]. This crate
 //! writes individual floppies. `format198x-commodore-amiga-hdf` writes hard
 //! disk images.
