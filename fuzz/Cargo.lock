@@ -116,7 +116,7 @@ version = "0.1.1"
 
 [[package]]
 name = "format198x-commodore-c128-d71"
-version = "0.1.2"
+version = "0.2.0"
 
 [[package]]
 name = "format198x-commodore-c64-art-studio"
@@ -132,11 +132,11 @@ version = "0.2.0"
 
 [[package]]
 name = "format198x-commodore-c64-d64"
-version = "0.1.1"
+version = "0.2.0"
 
 [[package]]
 name = "format198x-commodore-c64-d81"
-version = "0.1.2"
+version = "0.2.0"
 
 [[package]]
 name = "format198x-commodore-c64-g64"
@@ -156,11 +156,11 @@ version = "0.1.0"
 
 [[package]]
 name = "format198x-commodore-c64-t64"
-version = "0.2.1"
+version = "0.3.0"
 
 [[package]]
 name = "format198x-commodore-c64-tap"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "format198x-commodore-vic-20-crt"
