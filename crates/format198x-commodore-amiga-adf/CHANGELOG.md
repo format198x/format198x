@@ -18,7 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(commodore-amiga-adf)* stop a corrupt file size reserving 4 GB
+- `Disk::read` no longer reserves memory for whatever size a file's header
+  claims. A corrupt header could make it ask for 4 GB; it now reserves no more
+  than the file's blocks can hold. It still returns `Error::Corrupt` for such
+  a file.
 
 ## [0.3.9](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.8...format198x-commodore-amiga-adf-v0.3.9) - 2026-12-22
 
