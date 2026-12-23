@@ -18,7 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(commodore-amiga-adf)* open 82-cylinder disk images
+- Open 82-cylinder double-density images (923,648 bytes), as many magazine disks
+  were imaged, with the new `DD_82` geometry
+  ([#267](https://github.com/format198x/format198x/issues/267)).
+- `Geometry::volume` gives the part of the media AmigaDOS mounts: the first 80
+  cylinders. Files are read and written there only, and a change leaves any
+  later cylinders as they were.
 
 ## [0.3.13](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.12...format198x-commodore-amiga-adf-v0.3.13) - 2026-12-23
 

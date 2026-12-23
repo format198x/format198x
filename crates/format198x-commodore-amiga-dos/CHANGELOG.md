@@ -4,7 +4,9 @@
 
 ### Added
 
-- *(commodore-amiga-adf)* open 82-cylinder disk images
+- `VolumeWriter::open_within` and `format_within` handle a volume that is shorter
+  than its image, and never write past it
+  ([#267](https://github.com/format198x/format198x/issues/267)).
 
 ## [0.1.2](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-dos-v0.1.1...format198x-commodore-amiga-dos-v0.1.2) - 2026-12-23
 
