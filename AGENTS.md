@@ -17,10 +17,11 @@ User-facing overview is in [`README.md`](README.md).
 
 ## Where a format comes from
 
-A format crate is not started here. It graduates here from the project that
-first needed it, once it has a standalone consumer — see
+A new format starts here, with its first consumer named in its decision
+record. A format whose code already sits in another project graduates here once
+it has a standalone consumer — see
 the 198x family's decision *A format graduates out of the project that first needed it* (private; not part of this repository).
-Before adding a crate, check that the format has left its originating project
+Before moving such a crate, check that it is leaving its originating project
 for a reason that decision recognises. Emu198x's `format-*` layouts are the
 exception: since 2026-10-25 they all move here, second reader or not
 ([`decisions/emu198x-layouts-graduate-together.md`](decisions/emu198x-layouts-graduate-together.md)).
