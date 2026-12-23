@@ -1,4 +1,5 @@
-//! Typed errors for [`crate::decode`] and [`crate::Header::from_payload`].
+//! Typed errors for [`crate::decode`], [`crate::Header::from_payload`] and
+//! [`crate::encode`].
 //!
 //! Following the sibling codecs' shape (`format198x-sinclair-zx-spectrum-scr`'s
 //! `error.rs`), with the variants this format can actually produce: TAP has no
@@ -61,3 +62,30 @@ impl core::fmt::Display for DecodeError {
 }
 
 impl std::error::Error for DecodeError {}
+
+/// Why blocks could not be written as a TAP file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum EncodeError {
+    /// A block is longer on tape than its two-byte length field can say.
+    BlockTooLong {
+        /// Which block, counting from zero.
+        index: usize,
+        /// Its length on tape: the flag, the payload and any parity byte.
+        len: usize,
+    },
+}
+
+impl core::fmt::Display for EncodeError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::BlockTooLong { index, len } => write!(
+                f,
+                "TAP block {index} is {len} bytes on tape; the format allows at most {}",
+                u16::MAX
+            ),
+        }
+    }
+}
+
+impl std::error::Error for EncodeError {}

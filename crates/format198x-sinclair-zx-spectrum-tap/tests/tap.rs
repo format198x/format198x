@@ -15,7 +15,7 @@ const REFERENCE: &[u8] = include_bytes!("fixtures/sjasmplus-code.tap");
 #[test]
 fn encoding_reproduces_a_real_tape() {
     let header = Header::new(HeaderKind::Code, "name", 4, 0x8000, 0x8000);
-    let tape = encode(&[header.block(), TapBlock::data(vec![1, 2, 3, 4])]);
+    let tape = encode(&[header.block(), TapBlock::data(vec![1, 2, 3, 4])]).expect("fits");
     assert_eq!(tape, REFERENCE);
 }
 
@@ -42,7 +42,7 @@ fn parity_covers_the_flag_and_the_payload() {
     let block = TapBlock::data(vec![0x01, 0x08]);
     assert_eq!(block.parity(), 0xFF ^ 0x01 ^ 0x08);
     assert_eq!(
-        encode(&[block]),
+        encode(&[block]).expect("fits"),
         vec![0x04, 0x00, 0xFF, 0x01, 0x08, 0xFF ^ 0x01 ^ 0x08]
     );
 }
@@ -55,7 +55,7 @@ fn encode_then_decode_round_trips() {
         Header::new(HeaderKind::Code, "toolongtotruncate", 4, 0x8000, 0x8000).block(),
         TapBlock::data(vec![0xDE, 0xAD, 0xBE, 0xEF]),
     ];
-    let decoded = decode(&encode(&blocks)).expect("round trip");
+    let decoded = decode(&encode(&blocks).expect("fits")).expect("round trip");
     assert_eq!(decoded.len(), blocks.len());
     for (read, built) in decoded.iter().zip(&blocks) {
         assert_eq!((read.flag, &read.data), (built.flag, &built.data));
@@ -72,7 +72,7 @@ fn encode_then_decode_round_trips() {
 fn a_real_tape_survives_decode_and_encode() {
     let blocks = decode(REFERENCE).expect("a real tape decodes");
     assert!(blocks.iter().all(TapBlock::parity_ok));
-    assert_eq!(encode(&blocks), REFERENCE);
+    assert_eq!(encode(&blocks).expect("fits"), REFERENCE);
 }
 
 /// A block whose payload no longer matches its parity is what a damaged tape
@@ -93,7 +93,7 @@ fn a_damaged_block_stays_damaged() {
         Parity::Stored(REFERENCE[REFERENCE.len() - 1])
     );
     assert_ne!(blocks[1].written_parity(), Some(blocks[1].parity()));
-    assert_eq!(encode(&blocks), damaged);
+    assert_eq!(encode(&blocks).expect("fits"), damaged);
 
     let on_tape = blocks[1].tape_bytes();
     assert_eq!(
@@ -109,12 +109,15 @@ fn a_built_block_gets_the_correct_parity_unless_told_otherwise() {
     let mut block = TapBlock::new(DATA_FLAG, vec![1, 2, 3, 4]);
     assert_eq!(block.parity, Parity::Computed);
     assert!(block.parity_ok());
-    assert_eq!(encode(&[block.clone()]).last(), Some(&block.parity()));
+    assert_eq!(
+        encode(&[block.clone()]).expect("fits").last(),
+        Some(&block.parity())
+    );
 
     block.parity = Parity::Stored(block.parity() ^ 0xFF);
     assert!(!block.parity_ok());
     assert_eq!(
-        encode(&[block.clone()]).last(),
+        encode(&[block.clone()]).expect("fits").last(),
         Some(&(block.parity() ^ 0xFF))
     );
 }
@@ -136,7 +139,7 @@ fn a_block_with_no_parity_byte_keeps_none() {
     // A flag and its parity, by contrast, is an empty block the ROM accepts.
     assert_eq!(blocks[1].parity, Parity::Stored(0xFF));
     assert!(blocks[1].parity_ok());
-    assert_eq!(encode(&blocks), tape);
+    assert_eq!(encode(&blocks).expect("fits"), tape);
 }
 
 /// Ten bytes is what the field holds: a shorter name is space-padded, a longer
@@ -168,7 +171,7 @@ fn a_truncated_block_is_refused() {
 
 #[test]
 fn a_stray_byte_after_the_last_block_is_refused() {
-    let mut tape = encode(&[TapBlock::data(vec![1])]);
+    let mut tape = encode(&[TapBlock::data(vec![1])]).expect("fits");
     tape.push(0x00);
     assert!(matches!(
         decode(&tape).expect_err("odd byte"),

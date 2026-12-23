@@ -61,14 +61,14 @@ fn tape(s: &mut Seeds) {
         t::TapBlock::new(0x80, vec![]),
         t::TapBlock::new(0x07, noise(3000, 6)),
     ];
-    let mut zero_len = t::encode(&std[..2]);
+    let mut zero_len = t::encode(&std[..2]).expect("encode");
     zero_len.extend_from_slice(&[0, 0]);
     s.target(
         "sinclair-zx-spectrum-tap",
         |b| t::decode(b).is_ok(),
         vec![
-            ("standard", t::encode(&std)),
-            ("odd-blocks", t::encode(&odd)),
+            ("standard", t::encode(&std).expect("encode")),
+            ("odd-blocks", t::encode(&odd).expect("encode")),
             ("zero-length-block", zero_len),
             ("empty", Vec::new()),
         ],

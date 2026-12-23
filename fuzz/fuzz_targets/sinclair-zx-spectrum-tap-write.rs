@@ -17,17 +17,7 @@ fuzz_target!(|data: &[u8]| {
     if reparse {
         if let Ok(blocks) = tap!(tap::decode(rest)) {
             // Decoding skips zero-length blocks, so compare the blocks, not the bytes.
-            let bytes = tap::encode(&blocks);
-            // Documented (encode): only blocks whose flag, payload and parity fit a 16-bit length
-            // round trip. `encode` has no error path, so a larger block is silently written with its
-            // length wrapped and the file no longer decodes. Such tapes only get the no-panic check.
-            if blocks
-                .iter()
-                .any(|b| b.tape_bytes().len() > usize::from(u16::MAX))
-            {
-                probe!(tap::decode(&bytes));
-                return;
-            }
+            let bytes = tap::encode(&blocks).expect("a decoded tape fits");
             assert_eq!(tap::decode(&bytes).as_deref(), Ok(&blocks[..]));
         }
         return;
@@ -52,17 +42,21 @@ fuzz_target!(|data: &[u8]| {
         };
         blocks.push(tap::TapBlock::new(flag, payload).with_parity(parity));
     }
-    let bytes = tap::encode(&blocks);
-    // Documented (encode): only blocks whose flag, payload and parity fit a 16-bit length
-    // round trip. `encode` has no error path, so a larger block is silently written with its
-    // length wrapped and the file no longer decodes. Such tapes only get the no-panic check.
-    if blocks
+    // Documented (encode `# Errors`): the first block whose flag, payload and parity do not
+    // fit a 16-bit length is refused.
+    let too_long = blocks
         .iter()
-        .any(|b| b.tape_bytes().len() > usize::from(u16::MAX))
-    {
-        probe!(tap::decode(&bytes));
-        return;
-    }
+        .map(|b| b.tape_bytes().len())
+        .enumerate()
+        .find(|&(_, len)| len > usize::from(u16::MAX));
+    let bytes = match (tap!(tap::encode(&blocks)), too_long) {
+        (Ok(bytes), None) => bytes,
+        (Err(error), Some((index, len))) => {
+            assert_eq!(error, tap::EncodeError::BlockTooLong { index, len });
+            return;
+        }
+        (result, _) => panic!("encode gave {result:?} for longest block {too_long:?}"),
+    };
     let decoded = tap::decode(&bytes).expect("the crate's own TAP decodes");
     assert_eq!(decoded.len(), blocks.len(), "block count");
     for (back, block) in decoded.iter().zip(&blocks) {
@@ -100,10 +94,12 @@ fuzz_target!(|data: &[u8]| {
         (back.kind, back.length, back.param1, back.param2),
         (kind, length, p1, p2)
     );
-    if name.is_ascii() {
-        // The name field is ten bytes, space padded: longer names are cut, and the trailing
-        // padding is not part of the name.
-        let expected: String = name.chars().take(tap::NAME_LEN).collect();
-        assert_eq!(back.name, expected.trim_end(), "header name");
-    }
+    // The name field is ten bytes, space padded: longer names are cut, trailing spaces are not
+    // part of the name, and a char with no byte is written as `?`.
+    let expected: String = name
+        .chars()
+        .map(|c| if u32::from(c) > 0xFF { '?' } else { c })
+        .take(tap::NAME_LEN)
+        .collect();
+    assert_eq!(back.name, expected.trim_end_matches(' '), "header name");
 });

@@ -97,7 +97,7 @@ fn tzxlist_lists_the_tapes_this_crate_writes() {
     let scratch = Scratch::new("list");
     let tape = scratch.path("ours.tap");
     let blocks = blocks();
-    std::fs::write(&tape, encode(&blocks)).expect("our tape");
+    std::fs::write(&tape, encode(&blocks).expect("fits")).expect("our tape");
 
     let listing = run("TZXLIST", "tzxlist", &[text(&tape)]);
     let expected: Vec<(usize, Option<bool>)> = blocks
@@ -128,7 +128,7 @@ fn tapes_libspectrum_rewrites_come_back_byte_for_byte() {
     let ours = scratch.path("ours.tap");
     let tzx = scratch.path("via.tzx");
     let theirs = scratch.path("theirs.tap");
-    let bytes = encode(&blocks());
+    let bytes = encode(&blocks()).expect("fits");
     std::fs::write(&ours, &bytes).expect("our tape");
 
     run("TAPECONV", "tapeconv", &[text(&ours), text(&tzx)]);

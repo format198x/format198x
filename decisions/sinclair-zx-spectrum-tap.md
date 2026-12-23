@@ -66,6 +66,18 @@ can take a `.tap` file for another format:
 None of these files gets a witness here. This crate's refusal of a real
 Warajevo or TZX file is correct.
 
+**A header name is bytes, not text.** `Header::name` holds one `char` per
+byte, with the same number. Reading names as UTF-8 damaged any byte above
+`$7F`, where the Spectrum has graphics and BASIC keywords (#247). Mapping them
+to the Unicode characters they look like was not chosen: keywords are several
+letters long, so names would no longer be ten characters. Only spaces are
+trimmed.
+
+**A block the length field cannot describe is refused.** `encode` used to
+write the length cut to 16 bits, which made a corrupt file with no error
+(#248). A second function that checks was not chosen, because the unchecked one
+would stay the obvious one to call.
+
 ## The corpus
 
 The TOSEC ZX Spectrum `[TAP]` folders, from every category

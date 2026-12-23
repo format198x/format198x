@@ -32,10 +32,10 @@ Checked on 2026-12-23.
 | iNES and NES 2.0 | 0.1.1 | 0 | 335 different real files write back unchanged | Pass | Local files, not in CI |
 | iNES and NES 2.0 | 0.1.1 | 0 | Rebuilding with `encode` says what it drops | Pass since 0.1.1 ([#242](https://github.com/format198x/format198x/issues/242)) | Our tests |
 | iNES | 0.1.1 | 0 | Text left in an old header is not read as a mapper number | Pass since 0.1.1 ([#241](https://github.com/format198x/format198x/issues/241)) | NESdev wiki, "iNES" |
-| TAP | 0.3.0 | 2 | Every byte survives a read and write, or is refused, apart from zero-length entries | Pass | Our tests |
+| TAP | 0.4.0 | 2 | Every byte survives a read and write, or is refused, apart from zero-length entries | Pass | Our tests |
 | TAP | 0.3.0 | 2 | Real tapes write back unchanged, and agree with Fuse's `tzxlist` | Pass, not re-run here | [Decision record](../decisions/sinclair-zx-spectrum-tap.md#the-corpus) |
-| TAP | 0.3.0 | 2 | Every name survives the header reader | Fail: [#247](https://github.com/format198x/format198x/issues/247) | Our tests, and 2 real tapes |
-| TAP | 0.3.0 | 2 | A block too long for the format is refused | Fail: [#248](https://github.com/format198x/format198x/issues/248) | Our tests |
+| TAP | 0.4.0 | 2 | Every name survives the header reader | Pass since 0.4.0 ([#247](https://github.com/format198x/format198x/issues/247)) | Our tests, and 2 real tapes |
+| TAP | 0.4.0 | 2 | A block too long for the format is refused | Pass since 0.4.0 ([#248](https://github.com/format198x/format198x/issues/248)) | Our tests |
 | SNA | 0.2.0 | 2 | Every header byte survives, apart from the unused interrupt bits | Pass | Our tests |
 | SNA | 0.2.0 | 2 | Memory and the 128K fields survive | Pass | Our tests |
 | SNA | 0.2.0 | 2 | Damaged files are refused | Pass | Our tests |
@@ -64,6 +64,7 @@ SCR, Koala and iNES rest on our own reading of the format.
 | | | A header that asks for more ROM than the file holds | `Truncated`, or an overflow error |
 | TAP | Any run of blocks, with any flag and any parity byte, right or wrong | A block that runs past the end of the file | `Truncated` |
 | | | One byte left over at the end | `TrailingByte` |
+| | | On writing, a block over 65,535 bytes with its flag and parity | `BlockTooLong` |
 | SNA | 48K, and 128K with any paged bank | Under 49,179 bytes | `TooShort` |
 | | | 128K fields or banks missing | `TruncatedExtension` |
 | | | Bytes after a 128K snapshot | `TrailingData` |
@@ -83,9 +84,9 @@ SCR, Koala and iNES rest on our own reading of the format.
 - **iNES** has two ways to write. `InesImage::to_bytes` keeps the whole file.
   `encode` builds a new one from parts, so it drops the VS System bit, the PRG
   RAM count, the PAL bit and anything after the CHR ROM.
-- **TAP** drops zero-length entries, as `encode`'s documentation says. The
-  blocks keep every other byte, so only code that goes through `Header` meets
-  the name defect.
+- **TAP** drops zero-length entries, as `encode`'s documentation says.
+  Header names keep every byte; those above `$7F` are Spectrum graphics and
+  keywords, not Unicode text.
 - **SNA** keeps one bit of the interrupt byte, IFF2, and clears the rest, as
   `encode`'s documentation says.
 - **ILBM** keeps the image and not the file. Colour cycling, hotspots, text,
@@ -100,12 +101,6 @@ The checks marked "Our tests" make their own input, listed in each crate's
 
 ```sh
 cargo test --test preservation
-```
-
-Checks for a known defect are ignored until it is fixed. To see them fail:
-
-```sh
-cargo test -p format198x-sinclair-zx-spectrum-tap --test preservation -- --ignored
 ```
 
 The check for text in an old iNES header is with that crate's reader tests:
