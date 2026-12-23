@@ -78,6 +78,8 @@ impl Volume {
     /// [`DD`](crate::DD), the 880 KB floppy every Amiga can read; pass
     /// [`HD`](crate::HD) for the 1.76 MB one an A3000/A4000 HD drive writes.
     ///
+    /// [`DD_82`](crate::DD_82) adds two blank cylinders after a DD volume.
+    ///
     /// Only the block count and the root block's position change — the volume
     /// structure, the boot block and both filesystems are identical either way.
     pub fn set_geometry(&mut self, geometry: Geometry) -> &mut Self {

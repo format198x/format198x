@@ -48,6 +48,7 @@ Checked on 2026-12-23.
 | ADF | 0.3.11 | 2 | Replacing a file says what it drops | Pass since 0.3.11 ([#249](https://github.com/format198x/format198x/issues/249)) | Our tests |
 | ADF | 0.3.12 | 2 | Replacing a file on 210 different period disks leaves the rest alone | Pass since 0.3.12 ([#261](https://github.com/format198x/format198x/issues/261), [#262](https://github.com/format198x/format198x/issues/262)) | Local files, not in CI |
 | ADF | 0.3.13 | 2 | Names in ISO-8859-1 are written as AmigaDOS stores them | Pass since 0.3.13 ([#268](https://github.com/format198x/format198x/issues/268)) | amitools, both ways, in CI; and 113 files with accented names replaced on 15 Commodore system disks, not in CI |
+| ADF | 0.3.14 | 2 | On an 82-cylinder image, files read as amitools reads them, and a change leaves the last two cylinders alone | Pass since 0.3.14 ([#267](https://github.com/format198x/format198x/issues/267)) | Our tests, and 18 sound magazine disks, not in CI |
 | ADF | 0.3.12 | 2 | A change that fails leaves the disk as it was | Pass since 0.3.12 ([#263](https://github.com/format198x/format198x/issues/263)) | Our tests |
 
 Level 0 means no independent tool has been compared with the crate, so PRG,
@@ -74,9 +75,9 @@ SCR, Koala and iNES rest on our own reading of the format.
 | ILBM | 1 to 8 planes, up to 4,096 by 4,096 pixels, with or without ByteRun1 | More planes, other compression, or an empty image | `Unsupported` |
 | | | Larger images | `DimensionsTooLarge` |
 | | | Damaged or incomplete files | `BadMagic`, `Truncated`, `MissingChunk` or `Corrupt` |
-| ADF | Double and high density; OFS and FFS, including international volumes, which are read and changed but not created | Directory-cache and long-name volumes (`DOS\4` to `DOS\7`) | `UnsupportedFilesystem` |
+| ADF | Double and high density, and 82-cylinder double density (923,648 bytes); OFS and FFS, including international volumes, which are read and changed but not created | Directory-cache and long-name volumes (`DOS\4` to `DOS\7`) | `UnsupportedFilesystem` |
 | | | IPF, DMS, zip and gzip files | `UnsupportedContainer` |
-| | | Any other size, including 82-cylinder images (923,648 bytes) | `Corrupt` |
+| | | Any other size | `Corrupt` |
 | | | On writing, a disk whose bitmap is marked invalid, missing or damaged | `Corrupt` |
 | | | On writing, a name over 30 characters, or with a character outside ISO-8859-1 | `InvalidName` |
 
@@ -96,6 +97,10 @@ SCR, Koala and iNES rest on our own reading of the format.
   `encode`'s documentation says.
 - **ILBM** keeps the image and not the file. Colour cycling, hotspots, text,
   masks and any other chunk are dropped. The crate documentation has the list.
+- **ADF** reads the filesystem from the first 80 cylinders, whatever the image
+  holds, because that is what AmigaDOS mounts. amitools refuses an 82-cylinder
+  image, so it was given the first 80 cylinders to compare: all 1,060 files
+  matched.
 - **ADF** changes a disk in place. A replaced file is a new file, so its old
   comment, date and protection bits go. A change that fails puts every byte
   back.
@@ -176,7 +181,8 @@ The files that were not checked:
 - **Koala:** 16 have the right length but load at `$9000`, `$4400` or `$2000`.
   Candidates were chosen by length, so these may be other programs' files.
 - **ILBM:** three hold compressed rows that do not fit the picture's width.
-- **ADF:** 54 are refused: 23 for their size (21 of them 82-cylinder images),
+- **ADF:** 54 are refused: 23 for their size (21 of them 82-cylinder images, accepted since
+  0.3.14),
   21 have no valid root block, 6 use a directory cache and 4 are not AmigaDOS
   disks. Another 33 already had faults that `check` reports, so a change could
   not be judged.

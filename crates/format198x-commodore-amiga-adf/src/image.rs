@@ -91,7 +91,8 @@ impl<'a> Image<'a> {
         Self { bytes, geometry }
     }
 
-    /// Open a raw ADF image, accepting either DD or HD.
+    /// Open a raw ADF image: [`DD`](crate::DD), [`HD`](crate::HD) or
+    /// [`DD_82`](crate::DD_82).
     ///
     /// A file in another disk-image container — IPF, DMS, a zip, a gzipped
     /// `.adz` — is named as what it is ([`Error::UnsupportedContainer`]) rather
@@ -182,8 +183,8 @@ pub struct ImageMut<'a> {
 }
 
 impl<'a> ImageMut<'a> {
-    /// Open a raw ADF image for writing, accepting either DD or HD. Rejects the
-    /// same things [`Image::open`] rejects.
+    /// Open a raw ADF image for writing. Accepts and rejects what
+    /// [`Image::open`] does.
     pub fn open(bytes: &'a mut [u8]) -> Result<Self, Error> {
         let geometry = geometry_of(bytes)?;
         Ok(ImageMut { bytes, geometry })

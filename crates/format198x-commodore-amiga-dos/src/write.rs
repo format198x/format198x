@@ -4,8 +4,20 @@ use crate::{Error, FileSystem};
 const RESERVED: u32 = 2;
 const BITMAP_BITS: u32 = (BSIZE as u32 - 4) * 8;
 
+const NOT_ONE_BITMAP: Error = Error::InvalidVolume {
+    what: "expected a whole-block volume with one bitmap",
+};
+
+/// How many blocks `bytes` holds, if it holds no part block.
+fn whole_blocks(bytes: &[u8]) -> Result<u32, Error> {
+    if !bytes.len().is_multiple_of(BSIZE) {
+        return Err(NOT_ONE_BITMAP);
+    }
+    u32::try_from(bytes.len() / BSIZE).map_err(|_| NOT_ONE_BITMAP)
+}
+
 /// A bounded, single-bitmap AmigaDOS block volume. Block numbers are relative
-/// to this slice, so writes cannot reach the container's other blocks.
+/// to this slice, and writes stay within the volume's own blocks.
 pub struct VolumeWriter<'a> {
     bytes: &'a mut [u8],
     fs: FileSystem,
@@ -27,7 +39,23 @@ impl<'a> VolumeWriter<'a> {
     /// Refuses a volume whose bitmap is marked invalid, missing or damaged,
     /// since blocks it offers as free may be in use.
     pub fn open(bytes: &'a mut [u8], fs: FileSystem, intl: bool) -> Result<Self, Error> {
-        let mut disk = Self::unformatted(bytes, fs, intl)?;
+        let blocks = whole_blocks(bytes)?;
+        Self::open_within(bytes, blocks, fs, intl)
+    }
+
+    /// Like [`open`](Self::open), for a volume that is the first `blocks`
+    /// blocks of `bytes`. What follows the volume is never written.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`open`](Self::open) does, or when `bytes` is too short.
+    pub fn open_within(
+        bytes: &'a mut [u8],
+        blocks: u32,
+        fs: FileSystem,
+        intl: bool,
+    ) -> Result<Self, Error> {
+        let mut disk = Self::unformatted(bytes, blocks, fs, intl)?;
         let root = block(disk.bytes, disk.root());
         let invalid = |what| Err(Error::InvalidVolume { what });
         if read_u32(root, BSIZE - 200) != u32::MAX {
@@ -51,16 +79,15 @@ impl<'a> VolumeWriter<'a> {
 
     /// Check the size only, and put the bitmap where [`format`](Self::format)
     /// does, just after the root.
-    fn unformatted(bytes: &'a mut [u8], fs: FileSystem, intl: bool) -> Result<Self, Error> {
-        let blocks = bytes.len() / BSIZE;
-        if !bytes.len().is_multiple_of(BSIZE)
-            || !(6..=(RESERVED + BITMAP_BITS) as usize).contains(&blocks)
-        {
-            return Err(Error::InvalidVolume {
-                what: "expected a whole-block volume with one bitmap",
-            });
+    fn unformatted(
+        bytes: &'a mut [u8],
+        blocks: u32,
+        fs: FileSystem,
+        intl: bool,
+    ) -> Result<Self, Error> {
+        if !(6..=RESERVED + BITMAP_BITS).contains(&blocks) || blocks > whole_blocks(bytes)? {
+            return Err(NOT_ONE_BITMAP);
         }
-        let blocks = blocks as u32;
         let after_root = ((blocks - 1 + RESERVED) >> 1) + 1;
         Ok(Self {
             bytes,
@@ -75,11 +102,27 @@ impl<'a> VolumeWriter<'a> {
     /// Clear and format a bounded partition. Reserved boot blocks contain the
     /// DOS type and otherwise zeroes. A floppy can install its own bootstrap.
     pub fn format(bytes: &'a mut [u8], label: &str, fs: FileSystem) -> Result<Self, Error> {
+        let blocks = whole_blocks(bytes)?;
+        Self::format_within(bytes, blocks, label, fs)
+    }
+
+    /// Like [`format`](Self::format), for a volume that is the first `blocks`
+    /// blocks of `bytes`. What follows the volume is left as it was.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`format`](Self::format) does, or when `bytes` is too short.
+    pub fn format_within(
+        bytes: &'a mut [u8],
+        blocks: u32,
+        label: &str,
+        fs: FileSystem,
+    ) -> Result<Self, Error> {
         validate_name(label, "volume name")?;
-        let mut disk = Self::unformatted(bytes, fs, false)?;
+        let mut disk = Self::unformatted(bytes, blocks, fs, false)?;
         let root = disk.root();
         let bitmap = disk.bitmap();
-        disk.bytes.fill(0);
+        disk.bytes[..blocks as usize * BSIZE].fill(0);
         disk.bytes[..4].copy_from_slice(&[b'D', b'O', b'S', fs.dos_type()]);
         {
             let b = block_mut(disk.bytes, root);
@@ -102,7 +145,7 @@ impl<'a> VolumeWriter<'a> {
         Ok(disk)
     }
 
-    /// The bounded partition bytes.
+    /// The bytes given to the writer, with anything that follows the volume.
     pub fn bytes(&self) -> &[u8] {
         self.bytes
     }
@@ -463,5 +506,34 @@ mod tests {
                 .expect("valid single-bitmap volume");
             assert_eq!(writer.free_blocks(), free);
         }
+    }
+    #[test]
+    fn a_volume_within_a_longer_image_leaves_the_rest_alone() {
+        const VOLUME: usize = 100;
+        let mut bytes = vec![0x55; (VOLUME + 10) * BSIZE];
+        let mut writer =
+            VolumeWriter::format_within(&mut bytes, VOLUME as u32, "Within", FileSystem::Ofs)
+                .expect("formats");
+        let root = writer.root();
+        // Every free block, the header's and one extension block's included.
+        let data = writer.free_blocks() as usize - 2;
+        writer
+            .place_file(root, "full", &vec![0xAA; data * 488], 0)
+            .expect("fits");
+        writer.reseal();
+        assert_eq!(writer.free_blocks(), 0);
+        assert!(writer.place_file(root, "more", b"x", 0).is_err());
+        let (volume, rest) = bytes.split_at(VOLUME * BSIZE);
+        assert!(rest.iter().all(|&byte| byte == 0x55));
+
+        // The volume is the one a slice of its own size would hold.
+        let mut alone = volume.to_vec();
+        let alone = VolumeWriter::open(&mut alone, FileSystem::Ofs, false).expect("opens");
+        assert_eq!((alone.root(), alone.free_blocks()), (root, 0));
+        let mut short = vec![0; (VOLUME - 1) * BSIZE];
+        assert!(
+            VolumeWriter::format_within(&mut short, VOLUME as u32, "Short", FileSystem::Ofs)
+                .is_err()
+        );
     }
 }

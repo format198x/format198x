@@ -136,6 +136,13 @@ the OFS/FFS block layout; only name matching changes, folding the Latin-1
 letters `0xE0`–`0xFE` except `0xF7`, as amitools does. The writer still makes
 only `DOS\0` and `DOS\1`.
 
+Amended 2026-12-23 for issue #267: 82-cylinder double-density images (923,648
+bytes) moved in. All 21 in a sample of magazine disks hold an ordinary
+80-cylinder volume, with the root at block 880 and the last two cylinders
+outside the filesystem. So the geometry keeps the physical 82 cylinders, and
+`Geometry::volume` gives the 80 that the filesystem covers. Other cylinder
+counts did not turn up and are still refused.
+
 ## Drift triggers
 
 - **"Copy the protection bits from a working disk"** — a wrong value boots fine

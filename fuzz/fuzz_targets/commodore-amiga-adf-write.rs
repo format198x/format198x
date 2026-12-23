@@ -36,7 +36,11 @@ fn fs(u: &mut Unstructured<'_>) -> adf::FileSystem {
 }
 
 fn geometry(u: &mut Unstructured<'_>) -> adf::Geometry {
-    if args::flag(u) { adf::DD } else { adf::HD }
+    match args::len(u, 2) {
+        0 => adf::DD,
+        1 => adf::HD,
+        _ => adf::DD_82,
+    }
 }
 
 /// Opens `image` and asserts the volume is sound.

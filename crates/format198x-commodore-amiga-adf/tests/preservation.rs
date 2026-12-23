@@ -1,7 +1,9 @@
 //! What reading an ADF, or changing one file on it, preserves, for
 //! `docs/preservation.md`.
 
-use format198x_commodore_amiga_adf::{Disk, DiskMut, Error, FileSystem, Image, Volume};
+use format198x_commodore_amiga_adf::{
+    DD, DD_82, Disk, DiskMut, Error, FileSystem, Image, ImageMut, Volume,
+};
 
 const BLOCK: usize = 512;
 // File header fields, from the end of the block.
@@ -219,4 +221,93 @@ fn a_failed_change_leaves_the_disk_alone() {
     writer.write_file("edit", b"after").expect("fits");
     let report = Disk::open(&image).expect("opens").check();
     assert!(report.is_sound(), "{report}");
+}
+
+/// [`disk`] as an 82-cylinder image, its last two cylinders filled with data.
+fn long_disk(fs: FileSystem) -> Vec<u8> {
+    let mut image = disk(fs);
+    let extra = DD_82.len() - DD.len();
+    image.extend((0..extra).map(|i| (i * 7 + i / 512) as u8));
+    image
+}
+
+#[test]
+fn an_82_cylinder_image_reads_as_the_80_cylinder_disk_within_it() {
+    for fs in [FileSystem::Ofs, FileSystem::Ffs] {
+        let long = long_disk(fs);
+        let opened = Disk::open(&long).expect("opens");
+        assert_eq!(opened.geometry(), DD_82);
+        assert_eq!(opened.geometry().volume(), DD);
+        assert_eq!(opened.geometry().root_block() as usize, ROOT);
+        opened.verify().expect("sound");
+        let report = opened.check();
+        assert!(report.is_sound(), "{report}");
+        let short = Disk::open(&long[..DD.len()]).expect("opens");
+        assert_eq!(
+            opened.list("").expect("lists"),
+            short.list("").expect("lists")
+        );
+        assert_eq!(opened.read("keep").expect("reads"), [7; 3000]);
+
+        // The extra cylinders are sectors like any others.
+        let image = opened.image();
+        assert_eq!(
+            image.track(80, 0).expect("reads"),
+            &long[DD.len()..][..11 * BLOCK]
+        );
+        assert!(image.sector(81, 1, 10).expect("reads") == &long[DD_82.len() - BLOCK..]);
+        assert!(image.sector(82, 0, 0).is_err());
+    }
+}
+
+#[test]
+fn changing_an_82_cylinder_image_leaves_the_extra_cylinders_alone() {
+    for (fs, capacity) in [(FileSystem::Ofs, 488), (FileSystem::Ffs, 512)] {
+        let before = long_disk(fs);
+        let mut long = before.clone();
+        let mut short = before[..DD.len()].to_vec();
+        for image in [&mut long, &mut short] {
+            let mut writer = DiskMut::open(image).expect("opens");
+            writer.write_file("edit", b"after").expect("fits");
+            // Every free block, then one more file than there is room for.
+            let free = writer.free_blocks() as usize;
+            let data = free - 1 - free / 73;
+            writer
+                .write_file("full", &vec![1; data * capacity])
+                .expect("fits");
+            assert!(matches!(
+                writer.write_file("more", &[1; 40_000]),
+                Err(Error::DiskFull { .. })
+            ));
+        }
+        assert!(long[..DD.len()] == short);
+        assert!(long[DD.len()..] == before[DD.len()..]);
+    }
+}
+
+/// AmigaDOS cannot reach the extra cylinders, so a pointer there is damage.
+#[test]
+fn a_pointer_past_the_volume_is_damage() {
+    let mut image = long_disk(FileSystem::Ofs);
+    let keep = header(&image, "keep");
+    set_word(&mut image, keep, 24 + 4 * 71, DD.blocks(), 20);
+    let opened = Disk::open(&image).expect("opens");
+    assert!(matches!(opened.read("keep"), Err(Error::Corrupt { .. })));
+    assert!(!opened.check().is_sound());
+}
+
+#[test]
+fn an_82_cylinder_disk_can_be_built_and_formatted() {
+    let mut volume = Volume::new("KEEP", FileSystem::Ofs);
+    volume.add_file("file", b"data").expect("adds");
+    let short = volume.build().expect("builds");
+    assert_eq!(short.len(), DD.len());
+    let long = volume.set_geometry(DD_82).build().expect("builds");
+    assert!(long[..DD.len()] == short);
+    assert!(long[DD.len()..].iter().all(|&byte| byte == 0));
+
+    let mut image = ImageMut::blank(DD_82);
+    image[DD.len()..].fill(9);
+    DiskMut::format(&mut image, "New", FileSystem::Ofs, false).expect("formats");
+    assert!(image[DD.len()..].iter().all(|&byte| byte == 9));
 }

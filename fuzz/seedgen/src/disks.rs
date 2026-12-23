@@ -345,7 +345,7 @@ fn adf(s: &mut Seeds) {
     };
     let big = noise(20_000, 11);
     let mut items: Vec<(String, Vec<u8>)> = Vec::new();
-    for (name, geom) in [("dd", a::DD), ("hd", a::HD)] {
+    for (name, geom) in [("dd", a::DD), ("hd", a::HD), ("dd-82", a::DD_82)] {
         for (fsn, fs) in [("ofs", a::FileSystem::Ofs), ("ffs", a::FileSystem::Ffs)] {
             let mut v = a::Volume::new("SEED", fs);
             v.set_geometry(geom).set_bootable(fsn == "ffs");

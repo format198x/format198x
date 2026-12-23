@@ -52,7 +52,8 @@ impl<'a> DiskMut<'a> {
     pub fn open(bytes: &'a mut [u8]) -> Result<Self, Error> {
         let disk = Disk::from_image(Image::open(bytes)?)?;
         let (geometry, fs, intl) = (disk.geometry(), disk.filesystem(), disk.is_international());
-        let writer = VolumeWriter::open(bytes, fs.into(), intl)?;
+        let blocks = disk.blocks();
+        let writer = VolumeWriter::open_within(bytes, blocks, fs.into(), intl)?;
         Ok(Self {
             writer,
             geometry,
@@ -62,7 +63,8 @@ impl<'a> DiskMut<'a> {
     }
 
     /// Format `bytes` as an empty volume and open it — boot block, root block
-    /// and bitmap, and nothing else.
+    /// and bitmap, and nothing else. Cylinders past the 80 AmigaDOS mounts keep
+    /// what they held.
     ///
     /// `bytes` must already be the right length for a geometry this crate
     /// knows; [`ImageMut::blank`] produces one.
@@ -82,7 +84,8 @@ impl<'a> DiskMut<'a> {
     ) -> Result<Self, Error> {
         validate_name(label, "volume name")?;
         let geometry = ImageMut::open(bytes)?.geometry();
-        let mut writer = VolumeWriter::format(bytes, label, fs.into())?;
+        let blocks = geometry.volume().blocks();
+        let mut writer = VolumeWriter::format_within(bytes, blocks, label, fs.into())?;
         write_boot_block(writer.bytes_mut(), fs, bootable);
         Ok(Self {
             writer,
@@ -287,7 +290,7 @@ impl<'a> DiskMut<'a> {
             prev = Some(cur);
             cur = read_u32(disk.cblock(cur)?, BSIZE - 16);
             guard += 1;
-            if guard > self.geometry().blocks() {
+            if guard > self.geometry().volume().blocks() {
                 return Err(Error::Corrupt {
                     what: "hash chain loop",
                 });
@@ -321,7 +324,7 @@ impl<'a> DiskMut<'a> {
                 ext.push(e);
                 e = read_u32(disk.cblock(e)?, BSIZE - 8);
                 guard += 1;
-                if guard > self.geometry().blocks() {
+                if guard > self.geometry().volume().blocks() {
                     return Err(Error::Corrupt {
                         what: "extension chain loop",
                     });
