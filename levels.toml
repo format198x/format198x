@@ -168,6 +168,10 @@ level = 0
 [jupiter-ace-ace]
 level = 0
 
+[jupiter-ace-tap]
+level = 0
+decision = "decisions/jupiter-ace-tap.md"
+
 [memotech-mtx-mtx]
 level = 0
 
