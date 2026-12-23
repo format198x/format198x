@@ -22,7 +22,7 @@ cargo fuzz run --sanitizer none commodore-c64-d64 fuzz/corpus/commodore-c64-d64 
 
 ## Inputs
 
-- `seeds/<target>/` is generated, not committed: `seedgen` builds synthetic files, including one at every size each format accepts, with the crates' own writers or minimal hand-built headers. It checks that each target's reader accepts every seed. They come to about 45 MB, which is why CI generates them on each run.
+- `seeds/<target>/` is generated, not committed: `seedgen` builds synthetic files, including one at every size each format accepts, with the crates' own writers or minimal hand-built headers. It checks that each target's reader accepts every seed. `seedgen/src/faults.rs` adds ADF, D64, D71 and D81 images with one deliberate fault each, and checks that the reader reports that fault. All the seeds come to about 115 MB, which is why CI generates them on each run.
 - `regressions/<target>/` holds minimised inputs that once crashed. Add the input with the fix, so CI replays it on every pull request.
 
 Never use real disk images, tapes or ROMs as seeds or regressions: they are usually copyrighted.
