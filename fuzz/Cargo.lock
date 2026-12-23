@@ -45,6 +45,10 @@ name = "format198x-acorn-bbc-micro-bas"
 version = "0.1.0"
 
 [[package]]
+name = "format198x-acorn-dfs"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-acorn-uef"
 version = "0.1.1"
 dependencies = [
@@ -192,6 +196,7 @@ dependencies = [
  "format198x-acorn-adfs",
  "format198x-acorn-atom-atm",
  "format198x-acorn-bbc-micro-bas",
+ "format198x-acorn-dfs",
  "format198x-acorn-uef",
  "format198x-amstrad-cpc-cassette",
  "format198x-amstrad-cpc-dsk",
@@ -286,6 +291,7 @@ dependencies = [
  "format198x-acorn-adfs",
  "format198x-acorn-atom-atm",
  "format198x-acorn-bbc-micro-bas",
+ "format198x-acorn-dfs",
  "format198x-acorn-uef",
  "format198x-amstrad-cpc-cassette",
  "format198x-amstrad-cpc-dsk",

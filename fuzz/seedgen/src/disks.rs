@@ -2,6 +2,7 @@ use crate::{Seeds, noise, runs};
 
 pub fn all(s: &mut Seeds) {
     adfs(s);
+    acorn_dfs(s);
     atr(s);
     st_and_msa(s);
     cpc(s);
@@ -34,6 +35,39 @@ fn adfs(s: &mut Seeds) {
         "acorn-adfs",
         |b| a::detect(b).is_ok() && a::root_directory(b).is_ok(),
         items,
+    );
+}
+
+fn acorn_dfs(s: &mut Seeds) {
+    use format198x_acorn_dfs as d;
+    let file = |name: &str, len: usize| d::File {
+        directory: b'$',
+        name: name.as_bytes().to_vec(),
+        load_address: 0xFFFF_1900,
+        execution_address: 0xFFFF_1900,
+        locked: len == 0,
+        data: noise(len, 5),
+    };
+    let side = d::Side {
+        title: b"SEED".to_vec(),
+        boot: d::Boot::Run,
+        files: vec![file("!BOOT", 300), file("EMPTY", 0), file("GAME", 2000)],
+        ..d::Side::new(d::FORTY_TRACKS)
+    };
+    let image = side.write().expect("dfs");
+    // Cut short after the last file, as many images are.
+    let short = image[..12 * d::SECTOR_LENGTH].to_vec();
+    s.target(
+        "acorn-dfs",
+        |b| d::Side::read(b).is_ok(),
+        vec![
+            ("two-sided.dsd", d::join_sides(&short, &short)),
+            ("files.ssd", short),
+            (
+                "blank.ssd",
+                d::Side::new(d::EIGHTY_TRACKS).write().expect("dfs")[..512].to_vec(),
+            ),
+        ],
     );
 }
 
