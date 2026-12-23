@@ -2,8 +2,7 @@
 
 This page records what happens when a crate reads a file and writes it back.
 [Issue #60](https://github.com/format198x/format198x/issues/60) asks for it,
-for the eight formats we use most. PRG, SCR, Koala and iNES are done. ADF,
-TAP, SNA and ILBM are still to do.
+for the eight formats we use most.
 
 An evidence level ([`levels.toml`](../levels.toml)) says whether something
 outside a crate agrees with it. This page asks a different question: whether
@@ -33,9 +32,24 @@ Checked on 2026-12-23.
 | iNES and NES 2.0 | 0.1.1 | 0 | 335 different real files write back unchanged | Pass | Local files, not in CI |
 | iNES and NES 2.0 | 0.1.1 | 0 | Rebuilding with `encode` says what it drops | Pass since 0.1.1 ([#242](https://github.com/format198x/format198x/issues/242)) | Our tests |
 | iNES | 0.1.1 | 0 | Text left in an old header is not read as a mapper number | Pass since 0.1.1 ([#241](https://github.com/format198x/format198x/issues/241)) | NESdev wiki, "iNES" |
+| TAP | 0.3.0 | 2 | Every byte survives a read and write, or is refused, apart from zero-length entries | Pass | Our tests |
+| TAP | 0.3.0 | 2 | Real tapes write back unchanged, and agree with Fuse's `tzxlist` | Pass, not re-run here | [Decision record](../decisions/sinclair-zx-spectrum-tap.md#the-corpus) |
+| TAP | 0.3.0 | 2 | Every name survives the header reader | Fail: [#247](https://github.com/format198x/format198x/issues/247) | Our tests, and 2 real tapes |
+| TAP | 0.3.0 | 2 | A block too long for the format is refused | Fail: [#248](https://github.com/format198x/format198x/issues/248) | Our tests |
+| SNA | 0.2.0 | 2 | Every header byte survives, apart from the unused interrupt bits | Pass | Our tests |
+| SNA | 0.2.0 | 2 | Memory and the 128K fields survive | Pass | Our tests |
+| SNA | 0.2.0 | 2 | Damaged files are refused | Pass | Our tests |
+| SNA | 0.2.0 | 2 | Real snapshots survive a write and read, and agree with Fuse's `snapdump` | Pass, not re-run here | [Decision record](../decisions/sinclair-zx-spectrum-sna.md#the-corpus) |
+| ILBM | 0.1.3 | 1 | The image, palette, viewmode and pixel aspect survive | Pass | Our tests |
+| ILBM | 0.1.4 | 1 | The documentation lists everything that is dropped | Pass since 0.1.4 ([#250](https://github.com/format198x/format198x/issues/250)) | Our tests |
+| ILBM | 0.1.3 | 1 | Period files | Unknown | |
+| ADF | 0.3.10 | 2 | Opening a disk to change it changes nothing | Pass | Our tests |
+| ADF | 0.3.10 | 2 | Replacing a file leaves the others alone | Pass | Our tests |
+| ADF | 0.3.10 | 2 | Replacing a file says what it drops | Fail: [#249](https://github.com/format198x/format198x/issues/249) | Our tests |
+| ADF | 0.3.10 | 2 | Changing a period disk | Unknown | |
 
-No independent tool has been compared with these four crates, which is what
-level 0 means.
+Level 0 means no independent tool has been compared with the crate, so PRG,
+SCR, Koala and iNES rest on our own reading of the format.
 
 ## Variants
 
@@ -48,6 +62,17 @@ level 0 means.
 | iNES and NES 2.0 | Both headers, with or without a trainer and trailing data | Under 16 bytes | `TooShort` |
 | | | No `NES` and `$1A` at the start | `BadMagic` |
 | | | A header that asks for more ROM than the file holds | `Truncated`, or an overflow error |
+| TAP | Any run of blocks, with any flag and any parity byte, right or wrong | A block that runs past the end of the file | `Truncated` |
+| | | One byte left over at the end | `TrailingByte` |
+| SNA | 48K, and 128K with any paged bank | Under 49,179 bytes | `TooShort` |
+| | | 128K fields or banks missing | `TruncatedExtension` |
+| | | Bytes after a 128K snapshot | `TrailingData` |
+| | | Two different copies of the paged bank | `DuplicateBankDiffers` |
+| ILBM | 1 to 8 planes, up to 4,096 by 4,096 pixels, with or without ByteRun1 | More planes, other compression, or an empty image | `Unsupported` |
+| | | Larger images | `DimensionsTooLarge` |
+| | | Damaged or incomplete files | `BadMagic`, `Truncated`, `MissingChunk` or `Corrupt` |
+| ADF | Double and high density; OFS and FFS, including international volumes, which are read and changed but not created | Directory-cache and long-name volumes (`DOS\4` to `DOS\7`) | `UnsupportedFilesystem` |
+| | | IPF, DMS, zip and gzip files | `UnsupportedContainer` |
 
 ## Details worth knowing
 
@@ -58,6 +83,15 @@ level 0 means.
 - **iNES** has two ways to write. `InesImage::to_bytes` keeps the whole file.
   `encode` builds a new one from parts, so it drops the VS System bit, the PRG
   RAM count, the PAL bit and anything after the CHR ROM.
+- **TAP** drops zero-length entries, as `encode`'s documentation says. The
+  blocks keep every other byte, so only code that goes through `Header` meets
+  the name defect.
+- **SNA** keeps one bit of the interrupt byte, IFF2, and clears the rest, as
+  `encode`'s documentation says.
+- **ILBM** keeps the image and not the file. Colour cycling, hotspots, text,
+  masks and any other chunk are dropped. The crate documentation has the list.
+- **ADF** changes a disk in place. A replaced file is a new file, so its old
+  comment, date and protection bits go.
 
 ## Repeating the checks
 
@@ -68,11 +102,20 @@ The checks marked "Our tests" make their own input, listed in each crate's
 cargo test --test preservation
 ```
 
+Checks for a known defect are ignored until it is fixed. To see them fail:
+
+```sh
+cargo test -p format198x-sinclair-zx-spectrum-tap --test preservation -- --ignored
+```
+
 The check for text in an old iNES header is with that crate's reader tests:
 
 ```sh
 cargo test -p format198x-nintendo-nes-ines --test parse
 ```
+
+The decision records for TAP and SNA say how to repeat their checks on real
+files.
 
 The real NES files are a private collection, mostly modern test ROMs, so they
 say little about old dumps. It holds 916 files, of which 335 are different.
