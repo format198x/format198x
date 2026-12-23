@@ -11,7 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(nintendo-nes-ines)* ignore text in an old header when reading the mapper number
+- `mapper_number` is right for old iNES files with text such as `DiskDude!`
+  in the header, where it used to be 64 too high. Following the
+  [NESdev wiki](https://www.nesdev.org/wiki/INES), byte 7's mapper bits are
+  ignored when byte 7 AND `$0C` is `$04`, or when bytes 12 to 15 are not all
+  zero. NES 2.0 files are not affected.
+- The documentation for `encode` lists the iNES header fields it writes as
+  zero, and points to `InesImage::to_bytes` for writing back a parsed file.
+
+## [0.1.0]
 
 ### Added
 
