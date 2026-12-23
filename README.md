@@ -15,6 +15,7 @@ not just the 198x projects.
 | [`format198x-acorn-adfs`](crates/format198x-acorn-adfs) | Acorn ADFS old-map floppy images — format, map, blank discs, root directory | Initial release |
 | [`format198x-acorn-atom-atm`](crates/format198x-acorn-atom-atm) | Acorn Atom `.atm` program images — read, write | Initial release |
 | [`format198x-acorn-bbc-micro-bas`](crates/format198x-acorn-bbc-micro-bas) | BBC BASIC II listings — tokenise to stored bytes, list as the BBC Micro does | Initial release |
+| [`format198x-acorn-dfs`](crates/format198x-acorn-dfs) | Acorn DFS discs for the BBC Micro, `.ssd` and `.dsd` — catalogue and files, read, write | Initial release |
 | [`format198x-acorn-uef`](crates/format198x-acorn-uef) | Acorn UEF tape images — lossless chunk container, tape chunks, BBC Micro and Electron files, gzipped or not, read, write | Initial release |
 | [`format198x-amstrad-cpc-cassette`](crates/format198x-amstrad-cpc-cassette) | Amstrad CPC cassette files, as the CPC firmware records them — headers, checked data records, read, write | Initial release |
 | [`format198x-amstrad-cpc-dsk`](crates/format198x-amstrad-cpc-dsk) | CPCEMU DSK/EDSK reading and standard Spectrum +3DOS disk writing | Initial release |

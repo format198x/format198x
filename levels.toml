@@ -11,6 +11,10 @@ level = 0
 [acorn-bbc-micro-bas]
 level = 0
 
+[acorn-dfs]
+level = 0
+decision = "decisions/acorn-dfs.md"
+
 [acorn-uef]
 level = 0
 

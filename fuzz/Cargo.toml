@@ -11,6 +11,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 
 format198x-acorn-adfs = { path = "../crates/format198x-acorn-adfs" }
+format198x-acorn-dfs = { path = "../crates/format198x-acorn-dfs" }
 format198x-acorn-atom-atm = { path = "../crates/format198x-acorn-atom-atm" }
 format198x-acorn-bbc-micro-bas = { path = "../crates/format198x-acorn-bbc-micro-bas" }
 format198x-acorn-uef = { path = "../crates/format198x-acorn-uef" }
@@ -77,6 +78,13 @@ members = ["seedgen"]
 [[bin]]
 name = "acorn-adfs"
 path = "fuzz_targets/acorn-adfs.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "acorn-dfs"
+path = "fuzz_targets/acorn-dfs.rs"
 test = false
 doc = false
 bench = false
@@ -854,6 +862,13 @@ bench = false
 [[bin]]
 name = "acorn-adfs-write"
 path = "fuzz_targets/acorn-adfs-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "acorn-dfs-write"
+path = "fuzz_targets/acorn-dfs-write.rs"
 test = false
 doc = false
 bench = false
