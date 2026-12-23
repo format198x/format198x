@@ -18,7 +18,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(sinclair-zx-spectrum-tap)* [**breaking**] keep every name byte and refuse blocks that do not fit
+- Keep every byte of a header's name. A name with a Spectrum graphic or BASIC
+  keyword in it (`$80` and above) used to come back damaged from
+  `Header::from_payload`, and `Header::block` then wrote three wrong bytes for
+  each one. ASCII names do not change
+  ([#247](https://github.com/format198x/format198x/issues/247)).
+- Refuse a block over 65,535 bytes on tape, which is 65,533 bytes of payload
+  with its flag and parity. `encode` used to cut its length to 16 bits and
+  return a corrupt file with no error
+  ([#248](https://github.com/format198x/format198x/issues/248)).
+
+### Breaking changes
+
+- `encode` returns `Result<Vec<u8>, EncodeError>`. To upgrade, handle the
+  error, or add `?`. Blocks that came from `decode` always fit.
+- `Header::name` holds one `char` for each byte on tape, `U+0000` to `U+00FF`,
+  with the same number. A `char` above that is written as `?`; it used to be
+  written as its UTF-8 bytes.
+- Only spaces are trimmed from the end of a name. Control codes that Unicode
+  counts as white space used to be trimmed too.
 
 ## [0.3.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-tap-v0.2.0...format198x-sinclair-zx-spectrum-tap-v0.3.0) - 2026-12-01
 
