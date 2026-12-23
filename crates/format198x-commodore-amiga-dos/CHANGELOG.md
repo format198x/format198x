@@ -4,7 +4,13 @@
 
 ### Added
 
-- *(commodore-amiga-adf)* write names with accented letters
+- Names can hold any ISO-8859-1 character, stored as one byte each
+  ([#268](https://github.com/format198x/format198x/issues/268)).
+
+### Changed
+
+- The limit of 30, and the length in `Error::InvalidName`, count characters and
+  not bytes.
 
 ## [0.1.1](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-dos-v0.1.0...format198x-commodore-amiga-dos-v0.1.1) - 2026-12-23
 
