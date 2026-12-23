@@ -134,6 +134,26 @@ fn acorn_atari(s: &mut Seeds) {
         ],
     );
 
+    let program = |text: &str| {
+        format198x_amstrad_cpc_bas::tokenise(format198x_amstrad_cpc_bas::Basic::V1_1, text)
+            .expect("tokenise")
+            .bytes
+    };
+    s.target(
+        "amstrad-cpc-bas",
+        |b| format198x_amstrad_cpc_bas::list(format198x_amstrad_cpc_bas::Basic::V1_1, b).is_ok(),
+        vec![
+            (
+                "program",
+                program(
+                    "10 MODE 1:INK 1,&1A:|DIR\n20 IF a%>5 THEN 10 ELSE GOTO 20\n\
+                     30 x=1.5E-3:PRINT x,\"hi\":DATA 1,2:REM end\n40 FRAME:b$=CHR$(65)\n",
+                ),
+            ),
+            ("tiny", program("10 END\n")),
+        ],
+    );
+
     let d1 = noise(0x100, 1);
     let d2 = noise(10, 2);
     let d3 = noise(1, 3);
