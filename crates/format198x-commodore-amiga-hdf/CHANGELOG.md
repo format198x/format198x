@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.3](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-hdf-v0.1.2...format198x-commodore-amiga-hdf-v0.1.3) - 2026-12-23
+
+- Require `format198x-commodore-amiga-dos` 0.1.3. The images are unchanged.
+
 ## [0.1.2](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-hdf-v0.1.1...format198x-commodore-amiga-hdf-v0.1.2) - 2026-12-23
 
 ### Added
