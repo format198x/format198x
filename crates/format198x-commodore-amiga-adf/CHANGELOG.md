@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.13](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.12...format198x-commodore-amiga-adf-v0.3.13) - 2026-12-23
+
+### Added
+
+- *(commodore-amiga-adf)* write names with accented letters
+
 ## [0.3.12](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.11...format198x-commodore-amiga-adf-v0.3.12) - 2026-12-23
 
 ### Fixed
