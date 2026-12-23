@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.12](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.11...format198x-commodore-amiga-adf-v0.3.12) - 2026-12-23
+
+### Fixed
+
+- *(commodore-amiga-adf)* stop changes to a real disk from damaging it
+
 ## [0.3.11](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.10...format198x-commodore-amiga-adf-v0.3.11) - 2026-12-23
 
 ### Fixed
