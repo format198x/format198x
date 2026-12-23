@@ -18,6 +18,10 @@ decision = "decisions/acorn-dfs.md"
 [acorn-uef]
 level = 0
 
+[amstrad-cpc-bas]
+level = 0
+decision = "decisions/basic-tokenisers.md"
+
 [amstrad-cpc-cassette]
 level = 0
 decision = "decisions/amstrad-cpc-cassette.md"

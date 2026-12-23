@@ -56,6 +56,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "format198x-amstrad-cpc-bas"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-amstrad-cpc-cassette"
 version = "0.1.0"
 
@@ -198,6 +202,7 @@ dependencies = [
  "format198x-acorn-bbc-micro-bas",
  "format198x-acorn-dfs",
  "format198x-acorn-uef",
+ "format198x-amstrad-cpc-bas",
  "format198x-amstrad-cpc-cassette",
  "format198x-amstrad-cpc-dsk",
  "format198x-apple-ii-woz",
@@ -293,6 +298,7 @@ dependencies = [
  "format198x-acorn-bbc-micro-bas",
  "format198x-acorn-dfs",
  "format198x-acorn-uef",
+ "format198x-amstrad-cpc-bas",
  "format198x-amstrad-cpc-cassette",
  "format198x-amstrad-cpc-dsk",
  "format198x-apple-ii-woz",
