@@ -4,7 +4,10 @@
 
 ### Fixed
 
-- *(commodore-amiga-adf)* stop changes to a real disk from damaging it
+- `VolumeWriter::open` finds the bitmap where the root block says it is, and
+  refuses a volume whose bitmap is marked invalid, missing or damaged.
+- Blocks are cleared before they are reused, so a new entry cannot inherit links
+  from a deleted one.
 
 ## [0.1.0]
 
