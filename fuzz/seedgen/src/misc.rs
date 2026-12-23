@@ -738,6 +738,7 @@ fn dragon(s: &mut Seeds) {
 
 fn jupiter_memotech(s: &mut Seeds) {
     use format198x_jupiter_ace_ace as ace;
+    use format198x_jupiter_ace_tap as ace_tap;
     use format198x_memotech_mtx_mtx as mtx;
     let regs = ace::Registers {
         af: 1,
@@ -770,6 +771,34 @@ fn jupiter_memotech(s: &mut Seeds) {
             ("19k", snap(0x6000, 2)),
             ("35k", snap(0xA000, 3)),
             ("raw-runs", raw),
+        ],
+    );
+
+    let file = |name: &[u8; 10], address: u16, len: u16| {
+        [
+            ace_tap::Header::bytes(*name, address, len).to_block(),
+            ace_tap::Block::with_parity(&noise(usize::from(len), u64::from(address))),
+        ]
+    };
+    s.target(
+        "jupiter-ace-tap",
+        |b| ace_tap::decode(b).is_ok(),
+        vec![
+            (
+                "bytes",
+                ace_tap::encode(&file(b"sprites   ", 0x2C00, 300)).expect("ace tap"),
+            ),
+            (
+                "two-files",
+                ace_tap::encode(
+                    &[
+                        file(b"one       ", 0x3C51, 40),
+                        file(b"two       ", 0x4000, 2000),
+                    ]
+                    .concat(),
+                )
+                .expect("ace tap"),
+            ),
         ],
     );
 

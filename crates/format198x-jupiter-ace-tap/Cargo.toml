@@ -1,0 +1,13 @@
+[package]
+name = "format198x-jupiter-ace-tap"
+description = "Jupiter Ace TAP tape images — dependency-free decoding and encoding of blocks, headers and parity."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["jupiter-ace", "forth", "tap", "tape", "retro"]
+categories = ["encoding", "parser-implementations"]
+
+[lints]
+workspace = true

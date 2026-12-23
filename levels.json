@@ -229,6 +229,11 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-jupiter-ace-tap": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-memotech-mtx-mtx": {
       "level": 0,
       "name": "graduated",
