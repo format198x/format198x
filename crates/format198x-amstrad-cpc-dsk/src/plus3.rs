@@ -6,7 +6,7 @@
 //! 1024-byte blocks and a 64-entry directory on this specific format.
 //! This writer does not emit boot-sector code, EDSK or other geometries.
 
-use std::collections::BTreeSet;
+use crate::cpm;
 
 /// A named file containing its complete +3DOS header and payload.
 #[derive(Clone, Copy, Debug)]
@@ -58,27 +58,6 @@ fn frame(data: &[u8], kind: u8, param1: u16, param2: u16) -> Result<Vec<u8>, Str
     Ok(bytes)
 }
 
-fn filename(name: &str) -> Result<[u8; 11], String> {
-    let (stem, extension) = name.split_once('.').unwrap_or((name, ""));
-    let valid = |s: &str| {
-        s.bytes()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
-    };
-    if stem.is_empty()
-        || stem.len() > 8
-        || extension.len() > 3
-        || !valid(stem)
-        || !valid(extension)
-        || (name.contains('.') && extension.is_empty())
-    {
-        return Err(format!("invalid uppercase 8.3 filename: {name}"));
-    }
-    let mut result = [b' '; 11];
-    result[..stem.len()].copy_from_slice(stem.as_bytes());
-    result[8..8 + extension.len()].copy_from_slice(extension.as_bytes());
-    Ok(result)
-}
-
 /// Master files in caller order onto a fresh standard 40-track, single-sided disk.
 ///
 /// No existing disk is edited. Files belong to CP/M user 0; timestamps and host
@@ -98,56 +77,16 @@ pub fn master(files: &[File<'_>]) -> Result<Vec<u8>, String> {
     if disk[..512].iter().fold(0u8, |sum, b| sum.wrapping_add(*b)) == 3 {
         return Err("data disk unexpectedly has an executable boot checksum".into());
     }
-    let mut names = BTreeSet::new();
-    let (mut block, mut entry) = (2usize, 0usize);
+    let mut stored = Vec::with_capacity(files.len());
     for file in files {
-        let name = filename(file.name)?;
-        if !names.insert(name) {
-            return Err(format!("duplicate filename: {}", file.name));
-        }
-        if file.bytes.is_empty() {
-            return Err(format!("empty file: {}", file.name));
-        }
-        for (extent, bytes) in file.bytes.chunks(16 * 1024).enumerate() {
-            let blocks = bytes.len().div_ceil(1024);
-            if entry >= 64 || block + blocks > 175 {
-                return Err("standard +3 disk capacity exceeded".into());
-            }
-            let offset = 9 * 512 + entry * 32;
-            disk[offset..offset + 32].fill(0);
-            disk[offset + 1..offset + 12].copy_from_slice(&name);
-            disk[offset + 12] = u8::try_from(extent).map_err(|_| "extent overflow")?;
-            disk[offset + 15] =
-                u8::try_from(bytes.len().div_ceil(128)).map_err(|_| "record overflow")?;
-            for index in 0..blocks {
-                disk[offset + 16 + index] =
-                    u8::try_from(block + index).map_err(|_| "block overflow")?;
-            }
-            let start = 9 * 512 + block * 1024;
-            disk[start..start + bytes.len()].copy_from_slice(bytes);
-            block += blocks;
-            entry += 1;
-        }
+        stored.push((cpm::filename(file.name, b"_")?, file.bytes));
     }
-    let track_size = 256 + 9 * 512;
-    let mut image = vec![0; 256 + 40 * track_size];
-    image[..34].copy_from_slice(b"MV - CPCEMU Disk-File\r\nDisk-Info\r\n");
-    image[0x30] = 40;
-    image[0x31] = 1;
-    image[0x32..0x34].copy_from_slice(&0x1300u16.to_le_bytes());
-    for track in 0..40u8 {
-        let start = 256 + usize::from(track) * track_size;
-        image[start..start + 12].copy_from_slice(b"Track-Info\r\n");
-        image[start + 0x10] = track;
-        image[start + 0x14..start + 0x18].copy_from_slice(&[2, 9, 82, 0xe5]);
-        for sector in 0..9u8 {
-            let offset = start + 0x18 + usize::from(sector) * 8;
-            image[offset..offset + 4].copy_from_slice(&[track, 0, sector + 1, 2]);
-        }
-        let raw = usize::from(track) * 9 * 512;
-        image[start + 256..start + track_size].copy_from_slice(&disk[raw..raw + 9 * 512]);
-    }
-    Ok(image)
+    cpm::write_files(
+        &mut disk[cpm::TRACK_LENGTH..],
+        &stored,
+        "standard +3 disk capacity exceeded",
+    )?;
+    Ok(cpm::image(&disk, 1, [0, 1, 2, 3, 4, 5, 6, 7, 8], 82))
 }
 
 #[cfg(test)]

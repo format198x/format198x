@@ -23,6 +23,22 @@ zero-length EDSK sectors. Validate writer output using a real ROM and an
 independent reader/runtime, not solely this crate's parser. Do not add FDC
 behaviour, arbitrary geometry or EDSK writing without a concrete consumer.
 
+## The Amstrad CPC writer
+
+Accepted 2026-12-23. Build198x is the consumer: the owner asked for the CPC's
+media to be completed, and a disk is the last part. `amsdos::master` writes a
+CPC data-format disk. It sits here rather than in a new crate because this crate
+already owns the CPC's disks, and the +3's CP/M directory is the same, so the
+two writers share that code. The +3 writer's output did not change.
+
+AMSDOS itself is the authority for the layout: a CPC6128's ROMs wrote four files
+in MAME, and that disk is a committed fixture. The writer leaves zeros after
+byte 68 of a program's header, where AMSDOS leaves whatever its buffer held.
+
+Where a program may load is the machine's limit, not the disk's, so Build198x
+checks it. System and IBM formats, protected files, and changing an existing
+disk wait for a consumer.
+
 ## Extended encoding for live-media export
 
 Accepted 2026-10-16. Emu198x #45 is the concrete consumer: a modified +3 disk

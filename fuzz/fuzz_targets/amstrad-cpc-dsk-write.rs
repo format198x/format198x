@@ -165,6 +165,82 @@ fn plus3(u: &mut Unstructured<'_>) {
     }
 }
 
+/// An AMSDOS disk: a program's header says how long it is, and text ends at `&1A`.
+fn amsdos(u: &mut Unstructured<'_>) {
+    use dsk::amsdos::{Contents, File, HEADER_LENGTH, master};
+    let mut parts = Vec::new();
+    for _ in 0..args::len(u, 12) {
+        let size = if args::flag(u) { 600 } else { 70_000 };
+        let (load, entry): (u16, u16) = (args::num(u), args::num(u));
+        parts.push((
+            name(u),
+            args::len(u, 2),
+            load,
+            entry,
+            args::payload(u, size),
+        ));
+    }
+    let files: Vec<File<'_>> = parts
+        .iter()
+        .map(|(name, kind, load, entry, data)| File {
+            name,
+            contents: match kind {
+                0 => Contents::Basic(data),
+                1 => Contents::Binary {
+                    data,
+                    load: *load,
+                    entry: *entry,
+                },
+                _ => Contents::Text(data),
+            },
+        })
+        .collect();
+    let Ok(image) = tap!(master(&files)) else {
+        return;
+    };
+    let parsed = dsk::parse(&image).expect("the crate's own AMSDOS disk parses");
+    let volume: Vec<u8> = (0..40)
+        .flat_map(|t| (0xc1..=0xc9).map(move |id| (t, id)))
+        .flat_map(|(t, id)| parsed.sector(t, 0, id).expect("a sector").data.clone())
+        .collect();
+    let mut entries = volume[..2048].chunks(32).filter(|e| e[0] == 0);
+    for (name, kind, load, entry, data) in &parts {
+        let mut bytes = Vec::new();
+        loop {
+            let e = entries.next().expect("an entry for each extent");
+            let (stem, ext) = name.split_once('.').unwrap_or((name, ""));
+            assert_eq!(e[1..12], *format!("{stem:8}{ext:3}").as_bytes());
+            for &block in e[16..].iter().filter(|b| **b != 0) {
+                bytes.extend_from_slice(&volume[usize::from(block) * 1024..][..1024]);
+            }
+            // A full extent goes on in the next entry, unless the file ends there.
+            let wanted = data.len() + 1 + if *kind == 2 { 0 } else { HEADER_LENGTH };
+            if bytes.len() >= wanted {
+                break;
+            }
+            assert_eq!(e[15], 128, "only the last extent is short");
+        }
+        let body = if *kind == 2 {
+            &bytes[..]
+        } else {
+            let word = |at: usize| u16::from_le_bytes([bytes[at], bytes[at + 1]]);
+            assert_eq!(usize::from(word(24)), data.len());
+            assert_eq!(word(64), word(24));
+            assert_eq!(
+                word(67),
+                bytes[..67].iter().map(|b| u16::from(*b)).sum::<u16>()
+            );
+            if *kind == 1 {
+                assert_eq!((bytes[18], word(21), word(26)), (2, *load, *entry));
+            }
+            &bytes[HEADER_LENGTH..]
+        };
+        assert_eq!(body[..data.len()], data[..], "{name} content");
+        assert_eq!(body[data.len()], 0x1a, "{name} ends");
+    }
+    assert!(entries.next().is_none(), "no other files");
+}
+
 fn header(u: &mut Unstructured<'_>) {
     use dsk::plus3;
     let raw = args::payload(u, 3000);
@@ -212,9 +288,10 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
     let mut u = Unstructured::new(rest);
-    match args::len(&mut u, 2) {
+    match args::len(&mut u, 3) {
         0 => extended(&mut u),
         1 => plus3(&mut u),
+        2 => amsdos(&mut u),
         _ => header(&mut u),
     }
 });

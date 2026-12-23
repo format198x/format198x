@@ -1,4 +1,4 @@
-//! DSK/EDSK parsing, sector-model EDSK encoding and +3DOS disk mastering.
+//! DSK/EDSK parsing, sector-model EDSK encoding, and AMSDOS and +3DOS disk mastering.
 //!
 //! Two flavours share one container layout:
 //!
@@ -16,10 +16,13 @@
 //!
 //! Format data is independent of FDC state. Runtime adapters convert the
 //! decoded image into their controller-owned model. See [`plus3`] for the
-//! bounded, standard 180 KiB +3DOS filesystem writer.
+//! bounded, standard 180 KiB +3DOS filesystem writer, and [`amsdos`] for the
+//! Amstrad CPC's data-format one.
 //! [`encode_extended`] encodes the represented sector model without changing it.
 
+pub mod amsdos;
 mod container;
+mod cpm;
 mod encode;
 pub mod plus3;
 

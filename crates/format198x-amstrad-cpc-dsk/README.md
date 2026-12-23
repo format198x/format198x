@@ -1,8 +1,26 @@
 # format198x-amstrad-cpc-dsk
 
-Dependency-free CPCEMU standard and extended DSK reading, with a bounded
-standard 180 KiB Spectrum +3DOS disk writer and a sector-model EDSK encoder. The container is shared by Amstrad
-CPC and Spectrum +3 tools; the `plus3` module names the filesystem profile.
+Dependency-free CPCEMU standard and extended DSK reading, with writers for
+Amstrad CPC and Spectrum +3 disks and a sector-model EDSK encoder. The two
+machines share the container; the `amsdos` and `plus3` modules name the
+filesystem.
+
+`amsdos::master` writes files to a fresh CPC data-format disk: 40 tracks, one
+side, 178 KB for up to 64 files. `RUN"DISC` starts `DISC.BAS` or `DISC.BIN`.
+
+```rust
+use format198x_amstrad_cpc_dsk::amsdos::{Contents, File, master};
+let contents = Contents::Binary { data: &[0xc9], load: 0x4000, entry: 0x4000 };
+let image = master(&[File { name: "DISC.BIN", contents }])?;
+assert_eq!(image.len(), 194816); // 180 KiB of sectors plus DSK headers
+# Ok::<(), String>(())
+```
+
+It writes BASIC programs, machine code and plain text, with AMSDOS's header on
+the first two. The directory, headers and data match a disk the CPC6128's own
+AMSDOS wrote in MAME. It doesn't write system or IBM format disks, protected
+files, other users' files, or a boot sector, and it can't change a disk that
+exists.
 
 `parse` returns sectors and their CHRN, ST1/ST2 and payload bytes. It does not
 implement a floppy controller. `plus3::basic` and `plus3::code` frame +3DOS files;

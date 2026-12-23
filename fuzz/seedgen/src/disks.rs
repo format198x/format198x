@@ -305,6 +305,15 @@ fn cpc(s: &mut Seeds) {
         ],
     };
     let plus3_dsk = enc(&plus3);
+    let amsdos_dsk = c::amsdos::master(&[c::amsdos::File {
+        name: "SEED.BIN",
+        contents: c::amsdos::Contents::Binary {
+            data: &noise(700, 4),
+            load: 0x4000,
+            entry: 0x4000,
+        },
+    }])
+    .expect("master");
 
     s.target(
         "amstrad-cpc-dsk",
@@ -317,6 +326,7 @@ fn cpc(s: &mut Seeds) {
             ("edsk-mixed-sizes", edsk_odd),
             ("std-5x2x9", standard),
             ("plus3-data-disk", plus3_dsk),
+            ("amsdos-data-disk", amsdos_dsk),
         ],
     );
 }
