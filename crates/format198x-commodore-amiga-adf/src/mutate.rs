@@ -113,12 +113,18 @@ impl<'a> DiskMut<'a> {
     ///
     /// Replacing frees the old file's blocks before allocating the new one's,
     /// so rewriting a file with one the same size or smaller always fits.
+    ///
+    /// A replaced file is a new file. The old one's comment and date are lost,
+    /// and its protection bits go back to a normal readable, executable file;
+    /// [`write_file_with_protection`](DiskMut::write_file_with_protection)
+    /// sets them. Other files on the disk are not touched.
     pub fn write_file(&mut self, path: &str, bytes: &[u8]) -> Result<(), Error> {
         self.write_file_with_protection(path, bytes, EXE_PROTECT)
     }
 
     /// Like [`write_file`](DiskMut::write_file), with explicit AmigaDOS
-    /// protection bits (active-low RWED; see the crate docs).
+    /// protection bits (active-low RWED; see the crate docs). Replacing a file
+    /// still loses its comment and date.
     pub fn write_file_with_protection(
         &mut self,
         path: &str,

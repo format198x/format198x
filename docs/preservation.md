@@ -45,7 +45,7 @@ Checked on 2026-12-23.
 | ILBM | 0.1.3 | 1 | Period files | Unknown | |
 | ADF | 0.3.10 | 2 | Opening a disk to change it changes nothing | Pass | Our tests |
 | ADF | 0.3.10 | 2 | Replacing a file leaves the others alone | Pass | Our tests |
-| ADF | 0.3.10 | 2 | Replacing a file says what it drops | Fail: [#249](https://github.com/format198x/format198x/issues/249) | Our tests |
+| ADF | 0.3.11 | 2 | Replacing a file says what it drops | Pass since 0.3.11 ([#249](https://github.com/format198x/format198x/issues/249)) | Our tests |
 | ADF | 0.3.10 | 2 | Changing a period disk | Unknown | |
 
 Level 0 means no independent tool has been compared with the crate, so PRG,
