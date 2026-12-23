@@ -41,7 +41,7 @@ fuzz_target!(|data: &[u8]| {
         });
     }
     let image = tap::TapImage {
-        // Versions 0 and 1 are the two the reader accepts; 2 and the rest must be refused.
+        // Versions 0, 1 and 2 are the ones the reader accepts; the rest must be refused.
         version: match args::len(&mut u, 5) {
             0 | 1 => 0,
             2 | 3 => 1,
@@ -67,10 +67,10 @@ fuzz_target!(|data: &[u8]| {
         },
         pulses,
     };
-    // Version 0 and 1 are the only versions the reader accepts. Both carry a pulse of 1 to
+    // Versions 0, 1 and 2 are the only ones the reader accepts. They carry a pulse of 1 to
     // 2^24 - 1 cycles, but version 0 holds only a multiple of 8 from 8 to 2040, or 2048 (a zero
     // byte). The writer must refuse anything else, reporting the first pulse it cannot hold.
-    let expected = if !matches!(image.version, 0 | 1) {
+    let expected = if !matches!(image.version, 0..=2) {
         Some(tap::TapEncodeError::UnsupportedVersion {
             version: image.version,
         })

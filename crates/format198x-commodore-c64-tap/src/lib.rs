@@ -17,7 +17,9 @@ pub struct TapImage {
     pub system: TapSystem,
     /// Video timing family declared by the image.
     pub video: TapVideo,
-    /// Raw pulse lengths in machine cycles.
+    /// Lengths in machine cycles. In versions 0 and 1 each is a whole pulse. In
+    /// version 2, used for C16 and Plus/4 tapes, each is half a wave, and the
+    /// first starts with the signal going from low to high.
     pub pulses: Vec<u32>,
 }
 
@@ -112,7 +114,7 @@ pub fn parse_tap(bytes: &[u8]) -> Result<TapImage, TapParseError> {
     }
 
     let version = bytes[12];
-    if !matches!(version, 0 | 1) {
+    if !matches!(version, 0..=2) {
         return Err(TapParseError::UnsupportedVersion { version });
     }
 
@@ -232,8 +234,8 @@ pub enum TapEncodeError {
         cycles: u32,
     },
     /// The image's version is one the reader does not accept, so the writer
-    /// would produce a file the reader rejects. Only versions 0 and 1 exist
-    /// here.
+    /// would produce a file the reader rejects. Only versions 0, 1 and 2
+    /// exist here.
     UnsupportedVersion {
         /// The rejected version.
         version: u8,
@@ -265,7 +267,7 @@ impl core::fmt::Display for TapEncodeError {
             Self::UnsupportedVersion { version } => {
                 write!(
                     f,
-                    "TAP version {version} cannot be written; only 0 and 1 can"
+                    "TAP version {version} cannot be written; only 0, 1 and 2 can"
                 )
             }
             Self::PulseNeedsVersion1 { index, cycles } => write!(
@@ -286,7 +288,7 @@ const MAX_PULSE_CYCLES: u32 = 0x00FF_FFFF;
 /// names. The inverse of [`parse_tap`] for the pulse stream.
 ///
 /// A pulse that is a multiple of 8 cycles from 8 to 2040 takes one byte in
-/// either version. In version 1 every other pulse is written exactly in the
+/// any version. In versions 1 and 2 every other pulse is written exactly in the
 /// three-byte extended form, so no cycle count is rounded. Version 0 has no
 /// extended form: its only other pulse is 2048 cycles, written as a zero byte,
 /// which is how [`parse_tap`] reads that byte back.
@@ -296,8 +298,8 @@ const MAX_PULSE_CYCLES: u32 = 0x00FF_FFFF;
 ///
 /// # Errors
 ///
-/// Returns [`TapEncodeError::UnsupportedVersion`] for a version other than 0
-/// or 1, because the reader would reject the file. It returns
+/// Returns [`TapEncodeError::UnsupportedVersion`] for a version other than 0,
+/// 1 or 2, because the reader would reject the file. It returns
 /// [`TapEncodeError::ZeroPulse`] for a pulse of zero cycles and
 /// [`TapEncodeError::PulseTooLong`] for one of 2^24 cycles or more, because
 /// the reader would reject the first and the format cannot hold the second.
@@ -306,7 +308,7 @@ const MAX_PULSE_CYCLES: u32 = 0x00FF_FFFF;
 /// [`TapEncodeError::PulseNeedsVersion1`].
 pub fn encode_tap(image: &TapImage) -> Result<Vec<u8>, TapEncodeError> {
     let version = image.version;
-    if !matches!(version, 0 | 1) {
+    if !matches!(version, 0..=2) {
         return Err(TapEncodeError::UnsupportedVersion { version });
     }
     let mut payload = Vec::with_capacity(image.pulses.len());
@@ -372,6 +374,17 @@ mod tests {
         assert_eq!(image.system, TapSystem::C64);
         assert_eq!(image.video, TapVideo::Pal);
         assert_eq!(image.pulses, vec![0x24 * 8, 0x30 * 8]);
+    }
+
+    #[test]
+    fn version_2_keeps_each_half_wave() {
+        let mut bytes = make_tap(2, &[0x24, 0x30, 0x00, 0x21, 0x03, 0x00]);
+        bytes[..12].copy_from_slice(TAP_MAGIC_C16);
+        bytes[13] = 2;
+        let image = parse_tap(&bytes).expect("version 2 should parse");
+        assert_eq!(image.version, 2);
+        assert_eq!(image.pulses, vec![0x24 * 8, 0x30 * 8, 0x0321]);
+        assert_eq!(encode_tap(&image).expect("encode"), bytes);
     }
 
     #[test]
@@ -500,16 +513,16 @@ mod tests {
 
     #[test]
     fn encode_refuses_a_version_the_reader_does_not_accept() {
-        for version in [2, 3, 255] {
+        for version in [3, 4, 255] {
             assert_eq!(
                 encode_tap(&image_v(version, vec![80])),
                 Err(TapEncodeError::UnsupportedVersion { version })
             );
         }
         assert!(
-            TapEncodeError::UnsupportedVersion { version: 2 }
+            TapEncodeError::UnsupportedVersion { version: 3 }
                 .to_string()
-                .contains('2')
+                .contains('3')
         );
     }
 
