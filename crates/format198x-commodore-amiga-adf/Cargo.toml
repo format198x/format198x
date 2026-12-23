@@ -12,7 +12,7 @@ description = "Deterministic Amiga ADF (OFS/FFS) disk images — read, write, an
 # published crate whose version communicates *its* changes to consumers, so it
 # bumps only when it changes — not on every build198x release. First published
 # at 0.2.0; continues from there.
-version = "0.3.9"
+version = "0.3.10"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true

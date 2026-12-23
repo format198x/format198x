@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.10](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.9...format198x-commodore-amiga-adf-v0.3.10) - 2026-12-23
+
+### Fixed
+
+- *(commodore-amiga-adf)* stop a corrupt file size reserving 4 GB
+
 ## [0.3.9](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.8...format198x-commodore-amiga-adf-v0.3.9) - 2026-12-22
 
 ### Changed
