@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.11](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.10...format198x-commodore-amiga-adf-v0.3.11) - 2026-12-23
+
+### Fixed
+
+- *(commodore-amiga-adf)* say that replacing a file drops its comment and date
+
 ## [0.3.10](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.9...format198x-commodore-amiga-adf-v0.3.10) - 2026-12-23
 
 ### Fixed

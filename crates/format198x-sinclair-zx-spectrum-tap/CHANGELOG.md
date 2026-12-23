@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-tap-v0.3.0...format198x-sinclair-zx-spectrum-tap-v0.4.0) - 2026-12-23
+
+### Fixed
+
+- *(sinclair-zx-spectrum-tap)* [**breaking**] keep every name byte and refuse blocks that do not fit
+
 ## [0.3.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-tap-v0.2.0...format198x-sinclair-zx-spectrum-tap-v0.3.0) - 2026-12-01
 
 ### Fixed
