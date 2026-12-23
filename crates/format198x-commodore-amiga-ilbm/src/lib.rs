@@ -58,6 +58,24 @@
 //! `nPlanes` outside 1..=8, unknown compression values, dimensions above
 //! [`MAX_DIMENSION`], and ByteRun1 runs that overrun their scanline are all
 //! typed errors.
+//!
+//! # What decoding and encoding again drops
+//!
+//! [`Ilbm`] holds the image, not the file, so writing back a decoded file
+//! keeps the size, planes, palette, pixels, viewmode and pixel aspect, and
+//! drops the rest without an error:
+//!
+//! - every chunk except `BMHD`, `CMAP`, `CAMG` and `BODY`, such as colour
+//!   cycling (`CRNG`), hotspots (`GRAB`) and text (`ANNO`, `AUTH`);
+//! - the mask: `masking`, `transparentColor` and any mask scanlines;
+//! - the `BMHD` position and `pad1`, and a page size different from the image
+//!   size;
+//! - pixels in the padding at the end of a row, which [`decode_planar`] keeps;
+//! - extra bytes at the end of `BMHD`, `CAMG` or `BODY`, and bytes after the
+//!   `FORM`;
+//! - the order of the chunks, and which compression the file used.
+//!
+//! Keep the original file if any of these matter.
 
 mod error;
 pub use error::{DecodeError, EncodeError};
