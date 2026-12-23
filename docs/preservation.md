@@ -34,7 +34,7 @@ Checked on 2026-12-23.
 | iNES | 0.1.1 | 0 | Text left in an old header is not read as a mapper number | Pass since 0.1.1 ([#241](https://github.com/format198x/format198x/issues/241)) | NESdev wiki, "iNES" |
 | TAP | 0.4.0 | 2 | Every byte survives a read and write, or is refused, apart from zero-length entries | Pass | Our tests |
 | TAP | 0.3.0 | 2 | Real tapes write back unchanged, and agree with Fuse's `tzxlist` | Pass, not re-run here | [Decision record](../decisions/sinclair-zx-spectrum-tap.md#the-corpus) |
-| TAP | 0.4.0 | 2 | Every name survives the header reader | Pass since 0.4.0 ([#247](https://github.com/format198x/format198x/issues/247)) | Our tests, and 2 real tapes |
+| TAP | 0.4.0 | 2 | Every name survives the header reader | Pass since 0.4.0 ([#247](https://github.com/format198x/format198x/issues/247)) | Our tests, and 5,448 headers on 1,892 local tapes, 117 of them with graphics or keywords in the name |
 | TAP | 0.4.0 | 2 | A block too long for the format is refused | Pass since 0.4.0 ([#248](https://github.com/format198x/format198x/issues/248)) | Our tests |
 | SNA | 0.2.0 | 2 | Every header byte survives, apart from the unused interrupt bits | Pass | Our tests |
 | SNA | 0.2.0 | 2 | Memory and the 128K fields survive | Pass | Our tests |
