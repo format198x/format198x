@@ -28,6 +28,9 @@ Checked on 2026-12-23.
 | Koala | 0.1.1 | 0 | Every byte survives a read and write, or is refused | Pass | Our tests |
 | Koala | 0.1.1 | 0 | Other lengths are refused | Pass | Our tests |
 | Koala | 0.1.1 | 0 | 23 different period pictures write back unchanged | Pass | Local files, not in CI |
+| Art Studio | 0.1.1 | 0 | The picture survives a read and write | Pass | Our tests |
+| Art Studio | 0.1.1 | 0 | Other lengths and load addresses are refused | Pass | Our tests |
+| Art Studio | 0.1.1 | 0 | 2 different real pictures survive a read and write | Pass, but two is thin evidence | Local files, not in CI |
 | iNES and NES 2.0 | 0.1.1 | 0 | Every byte survives `parse` and `to_bytes`, or is refused | Pass | Our tests |
 | iNES and NES 2.0 | 0.1.1 | 0 | 335 different real files write back unchanged | Pass | Local files, not in CI |
 | iNES and NES 2.0 | 0.1.1 | 0 | Rebuilding with `encode` says what it drops | Pass since 0.1.1 ([#242](https://github.com/format198x/format198x/issues/242)) | Our tests |
@@ -63,7 +66,7 @@ Checked on 2026-12-23.
 | CRT | 0.2.0 | 0 | 191 different real cartridges survive a write and read | Pass | Local files, not in CI |
 
 Level 0 means no independent tool has been compared with the crate, so PRG,
-SCR, Koala and iNES rest on our own reading of the format.
+SCR, Koala, Art Studio and iNES rest on our own reading of the format.
 
 ## Variants
 
@@ -72,6 +75,8 @@ SCR, Koala and iNES rest on our own reading of the format.
 | PRG | Any file of two bytes or more, including one too long to load | Under two bytes | `TooShort` |
 | SCR | 6,912 bytes: bitmap and attributes | Every other length, including bitmap only (6,144), ULAplus (6,976) and Timex high colour and high resolution (12,288 and 12,289) | `WrongLength` |
 | Koala | 10,003 bytes with load address `$6000` | Every other length | `WrongLength` |
+| | | Any other load address | `BadMagic` |
+| Art Studio | 9,002 to 9,009 bytes with load address `$2000` | Every other length | `WrongLength` |
 | | | Any other load address | `BadMagic` |
 | iNES and NES 2.0 | Both headers, with or without a trainer and trailing data | Under 16 bytes | `TooShort` |
 | | | No `NES` and `$1A` at the start | `BadMagic` |
@@ -98,6 +103,9 @@ SCR, Koala and iNES rest on our own reading of the format.
   at `$FFFF`, as its documentation says.
 - **Koala** keeps the upper half of each colour RAM byte, which the C64
   ignores.
+- **Art Studio** drops the seven bytes after the screen RAM and writes zeros
+  there, as `encode`'s documentation says. They hold no picture. One of the two
+  real files has `$FC` in the first of them.
 - **iNES** has two ways to write. `InesImage::to_bytes` keeps the whole file.
   `encode` builds a new one from parts, so it drops the VS System bit, the PRG
   RAM count, the PAL bit and anything after the CHR ROM.
@@ -179,6 +187,8 @@ FORMAT198X_SCR_CORPUS_DIR=/path/to/files \
   cargo test -p format198x-sinclair-zx-spectrum-scr --test corpus -- --ignored --nocapture
 FORMAT198X_KOALA_CORPUS_DIR=/path/to/files \
   cargo test -p format198x-commodore-c64-koala --test corpus -- --ignored --nocapture
+FORMAT198X_ART_STUDIO_CORPUS_DIR=/path/to/files \
+  cargo test -p format198x-commodore-c64-art-studio --test corpus -- --ignored --nocapture
 FORMAT198X_ILBM_CORPUS_DIR=/path/to/files \
   cargo test -p format198x-commodore-amiga-ilbm --test corpus -- --ignored --nocapture
 FORMAT198X_ADF_CORPUS_DIR=/path/to/files \
@@ -204,6 +214,7 @@ FORMAT198X_CRT_CORPUS_DIR=/path/to/files \
 | PRG | 2,568 | 2,567 | `275b14b4b9997135c8087b6f1640b95bf318f68fc848758b549bd48dbcd455a6` |
 | SCR | 210 | 210 | `558e5fa6a41fe0e47f96b87c6fe28df4fd7c1735cc238f10b0e80c0c4f938be1` |
 | Koala | 39 | 23 | `411085f11176942297bf869625f75ca6507f73139ebacf4bcaae7fba92bf7bbc` |
+| Art Studio | 2 | 2 | `8a88cf507c85d4f557559b7bcf6a3a98463063a65bfa389d1ed905534675abdc` |
 | ILBM | 701 | 698 | `5fb158ee835a404ffb23b658da15ff909c3ace682d10d3ed9c46aedf53049145` |
 | ADF | 297 | 210 | `2310676f0817fbd00ca7bfa874bb6c7c9408b9e3c6fb6e26f24715921830ceb2` |
 | D64 | 310 | 278 | `08dbb424dd7021a121377c6604e88300507bbaddb5a16473ce493734b3cec20c` |
@@ -221,6 +232,9 @@ The files that were not checked:
   the address of the screen, so this says nothing about other screen sizes.
 - **Koala:** 16 have the right length but load at `$9000`, `$4400` or `$2000`.
   Candidates were chosen by length, so these may be other programs' files.
+- **Art Studio:** none. They are the only two found on 2,506 images of C64
+  graphics and drawing-program disks. The one other file of a matching length
+  loads at `$0801`, where BASIC programs start.
 - **ILBM:** three hold compressed rows that do not fit the picture's width.
 - **ADF:** 54 are refused: 23 for their size (21 of them 82-cylinder images, accepted since
   0.3.14),
