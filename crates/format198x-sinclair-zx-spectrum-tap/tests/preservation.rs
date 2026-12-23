@@ -91,3 +91,54 @@ fn a_block_too_long_for_the_format_is_refused() {
         })
     );
 }
+
+/// Real tapes: every header must write back exactly through [`Header`], and
+/// every file through [`decode`] and [`encode`]. Files that are not Spectrum
+/// tapes are counted and listed, not judged.
+#[test]
+#[ignore = "needs real tapes; set FORMAT198X_SPECTRUM_TAP_CORPUS to a directory of .tap files"]
+fn real_tapes_and_their_headers_write_back() {
+    let Some(corpus) = std::env::var_os("FORMAT198X_SPECTRUM_TAP_CORPUS") else {
+        assert!(
+            std::env::var_os("FORMAT198X_REQUIRE_FIXTURES").is_none(),
+            "FORMAT198X_SPECTRUM_TAP_CORPUS is not set, but fixtures are required"
+        );
+        eprintln!("skipping: FORMAT198X_SPECTRUM_TAP_CORPUS not set");
+        return;
+    };
+    let (mut tapes, mut headers, mut not_ascii) = (0, 0, 0);
+    for entry in std::fs::read_dir(corpus).expect("corpus directory") {
+        let path = entry.expect("directory entry").path();
+        if path
+            .extension()
+            .is_none_or(|ext| !ext.eq_ignore_ascii_case("tap"))
+        {
+            continue;
+        }
+        let file = std::fs::read(&path).expect("corpus file");
+        let blocks = match decode(&file) {
+            Ok(blocks) => blocks,
+            Err(error) => {
+                eprintln!("refused: {}: {error}", path.display());
+                continue;
+            }
+        };
+        tapes += 1;
+        assert!(
+            encode(&blocks).expect("fits") == without_empty_entries(&file),
+            "{} does not write back",
+            path.display()
+        );
+        for block in blocks.iter().filter(|block| block.is_header()) {
+            // A type byte above 3 is a header the ROM skips.
+            let Ok(header) = Header::from_payload(&block.data) else {
+                continue;
+            };
+            headers += 1;
+            not_ascii += usize::from(!header.name.is_ascii());
+            assert_eq!(header.block().data, block.data, "{}", path.display());
+        }
+    }
+    assert!(tapes > 0, "no tapes read");
+    eprintln!("{tapes} tapes, {headers} headers, {not_ascii} with a name byte above $7F");
+}
