@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/format198x/format198x/compare/format198x-commodore-c64-t64-v0.2.1...format198x-commodore-c64-t64-v0.3.0) - 2026-12-23
+
+### Fixed
+
+- *(commodore)* [**breaking**] keep every byte of a disk or T64 name
+
 ## [0.2.1](https://github.com/format198x/format198x/compare/format198x-commodore-c64-t64-v0.2.0...format198x-commodore-c64-t64-v0.2.1) - 2026-12-23
 
 ### Fixed
