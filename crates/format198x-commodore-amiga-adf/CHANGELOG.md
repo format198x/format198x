@@ -18,7 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(commodore-amiga-adf)* say that replacing a file drops its comment and date
+- Document what `DiskMut::write_file` loses when it replaces a file: the old
+  comment and date, and the protection bits unless you set them with
+  `write_file_with_protection`. The behaviour has not changed
+  ([#249](https://github.com/format198x/format198x/issues/249)).
 
 ## [0.3.10](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.9...format198x-commodore-amiga-adf-v0.3.10) - 2026-12-23
 

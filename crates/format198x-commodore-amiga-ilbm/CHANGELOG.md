@@ -17,7 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(commodore-amiga-ilbm)* document everything that decoding drops
+- List everything that is lost when a file is decoded and encoded again, such
+  as colour cycling, masks and row padding, in one place in the crate
+  documentation. The behaviour has not changed
+  ([#250](https://github.com/format198x/format198x/issues/250)).
 
 ## [0.1.3](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-ilbm-v0.1.2...format198x-commodore-amiga-ilbm-v0.1.3) - 2026-11-30
 
