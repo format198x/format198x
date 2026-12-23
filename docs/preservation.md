@@ -109,8 +109,20 @@ The check for text in an old iNES header is with that crate's reader tests:
 cargo test -p format198x-nintendo-nes-ines --test parse
 ```
 
-The decision records for TAP and SNA say how to repeat their checks on real
-files.
+The decision records for TAP and SNA say how to repeat their comparisons with
+Fuse on real files.
+
+The TAP header result comes from 1,908 different local `.tap` files, mostly
+test programs and home-written software. Of those, 1,892 are Spectrum tapes.
+The other 16 are C64 tapes, other formats or files damaged on purpose, and are
+refused. The SHA-256 of the sorted list of their SHA-256s, one per line, is
+`f2368187cd21f581992b2f1d3cc2bab36a84d50eb2e667891af78fbf5773c68e`. To run the
+same check on your own files:
+
+```sh
+FORMAT198X_SPECTRUM_TAP_CORPUS=/path/to/files \
+  cargo test -p format198x-sinclair-zx-spectrum-tap --test preservation -- --ignored --nocapture
+```
 
 The real NES files are a private collection, mostly modern test ROMs, so they
 say little about old dumps. It holds 916 files, of which 335 are different.
