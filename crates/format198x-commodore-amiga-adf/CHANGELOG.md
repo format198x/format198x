@@ -18,7 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(commodore-amiga-adf)* stop changes to a real disk from damaging it
+- Changing a disk made elsewhere no longer damages it. `DiskMut` now finds the
+  bitmap where the root block says it is, and clears each block it reuses
+  ([#261](https://github.com/format198x/format198x/issues/261),
+  [#262](https://github.com/format198x/format198x/issues/262)).
+- A change that fails leaves the disk as it was. `write_file` used to lose the
+  file it was replacing
+  ([#263](https://github.com/format198x/format198x/issues/263)).
+
+### Changed
+
+- `DiskMut::open` refuses a disk whose bitmap is marked invalid, missing or
+  damaged, with `Error::Corrupt`.
 
 ## [0.3.11](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.10...format198x-commodore-amiga-adf-v0.3.11) - 2026-12-23
 
