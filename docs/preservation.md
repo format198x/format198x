@@ -21,13 +21,13 @@ Checked on 2026-12-23.
 |---|---|---|---|---|---|
 | PRG | 0.1.0 | 0 | Every byte survives a read and write | Pass | Our tests |
 | PRG | 0.1.0 | 0 | Short files are refused | Pass | Our tests |
-| PRG | 0.1.0 | 0 | Period files | Unknown | |
+| PRG | 0.1.0 | 0 | 2,567 different period files write back unchanged | Pass | Local files, not in CI |
 | SCR | 0.1.1 | 0 | Every byte survives a read and write | Pass | Our tests |
 | SCR | 0.1.1 | 0 | Other screen sizes are refused | Pass | Our tests |
-| SCR | 0.1.1 | 0 | Period files | Unknown | |
+| SCR | 0.1.1 | 0 | 210 different period screens write back unchanged | Pass | Local files, not in CI |
 | Koala | 0.1.1 | 0 | Every byte survives a read and write, or is refused | Pass | Our tests |
 | Koala | 0.1.1 | 0 | Other lengths are refused | Pass | Our tests |
-| Koala | 0.1.1 | 0 | Period files | Unknown | |
+| Koala | 0.1.1 | 0 | 23 different period pictures write back unchanged | Pass | Local files, not in CI |
 | iNES and NES 2.0 | 0.1.1 | 0 | Every byte survives `parse` and `to_bytes`, or is refused | Pass | Our tests |
 | iNES and NES 2.0 | 0.1.1 | 0 | 335 different real files write back unchanged | Pass | Local files, not in CI |
 | iNES and NES 2.0 | 0.1.1 | 0 | Rebuilding with `encode` says what it drops | Pass since 0.1.1 ([#242](https://github.com/format198x/format198x/issues/242)) | Our tests |
@@ -42,11 +42,12 @@ Checked on 2026-12-23.
 | SNA | 0.2.0 | 2 | Real snapshots survive a write and read, and agree with Fuse's `snapdump` | Pass, not re-run here | [Decision record](../decisions/sinclair-zx-spectrum-sna.md#the-corpus) |
 | ILBM | 0.1.3 | 1 | The image, palette, viewmode and pixel aspect survive | Pass | Our tests |
 | ILBM | 0.1.4 | 1 | The documentation lists everything that is dropped | Pass since 0.1.4 ([#250](https://github.com/format198x/format198x/issues/250)) | Our tests |
-| ILBM | 0.1.3 | 1 | Period files | Unknown | |
+| ILBM | 0.1.4 | 1 | The pixels, palette and viewmode of 698 different period pictures survive | Pass | Local files, not in CI |
 | ADF | 0.3.10 | 2 | Opening a disk to change it changes nothing | Pass | Our tests |
 | ADF | 0.3.10 | 2 | Replacing a file leaves the others alone | Pass | Our tests |
 | ADF | 0.3.11 | 2 | Replacing a file says what it drops | Pass since 0.3.11 ([#249](https://github.com/format198x/format198x/issues/249)) | Our tests |
-| ADF | 0.3.10 | 2 | Changing a period disk | Unknown | |
+| ADF | 0.3.12 | 2 | Replacing a file on 210 different period disks leaves the rest alone | Pass since 0.3.12 ([#261](https://github.com/format198x/format198x/issues/261), [#262](https://github.com/format198x/format198x/issues/262)) | Local files, not in CI |
+| ADF | 0.3.12 | 2 | A change that fails leaves the disk as it was | Pass since 0.3.12 ([#263](https://github.com/format198x/format198x/issues/263)) | Our tests |
 
 Level 0 means no independent tool has been compared with the crate, so PRG,
 SCR, Koala and iNES rest on our own reading of the format.
@@ -74,6 +75,9 @@ SCR, Koala and iNES rest on our own reading of the format.
 | | | Damaged or incomplete files | `BadMagic`, `Truncated`, `MissingChunk` or `Corrupt` |
 | ADF | Double and high density; OFS and FFS, including international volumes, which are read and changed but not created | Directory-cache and long-name volumes (`DOS\4` to `DOS\7`) | `UnsupportedFilesystem` |
 | | | IPF, DMS, zip and gzip files | `UnsupportedContainer` |
+| | | Any other size, including 82-cylinder images (923,648 bytes) | `Corrupt` |
+| | | On writing, a disk whose bitmap is marked invalid, missing or damaged | `Corrupt` |
+| | | On writing, a name with characters outside ASCII, though such names are read | `InvalidName` |
 
 ## Details worth knowing
 
@@ -92,7 +96,8 @@ SCR, Koala and iNES rest on our own reading of the format.
 - **ILBM** keeps the image and not the file. Colour cycling, hotspots, text,
   masks and any other chunk are dropped. The crate documentation has the list.
 - **ADF** changes a disk in place. A replaced file is a new file, so its old
-  comment, date and protection bits go.
+  comment, date and protection bits go. A change that fails puts every byte
+  back.
 
 ## Repeating the checks
 
@@ -134,3 +139,48 @@ same check on your own files:
 FORMAT198X_NES_CORPUS_DIR=/path/to/files \
   cargo test -p format198x-nintendo-nes-ines --test corpus -- --ignored --nocapture
 ```
+
+### Period files
+
+These came from C64, Spectrum and Amiga disks and tapes in private
+collections, so the files are not published. The collections hold some later
+work as well as period releases. Each test runs on any folder:
+
+```sh
+FORMAT198X_PRG_CORPUS_DIR=/path/to/files \
+  cargo test -p format198x-commodore-c64-prg --test corpus -- --ignored --nocapture
+FORMAT198X_SCR_CORPUS_DIR=/path/to/files \
+  cargo test -p format198x-sinclair-zx-spectrum-scr --test corpus -- --ignored --nocapture
+FORMAT198X_KOALA_CORPUS_DIR=/path/to/files \
+  cargo test -p format198x-commodore-c64-koala --test corpus -- --ignored --nocapture
+FORMAT198X_ILBM_CORPUS_DIR=/path/to/files \
+  cargo test -p format198x-commodore-amiga-ilbm --test corpus -- --ignored --nocapture
+FORMAT198X_ADF_CORPUS_DIR=/path/to/files \
+  cargo test -p format198x-commodore-amiga-adf --test corpus -- --ignored --nocapture
+```
+
+| Format | Different files | Checked | SHA-256 of the sorted SHA-256 list, one per line |
+|---|---|---|---|
+| PRG | 2,568 | 2,567 | `275b14b4b9997135c8087b6f1640b95bf318f68fc848758b549bd48dbcd455a6` |
+| SCR | 210 | 210 | `558e5fa6a41fe0e47f96b87c6fe28df4fd7c1735cc238f10b0e80c0c4f938be1` |
+| Koala | 39 | 23 | `411085f11176942297bf869625f75ca6507f73139ebacf4bcaae7fba92bf7bbc` |
+| ILBM | 701 | 698 | `5fb158ee835a404ffb23b658da15ff909c3ace682d10d3ed9c46aedf53049145` |
+| ADF | 297 | 210 | `2310676f0817fbd00ca7bfa874bb6c7c9408b9e3c6fb6e26f24715921830ceb2` |
+
+The files that were not checked:
+
+- **PRG:** one is empty.
+- **SCR:** none. They were taken from tapes, as 6,912-byte blocks saved from
+  the address of the screen, so this says nothing about other screen sizes.
+- **Koala:** 16 have the right length but load at `$9000`, `$4400` or `$2000`.
+  Candidates were chosen by length, so these may be other programs' files.
+- **ILBM:** three hold compressed rows that do not fit the picture's width.
+- **ADF:** 54 are refused: 23 for their size (21 of them 82-cylinder images),
+  21 have no valid root block, 6 use a directory cache and 4 are not AmigaDOS
+  disks. Another 33 already had faults that `check` reports, so a change could
+  not be judged.
+
+The ILBM test unpacks each picture itself, so it does not rely on the crate
+agreeing with itself. The ADF test replaces the first, middle and last file on
+each disk. It then needs `check` to find no fault, and every other file to keep
+its contents, comment, date and protection bits.
