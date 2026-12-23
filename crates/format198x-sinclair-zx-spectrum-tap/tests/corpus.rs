@@ -200,7 +200,7 @@ fn real_tapes_read_as_libspectrum_reads_them() {
                 let empty = listed.iter().filter(|block| block.length == 0).count();
                 listed.retain(|block| block.length != 0);
                 let wanted: Vec<Listed> = blocks.iter().map(expected).collect();
-                let written = encode(blocks);
+                let written = encode(blocks).expect("a decoded tape fits");
                 if listed != wanted {
                     let at = listed
                         .iter()

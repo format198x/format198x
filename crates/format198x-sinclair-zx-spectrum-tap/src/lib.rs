@@ -29,13 +29,14 @@
 //! use format198x_sinclair_zx_spectrum_tap::{Header, HeaderKind, TapBlock, encode};
 //!
 //! let header = Header::new(HeaderKind::Code, "hello", 4, 0x8000, 0x8000);
-//! let tape = encode(&[header.block(), TapBlock::data(vec![1, 2, 3, 4])]);
+//! let tape = encode(&[header.block(), TapBlock::data(vec![1, 2, 3, 4])])?;
 //! assert_eq!(&tape[..2], &[0x13, 0x00]); // a header block is 19 bytes
+//! # Ok::<(), format198x_sinclair_zx_spectrum_tap::EncodeError>(())
 //! ```
 
 mod error;
 
-pub use error::DecodeError;
+pub use error::{DecodeError, EncodeError};
 
 /// The flag byte that marks a header block.
 pub const HEADER_FLAG: u8 = 0x00;
@@ -193,7 +194,13 @@ impl HeaderKind {
 pub struct Header {
     /// What the next block holds.
     pub kind: HeaderKind,
-    /// The name, as stored: ten bytes, space-padded and space-trimmed here.
+    /// The name: ten bytes on tape, space-padded there and space-trimmed here.
+    ///
+    /// Each `char` is one byte with the same number, `U+0000` to `U+00FF`, so
+    /// every name reads and writes back exactly. That is ASCII for most
+    /// names. The Spectrum's own characters differ from Unicode's above
+    /// `$7F`, where it has graphics and BASIC keywords (`$F1` is `LET`), and
+    /// at `$60` (`£`) and `$7F` (`©`).
     pub name: String,
     /// The length of the next block's payload.
     pub length: u16,
@@ -207,7 +214,8 @@ pub struct Header {
 
 impl Header {
     /// A header. A name longer than ten bytes is truncated and a shorter one
-    /// space-padded, which is what the ten-byte field can hold.
+    /// space-padded, which is what the ten-byte field can hold. A `char`
+    /// above `U+00FF` has no byte, and [`Header::block`] writes it as `?`.
     #[must_use]
     pub fn new(kind: HeaderKind, name: &str, length: u16, param1: u16, param2: u16) -> Self {
         Self {
@@ -224,10 +232,11 @@ impl Header {
     pub fn block(&self) -> TapBlock {
         let mut data = Vec::with_capacity(HEADER_PAYLOAD);
         data.push(self.kind as u8);
-        let name = self.name.as_bytes();
-        for i in 0..NAME_LEN {
-            data.push(name.get(i).copied().unwrap_or(b' '));
-        }
+        let name = self
+            .name
+            .chars()
+            .map(|c| u8::try_from(u32::from(c)).unwrap_or(b'?'));
+        data.extend(name.chain(core::iter::repeat(b' ')).take(NAME_LEN));
         data.extend_from_slice(&self.length.to_le_bytes());
         data.extend_from_slice(&self.param1.to_le_bytes());
         data.extend_from_slice(&self.param2.to_le_bytes());
@@ -247,9 +256,13 @@ impl Header {
             })?;
         let kind =
             HeaderKind::from_byte(bytes[0]).ok_or(DecodeError::HeaderKind { found: bytes[0] })?;
-        let name = String::from_utf8_lossy(&bytes[1..1 + NAME_LEN])
-            .trim_end()
-            .into();
+        // Only spaces are padding. Other bytes Unicode calls white space are
+        // control codes and graphics here.
+        let name: String = bytes[1..1 + NAME_LEN]
+            .iter()
+            .map(|&byte| char::from(byte))
+            .collect();
+        let name = name.trim_end_matches(' ').into();
         let word = |at: usize| u16::from_le_bytes([bytes[at], bytes[at + 1]]);
         Ok(Self {
             kind,
@@ -266,20 +279,27 @@ impl Header {
 /// Each block becomes a little-endian `u16` length followed by its
 /// [`TapBlock::tape_bytes`]: the flag, the payload and the parity byte, if it
 /// has one. A tape that decodes encodes back to the same bytes, less any
-/// zero-length entries; blocks whose payloads fit the length field decode
+/// zero-length entries; blocks decode
 /// back to the same tape bytes, each with its parity now
 /// [`Parity::Stored`].
-#[must_use]
-pub fn encode(blocks: &[TapBlock]) -> Vec<u8> {
+///
+/// # Errors
+///
+/// [`EncodeError::BlockTooLong`] when a block is more than 65,535 bytes on
+/// tape, which is 65,533 bytes of payload with its flag and parity.
+pub fn encode(blocks: &[TapBlock]) -> Result<Vec<u8>, EncodeError> {
     let mut out = Vec::new();
-    for block in blocks {
+    for (index, block) in blocks.iter().enumerate() {
         // The stored length covers the flag, the payload and the parity byte.
         let bytes = block.tape_bytes();
-        #[allow(clippy::cast_possible_truncation)]
-        out.extend_from_slice(&(bytes.len() as u16).to_le_bytes());
+        let len = u16::try_from(bytes.len()).map_err(|_| EncodeError::BlockTooLong {
+            index,
+            len: bytes.len(),
+        })?;
+        out.extend_from_slice(&len.to_le_bytes());
         out.extend_from_slice(&bytes);
     }
-    out
+    Ok(out)
 }
 
 /// Decode the bytes of a TAP file into its blocks.

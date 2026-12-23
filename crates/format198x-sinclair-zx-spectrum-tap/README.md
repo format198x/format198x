@@ -33,7 +33,7 @@ use format198x_sinclair_zx_spectrum_tap::{Header, HeaderKind, TapBlock, encode};
 
 let code = vec![0xF3, 0x76];                       // di / halt
 let header = Header::new(HeaderKind::Code, "demo", code.len() as u16, 0x8000, 0x8000);
-let tape = encode(&[header.block(), TapBlock::data(code)]);
+let tape = encode(&[header.block(), TapBlock::data(code)])?;
 std::fs::write("demo.tap", tape)?;
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
@@ -45,6 +45,10 @@ stays damaged through a decode and encode. A block that is a flag alone, with
 no parity byte, decodes as `Parity::Missing` and stays one byte. `parity_ok()`
 makes the check the ROM loader makes, and `tape_bytes()` gives the block as
 the loader hears it: flag, payload and the parity byte, if there is one.
+
+`encode` returns an error for a block longer than the format's two-byte length
+can say. A header's name holds one `char` per byte on tape, so names that use
+the Spectrum's graphics or keywords read and write back exactly.
 
 ## The layout
 
