@@ -147,6 +147,10 @@ level = 0
 [commodore-c64-tap]
 level = 0
 
+[commodore-cassette]
+level = 0
+decision = "decisions/commodore-cassette.md"
+
 [commodore-vic-20-crt]
 level = 0
 

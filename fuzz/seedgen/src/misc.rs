@@ -3,6 +3,7 @@ use crate::{Seeds, noise, runs};
 pub fn all(s: &mut Seeds) {
     acorn_atari(s);
     amstrad(s);
+    commodore(s);
     amiga(s);
     dragon(s);
     jupiter_memotech(s);
@@ -27,6 +28,38 @@ fn amstrad(s: &mut Seeds) {
             .into_iter()
             .zip(records.iter().map(Record::encode))
             .collect(),
+    );
+}
+
+fn commodore(s: &mut Seeds) {
+    use format198x_commodore_cassette::{Program, ProgramKind, Timing};
+    let tape = |kind, name: &[u8], length| {
+        let program = Program {
+            kind,
+            name: name.to_vec(),
+            load_address: 0x0801,
+            data: noise(length, 6),
+        };
+        let pulses = program.to_pulses(&Timing::C64_PAL).expect("cassette");
+        // The target reads a zero as a leader, so the long ones need only one.
+        let mut bytes = Vec::new();
+        for run in pulses.chunk_by(|a, b| a == b) {
+            let byte = u8::try_from(run[0] / 8).unwrap_or(255);
+            if run.len() > 40 {
+                bytes.push(0);
+            } else {
+                bytes.extend(core::iter::repeat_n(byte, run.len()));
+            }
+        }
+        bytes
+    };
+    s.target(
+        "commodore-cassette",
+        |b| b.contains(&0),
+        vec![
+            ("relocatable", tape(ProgramKind::Relocatable, b"SEED", 30)),
+            ("fixed", tape(ProgramKind::Fixed, b"", 1)),
+        ],
     );
 }
 

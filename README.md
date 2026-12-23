@@ -44,6 +44,7 @@ not just the 198x projects.
 | [`format198x-commodore-c64-prg`](crates/format198x-commodore-c64-prg) | Commodore PRG program files — read, write | Initial release |
 | [`format198x-commodore-c64-t64`](crates/format198x-commodore-c64-t64) | C64 T64 tape containers — read, write | Initial release |
 | [`format198x-commodore-c64-tap`](crates/format198x-commodore-c64-tap) | Commodore TAP datasette pulse images — read, write | Initial release |
+| [`format198x-commodore-cassette`](crates/format198x-commodore-cassette) | Commodore 64 cassette programs, as the KERNAL records them — headers, both copies of each block, read, write | Initial release |
 | [`format198x-commodore-vic-20-crt`](crates/format198x-commodore-vic-20-crt) | VIC-20 CRT and raw cartridge images — read, write | Initial release |
 | [`format198x-deflate`](crates/format198x-deflate) | DEFLATE with its zlib and gzip wrappers — inflate and deflate, checksums verified, `no_std` | Initial release |
 | [`format198x-dragon-data-dragon-bin`](crates/format198x-dragon-data-dragon-bin) | DragonDOS BIN machine-code files — read, write | Initial release |
