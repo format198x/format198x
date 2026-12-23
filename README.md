@@ -70,8 +70,8 @@ not just the 198x projects.
 | [`format198x-tangerine-oric-tap`](crates/format198x-tangerine-oric-tap) | Oric TAP tape images — headers, names, addresses, and concatenated files | [![crates.io](https://img.shields.io/crates/v/format198x-tangerine-oric-tap.svg)](https://crates.io/crates/format198x-tangerine-oric-tap) |
 | [`format198x-tzx`](crates/format198x-tzx) | Shared TZX/CDT block stream — lossless decode and encode | [![crates.io](https://img.shields.io/crates/v/format198x-tzx.svg)](https://crates.io/crates/format198x-tzx) |
 
-More formats graduate here from their originating projects as they earn a
-standalone consumer. Emu198x's format layouts all move here regardless; see
+New formats start here. One that began inside another project moves here once
+something else needs it. Emu198x's format layouts all move here regardless; see
 [`decisions/emu198x-layouts-graduate-together.md`](decisions/emu198x-layouts-graduate-together.md).
 
 ## Conventions
