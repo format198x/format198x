@@ -14,6 +14,7 @@ format198x-acorn-adfs = { path = "../crates/format198x-acorn-adfs" }
 format198x-acorn-atom-atm = { path = "../crates/format198x-acorn-atom-atm" }
 format198x-acorn-bbc-micro-bas = { path = "../crates/format198x-acorn-bbc-micro-bas" }
 format198x-acorn-uef = { path = "../crates/format198x-acorn-uef" }
+format198x-amstrad-cpc-cassette = { path = "../crates/format198x-amstrad-cpc-cassette" }
 format198x-amstrad-cpc-dsk = { path = "../crates/format198x-amstrad-cpc-dsk" }
 format198x-apple-ii-woz = { path = "../crates/format198x-apple-ii-woz" }
 format198x-atari-8bit-atr = { path = "../crates/format198x-atari-8bit-atr" }
@@ -845,6 +846,20 @@ bench = false
 [[bin]]
 name = "snk-neo-geo-romset-write"
 path = "fuzz_targets/snk-neo-geo-romset-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "amstrad-cpc-cassette"
+path = "fuzz_targets/amstrad-cpc-cassette.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "amstrad-cpc-cassette-write"
+path = "fuzz_targets/amstrad-cpc-cassette-write.rs"
 test = false
 doc = false
 bench = false

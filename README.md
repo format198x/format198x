@@ -16,6 +16,7 @@ not just the 198x projects.
 | [`format198x-acorn-atom-atm`](crates/format198x-acorn-atom-atm) | Acorn Atom `.atm` program images — read, write | Initial release |
 | [`format198x-acorn-bbc-micro-bas`](crates/format198x-acorn-bbc-micro-bas) | BBC BASIC II listings — tokenise to stored bytes, list as the BBC Micro does | Initial release |
 | [`format198x-acorn-uef`](crates/format198x-acorn-uef) | Acorn UEF tape images — lossless chunk container, tape chunks, BBC Micro and Electron files, gzipped or not, read, write | Initial release |
+| [`format198x-amstrad-cpc-cassette`](crates/format198x-amstrad-cpc-cassette) | Amstrad CPC cassette files, as the CPC firmware records them — headers, checked data records, read, write | Initial release |
 | [`format198x-amstrad-cpc-dsk`](crates/format198x-amstrad-cpc-dsk) | CPCEMU DSK/EDSK reading and standard Spectrum +3DOS disk writing | Initial release |
 | [`format198x-apple-ii-woz`](crates/format198x-apple-ii-woz) | Apple II WOZ 2 bitstream disks — lossless read, edit and write | Initial release |
 | [`format198x-atari-8bit-atr`](crates/format198x-atari-8bit-atr) | Atari 8-bit ATR disk images — all boot-sector layouts, sector access, read, write | Initial release |
