@@ -9,9 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-commodore-c128-d71-v0.1.2...format198x-commodore-c128-d71-v0.2.0) - 2026-12-23
 
+### Changed
+
+- `master` accepts any name of up to 16 such characters that does not end in the
+  padding, `$A0`, and any two as the disk ID.
+
 ### Fixed
 
-- *(commodore)* [**breaking**] keep every byte of a disk or T64 name
+- **Breaking:** names hold one character per PETSCII byte, so every name reads
+  and writes back exactly. Punctuation and graphics used to read as `?`. Shifted
+  letters are now U+00C1 to U+00DA, where they used to read as `A` to `Z`
+  ([#277](https://github.com/format198x/format198x/issues/277)).
+- **Breaking:** spaces before a name's padding are kept, because they are part of
+  the name.
+- **Breaking:** `parse_directory` lists entries with no data, which some disks use
+  as separators. Their start track is 0, and `extract_first_prg` passes over them
+  ([#278](https://github.com/format198x/format198x/issues/278)).
 
 ## [0.1.2](https://github.com/format198x/format198x/compare/format198x-commodore-c128-d71-v0.1.1...format198x-commodore-c128-d71-v0.1.2) - 2026-12-10
 

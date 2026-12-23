@@ -9,9 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.0](https://github.com/format198x/format198x/compare/format198x-commodore-c64-t64-v0.2.1...format198x-commodore-c64-t64-v0.3.0) - 2026-12-23
 
+### Changed
+
+- `encode` accepts any name that fits its field and does not end in a space, which
+  is the padding.
+
 ### Fixed
 
-- *(commodore)* [**breaking**] keep every byte of a disk or T64 name
+- **Breaking:** names hold one character per PETSCII byte, so every name reads
+  and writes back exactly. Punctuation and graphics used to read as `?`. Shifted
+  letters are now U+00C1 to U+00DA, where they used to read as `A` to `Z`
+  ([#277](https://github.com/format198x/format198x/issues/277)).
 
 ## [0.2.1](https://github.com/format198x/format198x/compare/format198x-commodore-c64-t64-v0.2.0...format198x-commodore-c64-t64-v0.2.1) - 2026-12-23
 

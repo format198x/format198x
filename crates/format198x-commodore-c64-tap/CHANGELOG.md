@@ -11,7 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(commodore-c64-tap)* [**breaking**] read and write version 2 images
+- **Breaking:** read and write version 2 images, used for C16 and Plus/4 tapes.
+  Each value in `pulses` is then half a wave, so check `version` before playing
+  them. These images used to be refused ([#280](https://github.com/format198x/format198x/issues/280)).
 
 ## [0.2.2](https://github.com/format198x/format198x/compare/format198x-commodore-c64-tap-v0.2.1...format198x-commodore-c64-tap-v0.2.2) - 2026-12-23
 
