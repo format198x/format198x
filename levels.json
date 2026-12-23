@@ -195,6 +195,11 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-commodore-cassette": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-commodore-vic-20-crt": {
       "level": 0,
       "name": "graduated",

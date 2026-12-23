@@ -16,6 +16,7 @@ format198x-acorn-atom-atm = { path = "../crates/format198x-acorn-atom-atm" }
 format198x-acorn-bbc-micro-bas = { path = "../crates/format198x-acorn-bbc-micro-bas" }
 format198x-acorn-uef = { path = "../crates/format198x-acorn-uef" }
 format198x-amstrad-cpc-bas = { path = "../crates/format198x-amstrad-cpc-bas" }
+format198x-commodore-cassette = { path = "../crates/format198x-commodore-cassette" }
 format198x-amstrad-cpc-cassette = { path = "../crates/format198x-amstrad-cpc-cassette" }
 format198x-amstrad-cpc-dsk = { path = "../crates/format198x-amstrad-cpc-dsk" }
 format198x-apple-ii-woz = { path = "../crates/format198x-apple-ii-woz" }
@@ -905,6 +906,20 @@ bench = false
 [[bin]]
 name = "amstrad-cpc-bas-write"
 path = "fuzz_targets/amstrad-cpc-bas-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-cassette"
+path = "fuzz_targets/commodore-cassette.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-cassette-write"
+path = "fuzz_targets/commodore-cassette-write.rs"
 test = false
 doc = false
 bench = false
