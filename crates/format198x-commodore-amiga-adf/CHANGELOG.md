@@ -16,9 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.9](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.8...format198x-commodore-amiga-adf-v0.3.9) - 2026-12-22
 
-### Added
+### Changed
 
-- *(amiga)* master RDB hard disks with one FFS data partition
+- The code that writes OFS and FFS volumes now lives in
+  `format198x-commodore-amiga-dos`, which this crate depends on and shares
+  with `format198x-commodore-amiga-hdf`. The images it writes are unchanged.
 
 ## [0.3.8](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.7...format198x-commodore-amiga-adf-v0.3.8) - 2026-11-30
 
