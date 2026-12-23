@@ -11,7 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(commodore-c64-t64)* read files written by C64S
+- Read files that start with `C64S tape file` or `C64S tape image file`, the
+  signatures the C64S emulator wrote. They were refused
+  ([#275](https://github.com/format198x/format198x/issues/275)).
 
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-commodore-c64-t64-v0.1.0...format198x-commodore-c64-t64-v0.2.0) - 2026-12-10
 

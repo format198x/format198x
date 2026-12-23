@@ -11,7 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- *(commodore-c64-tap)* keep the C16 signature when writing
+- Write C16 and Plus/4 images with the `C16-TAPE-RAW` signature. They were
+  written with the C64's
+  ([#276](https://github.com/format198x/format198x/issues/276)).
 
 ## [0.2.1](https://github.com/format198x/format198x/compare/format198x-commodore-c64-tap-v0.2.0...format198x-commodore-c64-tap-v0.2.1) - 2026-12-11
 
