@@ -14,6 +14,10 @@ level = 0
 [acorn-uef]
 level = 0
 
+[amstrad-cpc-cassette]
+level = 0
+decision = "decisions/amstrad-cpc-cassette.md"
+
 [amstrad-cpc-dsk]
 level = 0
 

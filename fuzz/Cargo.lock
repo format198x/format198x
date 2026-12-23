@@ -52,6 +52,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "format198x-amstrad-cpc-cassette"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-amstrad-cpc-dsk"
 version = "0.1.2"
 
@@ -189,6 +193,7 @@ dependencies = [
  "format198x-acorn-atom-atm",
  "format198x-acorn-bbc-micro-bas",
  "format198x-acorn-uef",
+ "format198x-amstrad-cpc-cassette",
  "format198x-amstrad-cpc-dsk",
  "format198x-apple-ii-woz",
  "format198x-atari-8bit-atr",
@@ -277,6 +282,7 @@ dependencies = [
  "format198x-acorn-atom-atm",
  "format198x-acorn-bbc-micro-bas",
  "format198x-acorn-uef",
+ "format198x-amstrad-cpc-cassette",
  "format198x-amstrad-cpc-dsk",
  "format198x-apple-ii-woz",
  "format198x-atari-8bit-atr",

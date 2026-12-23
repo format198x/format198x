@@ -2,10 +2,32 @@ use crate::{Seeds, noise, runs};
 
 pub fn all(s: &mut Seeds) {
     acorn_atari(s);
+    amstrad(s);
     amiga(s);
     dragon(s);
     jupiter_memotech(s);
     nintendo(s);
+}
+
+fn amstrad(s: &mut Seeds) {
+    use format198x_amstrad_cpc_cassette::{CassetteFile, FileType, Record};
+    let file = CassetteFile {
+        name: b"SEED".to_vec(),
+        file_type: FileType::BINARY,
+        load_address: 0x4000,
+        entry_address: 0x4000,
+        data: noise(2300, 6),
+    };
+    let records = file.to_records().expect("cassette");
+    let seeds = ["header", "full-data", "last-header", "short-data"];
+    s.target(
+        "amstrad-cpc-cassette",
+        |b| Record::decode(b).is_ok(),
+        seeds
+            .into_iter()
+            .zip(records.iter().map(Record::encode))
+            .collect(),
+    );
 }
 
 fn acorn_atari(s: &mut Seeds) {
