@@ -55,18 +55,18 @@ version = "0.1.1"
 
 [[package]]
 name = "format198x-commodore-amiga-adf"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "format198x-commodore-amiga-dos",
 ]
 
 [[package]]
 name = "format198x-commodore-amiga-dos"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "format198x-commodore-amiga-hdf"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "format198x-commodore-amiga-dos",
 ]
