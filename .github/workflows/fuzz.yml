@@ -29,8 +29,8 @@ jobs:
     name: Fuzz
     uses: stevehill1981/198x-workflows/.github/workflows/rust-fuzz.yml@v1
     with:
-      # One synthetic image at every size each format accepts: 44 MB, so
-      # generated on each run rather than committed.
+      # Synthetic images at every size each format accepts, and damaged ones:
+      # about 115 MB, so generated on each run rather than committed.
       seed-command: cd fuzz && cargo run --locked -p format198x-seedgen
       # The largest disk image, an HD ADF, is 1.76 MB.
       max-len: 2097152

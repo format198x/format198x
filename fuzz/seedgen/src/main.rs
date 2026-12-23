@@ -4,6 +4,7 @@
 
 mod c64;
 mod disks;
+mod faults;
 mod misc;
 mod spectrum;
 
@@ -84,6 +85,7 @@ fn main() {
         count: 0,
     };
     disks::all(&mut seeds);
+    faults::all(&mut seeds);
     c64::all(&mut seeds);
     misc::all(&mut seeds);
     spectrum::all(&mut seeds);
