@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4](https://github.com/format198x/format198x/compare/format198x-amstrad-cpc-dsk-v0.1.3...format198x-amstrad-cpc-dsk-v0.1.4) - 2026-12-24
+
+### Added
+
+- *(amstrad-cpc-dsk)* write any +3 BASIC file header
+
 ## [0.1.3](https://github.com/format198x/format198x/compare/format198x-amstrad-cpc-dsk-v0.1.2...format198x-amstrad-cpc-dsk-v0.1.3) - 2026-12-23
 
 ### Added

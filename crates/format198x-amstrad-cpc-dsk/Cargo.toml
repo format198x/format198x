@@ -1,7 +1,7 @@
 [package]
 name = "format198x-amstrad-cpc-dsk"
 description = "CPCEMU DSK/EDSK reading, Extended DSK encoding, and Amstrad CPC AMSDOS and Spectrum +3DOS disk mastering"
-version = "0.1.3"
+version = "0.1.4"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
