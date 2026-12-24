@@ -11,7 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(amstrad-cpc-dsk)* write an AMSDOS header on its own
+- Write the 128-byte AMSDOS header on its own, using `amsdos::Header`, for an
+  Amstrad CPC program kept as a plain file. `amsdos::master` writes the same
+  disks as before.
 
 ## [0.1.4](https://github.com/format198x/format198x/compare/format198x-amstrad-cpc-dsk-v0.1.3...format198x-amstrad-cpc-dsk-v0.1.4) - 2026-12-24
 
