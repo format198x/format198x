@@ -11,7 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(trd)* write Hobeta headers and read cut-short disks
+- Make the header of a Hobeta file, which keeps one TR-DOS file outside a disk
+  image, using `hobeta_header`.
+- Read the files of an image whose unused end was left out, using `directory`.
+  `decode` still rejects such an image. `Entry::offset` and `Entry::length` say
+  where a file is.
 
 ## [0.1.2](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-trd-v0.1.1...format198x-sinclair-zx-spectrum-trd-v0.1.2) - 2026-12-24
 
