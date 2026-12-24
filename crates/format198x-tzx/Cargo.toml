@@ -1,7 +1,7 @@
 [package]
 name = "format198x-tzx"
 description = "TZX/CDT tape images — lossless, dependency-free block-stream decoding and encoding."
-version = "0.2.0"
+version = "0.2.1"
 edition.workspace = true
 license = "MIT OR Apache-2.0"
 # GPL-2.0-or-later: it restates the report of a Fuse tool to compare with it.

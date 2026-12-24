@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-szx-v0.2.0...format198x-sinclair-zx-spectrum-szx-v0.2.1) - 2026-12-24
+
+### Dependencies
+
+- updated the following local packages: format198x-deflate
+
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-szx-v0.1.0...format198x-sinclair-zx-spectrum-szx-v0.2.0) - 2026-12-01
 
 ### Changed (breaking)

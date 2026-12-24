@@ -1,7 +1,7 @@
 [package]
 name = "format198x-sinclair-zx-spectrum-sna"
 description = "ZX Spectrum .sna snapshots — dependency-free decoding and encoding of the 48K and 128K layouts."
-version = "0.2.0"
+version = "0.2.1"
 edition.workspace = true
 license = "MIT OR Apache-2.0"
 # GPL-2.0-or-later: it restates the report of a Fuse tool to compare with it.

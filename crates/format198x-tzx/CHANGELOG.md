@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.2.1](https://github.com/format198x/format198x/compare/format198x-tzx-v0.2.0...format198x-tzx-v0.2.1) - 2026-12-24
+
+### Added
+
+- offer the twelve Spectrum format packages under MIT or Apache-2.0
+
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-tzx-v0.1.0...format198x-tzx-v0.2.0) - 2026-12-01
 
 ### Fixed
