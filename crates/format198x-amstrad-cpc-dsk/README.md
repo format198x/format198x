@@ -22,6 +22,9 @@ AMSDOS wrote in MAME. It doesn't write system or IBM format disks, protected
 files, other users' files, or a boot sector, and it can't change a disk that
 exists.
 
+`amsdos::Header` writes the 128-byte header on its own, for a program kept as a
+file outside a disk.
+
 `parse` returns sectors and their CHRN, ST1/ST2 and payload bytes. It does not
 implement a floppy controller. `plus3::basic` and `plus3::code` frame +3DOS files;
 `plus3::with_header` writes any +3 BASIC header fields, for arrays and programs
