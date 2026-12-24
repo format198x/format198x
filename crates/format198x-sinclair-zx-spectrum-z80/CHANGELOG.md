@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.4.1...format198x-sinclair-zx-spectrum-z80-v0.4.2) - 2026-12-24
+
+### Added
+
+- offer the twelve Spectrum format packages under MIT or Apache-2.0
+
 ## [0.4.1](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-z80-v0.4.0...format198x-sinclair-zx-spectrum-z80-v0.4.1) - 2026-12-10
 
 ### Fixed
