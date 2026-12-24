@@ -106,6 +106,6 @@ assert_eq!(error.message, "missing closing quotation mark");
 
 ## Licence
 
-GPL-2.0-or-later.
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), whichever you prefer.
 
 Graduated from emu198x's `format-sinclair-zx-spectrum-bas` crate.

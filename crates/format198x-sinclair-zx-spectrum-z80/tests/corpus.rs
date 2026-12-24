@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// The expected listing restates the report code of a tool from fuse-utils, so this
+// file keeps that licence and the published package leaves it out.
+
 //! Real snapshots: every `.z80` file in a directory, read by this crate and
 //! by libspectrum, through Fuse's `snapdump`.
 //!
