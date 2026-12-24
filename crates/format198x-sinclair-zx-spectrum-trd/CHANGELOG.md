@@ -11,7 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(trd)* add, delete and extend files on a disk
+- Change the files on a TR-DOS disk one at a time, using `Disk`: add one,
+  delete one, or add data to the end of one. The catalogue and the disk
+  information stay in step, and a change that fails leaves the disk as it was.
+  `pack_files` builds the same disks as before.
 
 ## [0.1.1](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-trd-v0.1.0...format198x-sinclair-zx-spectrum-trd-v0.1.1) - 2026-12-01
 
