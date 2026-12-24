@@ -21,7 +21,7 @@
 //! The layout, the length rules and the write-protect sense follow
 //! libspectrum's `microdrive.c` (GPL-2, used for facts only), which is
 //! what Fuse reads and writes. The checksum follows the Interface 1
-//! ROM's own loop, which libspectrum quotes. an
+//! ROM's own loop. an
 //! older set of the project's reference notes (unpublished) gives the opposite write-protect sense
 //! (`$00` protected); libspectrum's is the one the files in circulation
 //! were written with.
@@ -189,26 +189,17 @@ impl MdrImage {
     }
 }
 
-/// The Interface 1 ROM's checksum: an 8-bit sum with end-around carry
-/// that never yields `$FF`.
+/// The checksum the Interface 1 ROM keeps over a Microdrive header or data
+/// block: the sum of the bytes modulo 255.
 ///
-/// The ROM loop is `ADD A,(HL)`, `ADC A,1`, then `DEC A` unless the
-/// `ADC` gave zero.
+/// The ROM adds each byte with end-around carry, which is addition modulo 255,
+/// and turns a result of 255 into 0. The checksum is therefore never 255.
 #[must_use]
 pub fn checksum(bytes: &[u8]) -> u8 {
-    let mut sum: u16 = 0;
-    for &byte in bytes {
-        sum += u16::from(byte);
-        let carry = sum >> 8;
-        sum &= 0xFF;
-        sum += carry + 1;
-        if sum == 0x100 {
-            sum = 0;
-        } else {
-            sum -= 1;
-        }
-    }
-    sum as u8
+    bytes.iter().fold(0, |total, &byte| {
+        // The remainder is at most 254, so it always fits in a byte.
+        ((u16::from(total) + u16::from(byte)) % 255) as u8
+    })
 }
 
 /// The README's examples, run as doctests.
@@ -317,6 +308,37 @@ mod tests {
         ] {
             assert!(image.sector(index).is_none(), "{index}");
             assert!(image.sector_header(index).is_none(), "{index}");
+        }
+    }
+
+    /// One pass of the ROM's loop, from `LD A,E` to `LD E,A`. Addresses are the
+    /// first edition's; the second edition has the same bytes 0xE5 higher.
+    fn rom_step(e: u8, byte: u8) -> u8 {
+        // 134C  LD A,E
+        let a = e;
+        // 134D  ADD A,(HL)
+        let (a, carry) = a.overflowing_add(byte);
+        // 134E  INC HL       leaves the flags alone
+        // 134F  ADC A,1      adds the carry back in, plus one
+        let a = a.wrapping_add(1).wrapping_add(u8::from(carry));
+        let zero = a == 0;
+        // 1351  JR Z,1354    skips the decrement, so 255 becomes 0
+        // 1353  DEC A        otherwise takes the extra one off again
+        let a = if zero { a } else { a.wrapping_sub(1) };
+        // 1354  LD E,A
+        a
+    }
+
+    #[test]
+    fn modulo_255_matches_the_rom_for_every_total_and_byte() {
+        for total in 0..=u8::MAX {
+            for byte in 0..=u8::MAX {
+                assert_eq!(
+                    checksum(&[total, byte]),
+                    rom_step(total, byte),
+                    "total {total}, byte {byte}"
+                );
+            }
         }
     }
 
