@@ -23,9 +23,11 @@ so this one starts here, with Build198x as its first consumer.
 
 ## Judgement calls
 
-- **The name is Commodore's, not the C64's.** The VIC-20 and PET use closely
-  related tapes, and could add their own timings here. Only the C64 is tested,
-  so only its timing is offered.
+- **The name is Commodore's, not the C64's.** The C64 and VIC-20 write the same
+  layout at different speeds, so each has its own timing. The PET's tapes are
+  closely related, but haven't been tested, so it has none.
+- **One VIC-20 timing serves both regions.** The European and American ROMs count
+  the same cycles for each pulse. Their gaps differ by a few cycles in 400,000.
 - **Each program is a result of its own.** Commercial loaders often give a
   length that is not the program's, and that should not hide the others.
 - **One intact copy is enough, and two damaged ones are an error.** The KERNAL
@@ -48,3 +50,13 @@ in Emu198x and MAME.
 By hand, it also read 252 tapes sampled from a private set of commercial games.
 Of 1,488 blocks, 1,481 were intact. Six tapes had none, because they hold only a
 fast loader's data. Those tapes don't run in CI, so the crate starts at level 0.
+
+The VIC-20's timing was measured from programs its European and American ROMs
+saved in MAME. The European one is a test fixture, and the crate writes the same
+pulses in the same order.
+
+By hand, the reader also ran over 842 tapes from a private set of VIC-20 games.
+It opened 820, and the `.tap` crate refused 22 as cut short or holding a pulse of
+no length. Of 9,670 blocks, 9,080 were intact. It read 1,757 programs, and each
+one read back the same after being rewritten. The damaged blocks have not been
+looked into, so some may be faults in the reader and not in the tapes.

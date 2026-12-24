@@ -1,6 +1,7 @@
-//! Against a program a stock C64 ROM saved to tape in MAME.
+//! Against programs that stock C64 and VIC-20 ROMs saved to tape in MAME.
 //!
-//! `fixtures/hello.tap` is `SAVE"HELLO",1,0` of
+//! `fixtures/hello.tap` is a C64's, and `fixtures/vic-20-hello.tap` an
+//! unexpanded European VIC-20's. Each is `SAVE"HELLO",1,0` of
 //!
 //! ```text
 //! 10 PRINT "HELLO"
@@ -33,6 +34,10 @@ fn hello() -> Vec<u32> {
     tap(include_bytes!("fixtures/hello.tap"))
 }
 
+fn vic_20_hello() -> Vec<u32> {
+    tap(include_bytes!("fixtures/vic-20-hello.tap"))
+}
+
 #[test]
 fn reads_what_the_rom_wrote() {
     let blocks = Block::read_all(&hello());
@@ -52,14 +57,33 @@ fn reads_what_the_rom_wrote() {
 }
 
 #[test]
+fn reads_what_a_vic_20_wrote() {
+    let blocks = Block::read_all(&vic_20_hello());
+    assert_eq!(blocks.len(), 4);
+    assert!(blocks.iter().all(|b| b.intact));
+    let programs = Program::read_all(&vic_20_hello());
+    let [Ok(program)] = programs.as_slice() else {
+        panic!("{programs:?}");
+    };
+    assert_eq!(program.kind, ProgramKind::Relocatable);
+    assert_eq!(program.name, b"HELLO");
+    assert_eq!(program.load_address, 0x1001);
+    assert_eq!(
+        program.data,
+        b"\x0f\x10\x0a\x00\x99 \"HELLO\"\0\x18\x10\x14\x00\x89 10\0\0\0"
+    );
+}
+
+#[test]
 fn writes_the_same_pulses_in_the_same_order() {
-    let rom = hello();
-    let program = Program::read_all(&rom).remove(0).expect("reads");
-    let ours = program.to_pulses(&Timing::C64_PAL).expect("writes");
-    assert_eq!(ours.len(), rom.len());
-    for (at, (ours, rom)) in ours.iter().zip(&rom).enumerate() {
-        // The ROM's pulses vary by up to 40 cycles, and the three lengths are
-        // over 150 apart.
-        assert!(ours.abs_diff(*rom) <= 40, "pulse {at}: {ours}, not {rom}");
+    for (rom, timing) in [(hello(), Timing::C64_PAL), (vic_20_hello(), Timing::VIC_20)] {
+        let program = Program::read_all(&rom).remove(0).expect("reads");
+        let ours = program.to_pulses(&timing).expect("writes");
+        assert_eq!(ours.len(), rom.len());
+        for (at, (ours, rom)) in ours.iter().zip(&rom).enumerate() {
+            // The ROMs' pulses vary by up to 40 cycles, and the three lengths
+            // are over 150 apart.
+            assert!(ours.abs_diff(*rom) <= 40, "pulse {at}: {ours}, not {rom}");
+        }
     }
 }
