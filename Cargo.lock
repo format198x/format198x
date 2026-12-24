@@ -35,7 +35,7 @@ version = "0.1.0"
 
 [[package]]
 name = "format198x-amstrad-cpc-dsk"
-version = "0.1.4"
+version = "0.1.5"
 
 [[package]]
 name = "format198x-apple-ii-woz"
