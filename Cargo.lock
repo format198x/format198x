@@ -284,6 +284,10 @@ name = "format198x-snk-neo-geo-romset"
 version = "0.1.2"
 
 [[package]]
+name = "format198x-specnext-zx-spectrum-next-nex"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-spectravideo-svi-cas"
 version = "0.1.1"
 

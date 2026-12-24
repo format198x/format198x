@@ -66,6 +66,7 @@ format198x-sinclair-zx-spectrum-z80 = { path = "../../crates/format198x-sinclair
 format198x-sinclair-zx80-o = { path = "../../crates/format198x-sinclair-zx80-o" }
 format198x-sinclair-zx81-p = { path = "../../crates/format198x-sinclair-zx81-p" }
 format198x-snk-neo-geo-romset = { path = "../../crates/format198x-snk-neo-geo-romset" }
+format198x-specnext-zx-spectrum-next-nex = { path = "../../crates/format198x-specnext-zx-spectrum-next-nex" }
 format198x-spectravideo-svi-cas = { path = "../../crates/format198x-spectravideo-svi-cas" }
 format198x-tangerine-oric-tap = { path = "../../crates/format198x-tangerine-oric-tap" }
 format198x-tzx = { path = "../../crates/format198x-tzx" }

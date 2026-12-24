@@ -73,6 +73,7 @@ not just the 198x projects.
 | [`format198x-sinclair-zx-spectrum-z80`](crates/format198x-sinclair-zx-spectrum-z80) | ZX Spectrum `.z80` snapshots — versions 1 to 3, ED ED compression, read, write | Initial release |
 | [`format198x-sinclair-zx80-o`](crates/format198x-sinclair-zx80-o) | Sinclair ZX80 `.o` tape images — read, write | Initial release |
 | [`format198x-sinclair-zx81-p`](crates/format198x-sinclair-zx81-p) | Sinclair ZX81 `.p` tape images — read, write | Initial release |
+| [`format198x-specnext-zx-spectrum-next-nex`](crates/format198x-specnext-zx-spectrum-next-nex) | ZX Spectrum Next `.nex` programs, V1.0 to V1.3 — lossless read, write | Initial release |
 | [`format198x-spectravideo-svi-cas`](crates/format198x-spectravideo-svi-cas) | Spectravideo SVI CAS cassette images — marker-delimited blocks | [![crates.io](https://img.shields.io/crates/v/format198x-spectravideo-svi-cas.svg)](https://crates.io/crates/format198x-spectravideo-svi-cas) |
 | [`format198x-tangerine-oric-tap`](crates/format198x-tangerine-oric-tap) | Oric TAP tape images — headers, names, addresses, and concatenated files | [![crates.io](https://img.shields.io/crates/v/format198x-tangerine-oric-tap.svg)](https://crates.io/crates/format198x-tangerine-oric-tap) |
 | [`format198x-tzx`](crates/format198x-tzx) | Shared TZX/CDT block stream — lossless decode and encode | [![crates.io](https://img.shields.io/crates/v/format198x-tzx.svg)](https://crates.io/crates/format198x-tzx) |
