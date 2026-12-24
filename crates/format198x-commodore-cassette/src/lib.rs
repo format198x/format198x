@@ -1,5 +1,5 @@
-//! Program files on a Commodore 64 cassette, as the KERNAL reads and writes
-//! them.
+//! Program files on a Commodore 64 or VIC-20 cassette, as the KERNAL reads and
+//! writes them. The two machines differ only in how long the pulses are.
 //!
 //! A program is two blocks: a 192-byte header, which gives its name and
 //! addresses, and the program itself. The KERNAL writes each block twice, so
@@ -14,7 +14,8 @@
 //!
 //! The layout is described in *COMPUTE!'s VIC-20 and Commodore 64 Tool Kit:
 //! Kernal* (1984). The leader and gap lengths and the pulse timings are from
-//! programs a C64 ROM saved in MAME, one of which is this crate's test fixture.
+//! programs the C64 and VIC-20 ROMs saved in MAME, two of which are this
+//! crate's test fixtures.
 //!
 //! This crate works in pulse lengths, counted in cycles of the machine's clock.
 //! That is what a `.tap` image holds.
@@ -59,6 +60,16 @@ impl Timing {
         medium: 528,
         long: 696,
         gap: 327_120,
+    };
+
+    /// What a VIC-20 ROM writes, rounded the same way. The European and American
+    /// ROMs count the same cycles, and average 353, 504 and 665. This gap is the
+    /// European one.
+    pub const VIC_20: Self = Self {
+        short: 352,
+        medium: 504,
+        long: 664,
+        gap: 391_736,
     };
 }
 

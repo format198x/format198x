@@ -1,7 +1,7 @@
 # format198x-commodore-cassette
 
-Reads and writes program files on Commodore 64 cassettes, in the format of the
-machine's own KERNAL. No dependencies.
+Reads and writes program files on Commodore 64 and VIC-20 cassettes, in the
+format of the machines' own KERNAL. No dependencies.
 
 A program is a header, which gives its name and addresses, then its bytes. The
 KERNAL writes each of them twice. Every byte has a parity bit and every block a
@@ -30,5 +30,8 @@ reads and writes them as they are.
 
 Many commercial tapes load a small program like these, which then reads the rest
 in a faster format of its own. Those fast formats are passed over. So are
-sequential files. The VIC-20 and PET record programs in a closely related way,
-but nothing here has been tested with their tapes.
+sequential files.
+
+The two machines record programs in the same way, at slightly different speeds:
+`Timing::C64_PAL` and `Timing::VIC_20`. The PET's tapes are closely related, but
+nothing here has been tested with them.
