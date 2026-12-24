@@ -41,6 +41,18 @@ impl Entry {
         self.bytes[13]
     }
 
+    /// The file's length in bytes, as the directory gives it.
+    #[must_use]
+    pub const fn length(&self) -> u16 {
+        u16::from_le_bytes([self.bytes[11], self.bytes[12]])
+    }
+
+    /// Where the file starts, in bytes from the start of the image.
+    #[must_use]
+    pub fn offset(&self) -> usize {
+        self.start() * SECTOR_SIZE
+    }
+
     /// Where the file starts, in sectors from the start of the disk.
     fn start(&self) -> usize {
         logical(self.bytes[14], self.bytes[15])
@@ -112,11 +124,7 @@ impl Disk {
 
     /// The directory, deleted files included, up to its end marker.
     pub fn entries(&self) -> impl Iterator<Item = Entry> + '_ {
-        let (entries, _) = self.bytes[..DIRECTORY_LENGTH].as_chunks::<ENTRY_LENGTH>();
-        entries
-            .iter()
-            .take_while(|bytes| bytes[0] != 0)
-            .map(|bytes| Entry { bytes: *bytes })
+        entries(&self.bytes)
     }
 
     /// Adds a file after the others and returns its place in the directory.
@@ -274,6 +282,15 @@ impl From<Image<'_>> for Disk {
             bytes: image.bytes.to_vec(),
         }
     }
+}
+
+/// The directory at the start of `image`, up to its end marker.
+pub(crate) fn entries(image: &[u8]) -> impl Iterator<Item = Entry> + '_ {
+    let (entries, _) = image[..DIRECTORY_LENGTH].as_chunks::<ENTRY_LENGTH>();
+    entries
+        .iter()
+        .take_while(|bytes| bytes[0] != 0)
+        .map(|bytes| Entry { bytes: *bytes })
 }
 
 fn check_length(sectors: usize, data: &[u8]) -> Result<(), EditError> {

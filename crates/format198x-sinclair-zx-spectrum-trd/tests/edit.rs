@@ -1,5 +1,5 @@
 use format198x_sinclair_zx_spectrum_trd::{
-    Disk, EditError, Geometry, SECTOR_SIZE, decode, pack_files,
+    Disk, EditError, Error, Geometry, SECTOR_SIZE, decode, directory, pack_files,
 };
 
 const EMPTY: [u8; 8] = *b"        ";
@@ -168,4 +168,29 @@ fn a_damaged_directory_is_refused() {
     );
     assert_eq!(damaged(2048 + 226, 9).delete(1), wrong);
     assert_eq!(damaged(16 + 15, 0).append(0, &[1]), wrong);
+}
+
+#[test]
+fn a_directory_can_be_read_from_an_image_cut_short() {
+    let mut disk = disk();
+    add(&mut disk, b'a', 300).expect("room");
+    add(&mut disk, b'b', 5).expect("room");
+    let image = disk.image().as_bytes();
+    // The first track, and three sectors of files.
+    let short = &image[..19 * SECTOR_SIZE];
+    assert!(decode(short).is_err());
+    let files: Vec<&[u8]> = directory(short)
+        .expect("an information sector")
+        .map(|entry| &short[entry.offset()..][..usize::from(entry.length())])
+        .collect();
+    assert_eq!(files, [&[b'a'; 300][..], &[b'b'; 5][..]]);
+
+    assert_eq!(
+        directory(&image[..8 * SECTOR_SIZE]).err(),
+        Some(Error::MissingInformationSector)
+    );
+    assert_eq!(
+        directory(&[0; 9 * SECTOR_SIZE]).err(),
+        Some(Error::InvalidDiskId(0))
+    );
 }
