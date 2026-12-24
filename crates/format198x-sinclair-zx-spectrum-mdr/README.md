@@ -25,8 +25,9 @@ assert!(!image.write_protected);
 lacked it, or stored another non-zero value, is written back in that form.
 
 The layout, length rules and write-protect sense follow libspectrum's
-`microdrive.c`, which is what Fuse reads and writes. The checksum follows the
-Interface 1 ROM. An ignored test checks real cartridges against both.
+`microdrive.c`, which is what Fuse reads and writes. The checksum is the
+sum of the bytes modulo 255, worked out from the Interface 1 ROM's own machine
+code. An ignored test checks real cartridges against both.
 
 ## Provenance
 
