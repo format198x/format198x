@@ -8,6 +8,29 @@ pub fn all(s: &mut Seeds) {
     dragon(s);
     jupiter_memotech(s);
     nintendo(s);
+    archives(s);
+}
+
+fn archives(s: &mut Seeds) {
+    let text = runs(3000, 1);
+    let one = |level, id| crate::lha::member(level, id, "folder/name", &text);
+    let folder = crate::lha::member(1, "-lhd-", "folder/", b"");
+    s.target(
+        "lha",
+        |b| {
+            format198x_lha::Archive::parse(b)
+                .is_ok_and(|a| a.members.iter().all(|m| m.unpack(1 << 20).is_ok()))
+        },
+        vec![
+            ("level-0-lh0", one(0, "-lh0-")),
+            ("level-0-lh1", one(0, "-lh1-")),
+            ("level-1-lh4", one(1, "-lh4-")),
+            ("level-1-lh5", one(1, "-lh5-")),
+            ("level-2-lh6", one(2, "-lh6-")),
+            ("level-2-lh7", one(2, "-lh7-")),
+            ("folder-and-file", [folder, one(1, "-lh5-")].concat()),
+        ],
+    );
 }
 
 fn amstrad(s: &mut Seeds) {

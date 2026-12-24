@@ -325,6 +325,16 @@ CHECKS = {
         "direction": "format198x-encode/zlib-decode",
         "env": {},
     },
+    "lha": {
+        "crate": "lha",
+        "tool": "lha",
+        # Lhasa prints its version with its usage, given nothing to do.
+        "version": [],
+        "target": ["--test", "lhasa"],
+        "test": "lhasa_unpacks_the_same_files",
+        "direction": "test-encode/lhasa-and-format198x-decode",
+        "env": {"LHA": "{tool}"},
+    },
 }
 
 

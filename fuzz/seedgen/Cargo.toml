@@ -46,6 +46,7 @@ format198x-dragon-data-dragon-disk = { path = "../../crates/format198x-dragon-da
 format198x-dragon-data-dragon-pak = { path = "../../crates/format198x-dragon-data-dragon-pak" }
 format198x-jupiter-ace-ace = { path = "../../crates/format198x-jupiter-ace-ace" }
 format198x-jupiter-ace-tap = { path = "../../crates/format198x-jupiter-ace-tap" }
+format198x-lha = { path = "../../crates/format198x-lha" }
 format198x-memotech-mtx-mtx = { path = "../../crates/format198x-memotech-mtx-mtx" }
 format198x-nintendo-famicom-fds = { path = "../../crates/format198x-nintendo-famicom-fds" }
 format198x-nintendo-game-boy-cartridge = { path = "../../crates/format198x-nintendo-game-boy-cartridge" }

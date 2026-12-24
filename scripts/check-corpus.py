@@ -112,6 +112,15 @@ CHECKS = {
             "version": ["--version"],
         },
     },
+    "lha": {
+        "crate": "format198x-lha",
+        "target": ["--test", "corpus"],
+        "test": "real_archives_unpack_as_lhasa_unpacks_them",
+        "variable": "FORMAT198X_LHA_CORPUS",
+        "kind": "directory",
+        "describes": "WHDLoad game archives, one .lha per game",
+        "tool": {"variable": "LHA", "default": "lha", "version": []},
+    },
 }
 
 

@@ -5,6 +5,8 @@
 mod c64;
 mod disks;
 mod faults;
+#[path = "../../../crates/format198x-lha/tests/support/mod.rs"]
+mod lha;
 mod misc;
 mod spectrum;
 

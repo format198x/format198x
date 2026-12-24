@@ -190,6 +190,10 @@ name = "format198x-jupiter-ace-tap"
 version = "0.1.0"
 
 [[package]]
+name = "format198x-lha"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-memotech-mtx-mtx"
 version = "0.2.1"
 
