@@ -24,7 +24,8 @@ exists.
 
 `parse` returns sectors and their CHRN, ST1/ST2 and payload bytes. It does not
 implement a floppy controller. `plus3::basic` and `plus3::code` frame +3DOS files;
-`plus3::master` writes uppercase 8.3 files in caller order, under CP/M user 0.
+`plus3::with_header` writes any +3 BASIC header fields, for arrays and programs
+with variables. `plus3::master` writes uppercase 8.3 files in caller order, under CP/M user 0.
 Files may span directory extents. Invalid names, duplicates and capacity overflow
 are errors. No timestamps or host metadata enter the output.
 
