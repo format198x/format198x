@@ -3,7 +3,9 @@ name = "format198x-sinclair-zx-spectrum-z80"
 description = "ZX Spectrum .z80 snapshots — dependency-free decoding and encoding of versions 1 to 3 and their ED ED compression."
 version = "0.4.1"
 edition.workspace = true
-license.workspace = true
+license = "MIT OR Apache-2.0"
+# GPL-2.0-or-later: it restates the report of a Fuse tool to compare with it.
+exclude = ["tests/corpus.rs"]
 repository.workspace = true
 readme = "README.md"
 keywords = ["zx-spectrum", "sinclair", "z80", "snapshot", "retro"]

@@ -85,7 +85,7 @@ same. Retro payloads are kilobytes, so either is instant in practice.
 
 ## Licence
 
-GPL-2.0-or-later.
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), whichever you prefer.
 
 [RFC 1950]: https://www.rfc-editor.org/rfc/rfc1950
 [RFC 1951]: https://www.rfc-editor.org/rfc/rfc1951

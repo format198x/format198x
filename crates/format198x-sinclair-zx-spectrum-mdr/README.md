@@ -37,4 +37,4 @@ repository.
 
 ## Licence
 
-GPL-2.0-or-later.
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), whichever you prefer.

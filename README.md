@@ -195,7 +195,8 @@ does not show that a corpus check ran.
 
 ## Licence
 
-GPL-2.0-or-later, throughout — consistent with the 198x emulator/tooling family
-and the GPL retro-computing ecosystem these crates compose with.
+Each package names its own. We're moving them from GPL-2.0-or-later to
+MIT OR Apache-2.0, one at a time, as each one's code is checked for anything
+borrowed. [`docs/provenance.md`](docs/provenance.md) records the checks.
 
 [198x]: https://github.com/format198x
