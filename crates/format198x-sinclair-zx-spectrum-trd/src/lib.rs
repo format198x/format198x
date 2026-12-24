@@ -4,11 +4,13 @@
 //! `kaitai_struct_formats`.
 
 mod edit;
+mod hobeta;
 mod pack;
 
 use std::fmt;
 
 pub use edit::{Disk, EditError, Entry};
+pub use hobeta::hobeta_header;
 pub use pack::{File, PackError, pack_files};
 
 pub const SECTOR_SIZE: usize = 256;
@@ -137,6 +139,26 @@ pub fn decode(bytes: &[u8]) -> Result<Image<'_>, Error> {
         });
     }
     Ok(Image { geometry, bytes })
+}
+
+/// The directory of an image that may be cut short, deleted files included, up
+/// to its end marker. Many images leave out the sectors after the last file,
+/// which [`decode`] rejects.
+///
+/// An entry may name data the image does not have: check [`Entry::offset`] and
+/// the file's length against it.
+///
+/// # Errors
+///
+/// Returns an error for a missing or invalid information sector.
+pub fn directory(bytes: &[u8]) -> Result<impl Iterator<Item = Entry> + '_, Error> {
+    if bytes.len() < INFO_SECTOR + SECTOR_SIZE {
+        return Err(Error::MissingInformationSector);
+    }
+    match bytes[DISK_ID] {
+        0x10 => Ok(edit::entries(bytes)),
+        id => Err(Error::InvalidDiskId(id)),
+    }
 }
 
 /// Write the validated image byte for byte.
