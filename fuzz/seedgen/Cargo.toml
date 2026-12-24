@@ -14,6 +14,7 @@ format198x-amstrad-cpc-bas = { path = "../../crates/format198x-amstrad-cpc-bas" 
 format198x-commodore-cassette = { path = "../../crates/format198x-commodore-cassette" }
 format198x-amstrad-cpc-cassette = { path = "../../crates/format198x-amstrad-cpc-cassette" }
 format198x-amstrad-cpc-dsk = { path = "../../crates/format198x-amstrad-cpc-dsk" }
+format198x-amstrad-cpc-sna = { path = "../../crates/format198x-amstrad-cpc-sna" }
 format198x-apple-ii-woz = { path = "../../crates/format198x-apple-ii-woz" }
 format198x-atari-8bit-atr = { path = "../../crates/format198x-atari-8bit-atr" }
 format198x-atari-8bit-xex = { path = "../../crates/format198x-atari-8bit-xex" }

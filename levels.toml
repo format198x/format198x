@@ -29,6 +29,10 @@ decision = "decisions/amstrad-cpc-cassette.md"
 [amstrad-cpc-dsk]
 level = 0
 
+[amstrad-cpc-sna]
+level = 0
+decision = "decisions/amstrad-cpc-sna.md"
+
 [apple-ii-woz]
 level = 0
 
