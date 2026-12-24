@@ -298,6 +298,10 @@ level = 0
 [snk-neo-geo-romset]
 level = 0
 
+[specnext-zx-spectrum-next-nex]
+level = 0
+decision = "decisions/specnext-zx-spectrum-next-nex.md"
+
 [spectravideo-svi-cas]
 level = 0
 

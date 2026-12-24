@@ -12,6 +12,7 @@ pub fn all(s: &mut Seeds) {
     csw(s);
     deflate(s);
     snk(s);
+    next(s);
 }
 
 const SPEC_TEXT: &str = "10 REM seed program\n20 LET a=1: LET b=2.5\n30 FOR i=1 TO 10: PRINT i;\" \";: NEXT i\n40 IF a=1 THEN GO TO 100\n50 PRINT \"HELLO\";TAB 5;a;AT 2,3;\"X\"\n100 BORDER 2: PAPER 0: INK 7: CLS\n110 LET a$=\"text\": LET c$=a$+\"more\"\n120 POKE 23606,0: PRINT PEEK 23606\n130 DIM d(3,3): DIM e$(5)\n140 DEF FN f(x)=x*x+1\n150 PRINT FN f(3)\n160 LET n=1E10+0.25-1/3\n170 PRINT n; ABS -5; INT 2.7; SQR 16\n180 GO SUB 1000\n190 RANDOMIZE USR 32768\n1000 RETURN\n";
@@ -872,6 +873,62 @@ fn snk(s: &mut Seeds) {
             ("p-and-second-c-pair-m", seed([0, 8, 9, 2], 64)),
             ("p1-p2-c-pair", seed([0, 7, 5, 6], 64)),
             ("ignored-extra-file", seed([0, 1, 11, 3], 64)),
+        ],
+    );
+}
+
+fn next(s: &mut Seeds) {
+    use format198x_specnext_zx_spectrum_next_nex::{
+        BANK_LEN, COPPER_LEN, Checksum, Extended, LAYER2_LEN, LargeScreen, Nex, PALETTE_LEN,
+        Screens, ULA_LEN, Version,
+    };
+    let encode = |nex: Nex| nex.encode().expect("nex");
+    let mut banks = Nex {
+        pc: 0x8000,
+        sp: 0xFFFE,
+        core: [2, 0, 28],
+        trailing: vec![7; 5],
+        ..Nex::default()
+    };
+    for bank in [0, 2, 5] {
+        banks.banks.insert(bank, vec![bank; BANK_LEN]);
+    }
+    let layer2 = Nex {
+        version: Version::V1_1,
+        palette: Some(vec![1; PALETTE_LEN]),
+        screens: Screens {
+            layer2: Some(vec![2; LAYER2_LEN]),
+            ..Screens::default()
+        },
+        ..Nex::default()
+    };
+    let ula = Nex {
+        version: Version::V1_0,
+        screens: Screens {
+            ula: Some(vec![2; ULA_LEN]),
+            ..Screens::default()
+        },
+        ..Nex::default()
+    };
+    let extended = Nex {
+        version: Version::V1_3,
+        no_palette: true,
+        extended: Extended {
+            checksum: Checksum::Correct,
+            screen: Some(LargeScreen::Tilemap),
+            copper: Some(vec![3; COPPER_LEN]),
+            ..Extended::default()
+        },
+        ..Nex::default()
+    };
+    s.target(
+        "specnext-zx-spectrum-next-nex",
+        |b| Nex::parse(b).is_ok(),
+        vec![
+            ("v10-ula", encode(ula)),
+            ("v11-layer2", encode(layer2)),
+            ("v12-banks", encode(banks)),
+            ("v13-tilemap-copper", encode(extended)),
         ],
     );
 }
