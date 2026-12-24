@@ -68,6 +68,10 @@ name = "format198x-amstrad-cpc-dsk"
 version = "0.1.5"
 
 [[package]]
+name = "format198x-amstrad-cpc-sna"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-apple-ii-woz"
 version = "0.1.0"
 
@@ -209,6 +213,7 @@ dependencies = [
  "format198x-amstrad-cpc-bas",
  "format198x-amstrad-cpc-cassette",
  "format198x-amstrad-cpc-dsk",
+ "format198x-amstrad-cpc-sna",
  "format198x-apple-ii-woz",
  "format198x-atari-8bit-atr",
  "format198x-atari-8bit-xex",
@@ -306,6 +311,7 @@ dependencies = [
  "format198x-amstrad-cpc-bas",
  "format198x-amstrad-cpc-cassette",
  "format198x-amstrad-cpc-dsk",
+ "format198x-amstrad-cpc-sna",
  "format198x-apple-ii-woz",
  "format198x-atari-8bit-atr",
  "format198x-atari-8bit-xex",

@@ -29,6 +29,24 @@ fn amstrad(s: &mut Seeds) {
             .zip(records.iter().map(Record::encode))
             .collect(),
     );
+
+    use format198x_amstrad_cpc_sna::{BANK_LEN, Snapshot, Version};
+    let snapshot = |version, banks: usize| {
+        let snapshot = Snapshot {
+            version,
+            ..Snapshot::new(vec![0; banks * BANK_LEN])
+        };
+        snapshot.encode().expect("snapshot")
+    };
+    s.target(
+        "amstrad-cpc-sna",
+        |b| Snapshot::parse(b).is_ok(),
+        vec![
+            ("v1-64k", snapshot(Version::V1, 1)),
+            ("v2-64k", snapshot(Version::V2, 1)),
+            ("v2-128k", snapshot(Version::V2, 2)),
+        ],
+    );
 }
 
 fn commodore(s: &mut Seeds) {
