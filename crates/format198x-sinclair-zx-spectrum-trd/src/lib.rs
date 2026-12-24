@@ -3,10 +3,12 @@
 //! page and the Kaitai Struct grammar `tr_dos_image.ksy` in
 //! `kaitai_struct_formats`.
 
+mod edit;
 mod pack;
 
 use std::fmt;
 
+pub use edit::{Disk, EditError, Entry};
 pub use pack::{File, PackError, pack_files};
 
 pub const SECTOR_SIZE: usize = 256;

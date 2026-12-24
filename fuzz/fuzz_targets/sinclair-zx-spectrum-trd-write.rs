@@ -111,4 +111,65 @@ fuzz_target!(|data: &[u8]| {
         }
         next += file.sectors.len() / 256;
     }
+    // Edits keep every file after the one before, up to the free sectors.
+    let mut disk = trd::Disk::from(image);
+    edit(&mut disk, &mut u);
+    let info = disk
+        .image()
+        .sector(0, 0, 8)
+        .expect("the information sector");
+    let mut next = 16;
+    for entry in disk.entries() {
+        assert_eq!(
+            usize::from(entry.bytes[15]) * 16 + usize::from(entry.bytes[14]),
+            next
+        );
+        next += usize::from(entry.sectors());
+    }
+    assert_eq!(disk.entries().count(), usize::from(info[228]), "file count");
+    assert_eq!(
+        usize::from(info[226]) * 16 + usize::from(info[225]),
+        next,
+        "first free"
+    );
+    let free = u16::from_le_bytes([info[229], info[230]]);
+    assert_eq!(usize::from(free), total - next, "free sector count");
+    // Whatever a damaged disk says of itself, editing it must not panic.
+    let mut damaged = disk.image().as_bytes().to_vec();
+    for _ in 0..args::len(&mut u, 8) {
+        let at = match args::len(&mut u, 2) {
+            // An entry's sector count and place, or what is free.
+            0 => args::len(&mut u, 12) * 16 + 13 + args::len(&mut u, 2),
+            1 => 8 * 256 + 225 + args::len(&mut u, 5),
+            _ => args::len(&mut u, 9 * 256 - 1),
+        };
+        damaged[at] = args::num(&mut u);
+    }
+    if let Ok(image) = trd::decode(&damaged) {
+        edit(&mut trd::Disk::from(image), &mut u);
+    }
 });
+
+/// Makes up to 12 changes. One that fails leaves the disk as it was.
+fn edit(disk: &mut trd::Disk, u: &mut Unstructured<'_>) {
+    for _ in 0..args::len(u, 12) {
+        let before = disk.clone();
+        let index = args::len(u, 12);
+        let mut data = args::payload(u, 1500);
+        let failed = match args::len(u, 2) {
+            0 => {
+                let mut header = [b'A'; 14];
+                header[13] = data.len().div_ceil(256) as u8;
+                if args::len(u, 15) == 0 {
+                    data.push(0);
+                }
+                disk.add(&header, &data).is_err()
+            }
+            1 => disk.delete(index).is_err(),
+            _ => disk.append(index, &data).is_err(),
+        };
+        if failed {
+            assert_eq!(*disk, before, "a failed edit changes nothing");
+        }
+    }
+}

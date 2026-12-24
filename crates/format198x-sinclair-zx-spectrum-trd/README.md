@@ -15,6 +15,9 @@ sectors, including the catalogue and disk information. It preserves the
 metadata on each file and allocates its sectors consecutively. The caller
 controls the geometry and the disk label.
 
+`Disk` changes the files on an image: it adds one, deletes one, or adds data to
+the end of one, and keeps the catalogue and the disk information in step.
+
 See the Sinclair Wiki's [TR-DOS filesystem](https://sinclair.wiki.zxnet.co.uk/wiki/TR-DOS_filesystem)
 page and the Kaitai Struct grammar `tr_dos_image.ksy` in `kaitai_struct_formats`
 for the logical track order and information-sector fields.

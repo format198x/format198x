@@ -2,9 +2,9 @@ use std::fmt;
 
 use crate::{DISK_ID, DISK_TYPE, Geometry, INFO_SECTOR, SECTOR_SIZE, SECTORS_PER_TRACK};
 
-const DIRECTORY_LENGTH: usize = 8 * SECTOR_SIZE;
-const ENTRY_LENGTH: usize = 16;
-const MAX_FILES: usize = DIRECTORY_LENGTH / ENTRY_LENGTH;
+pub(crate) const DIRECTORY_LENGTH: usize = 8 * SECTOR_SIZE;
+pub(crate) const ENTRY_LENGTH: usize = 16;
+pub(crate) const MAX_FILES: usize = DIRECTORY_LENGTH / ENTRY_LENGTH;
 
 /// A live TR-DOS file with its directory metadata and whole data sectors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,7 +121,7 @@ pub fn pack_files(
     Ok(bytes)
 }
 
-fn location(logical_sector: usize) -> [u8; 2] {
+pub(crate) fn location(logical_sector: usize) -> [u8; 2] {
     // A logical track contains 16 sectors. The largest disk has 160 tracks.
     [
         (logical_sector % SECTORS_PER_TRACK) as u8,
