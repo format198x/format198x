@@ -25,6 +25,9 @@ const BLOCK_TOKENS: usize = 16_384;
 const STORED_MAX: usize = 65_535;
 
 /// Per-level search effort: chain length, "nice" length, lazy matching.
+///
+/// Nearly all of these values, and `TOO_FAR`, are those zlib uses (Jean-loup
+/// Gailly and Mark Adler, zlib licence). The code is our own.
 const PARAMS: [(usize, usize, bool); 10] = [
     (0, 0, false),
     (4, 8, false),
