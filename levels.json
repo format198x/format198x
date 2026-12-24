@@ -254,6 +254,14 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-lha": {
+      "level": 1,
+      "name": "witnessed",
+      "evidence": [
+        "scripts/check-reference.py",
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml"
+      ]
+    },
     "format198x-memotech-mtx-mtx": {
       "level": 0,
       "name": "graduated",

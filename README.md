@@ -54,6 +54,7 @@ not just the 198x projects.
 | [`format198x-dragon-data-dragon-pak`](crates/format198x-dragon-data-dragon-pak) | Dragon cartridge ROMs and PC-Dragon PAK snapshots — read, write | Initial release |
 | [`format198x-jupiter-ace-ace`](crates/format198x-jupiter-ace-ace) | Jupiter Ace `.ace` snapshots — RLE decode and encode | Initial release |
 | [`format198x-jupiter-ace-tap`](crates/format198x-jupiter-ace-tap) | Jupiter Ace TAP tape images — blocks, headers, parity, read, write | Initial release |
+| [`format198x-lha`](crates/format198x-lha) | LHA and LZH archives — list, unpack, checksums verified | Initial release |
 | [`format198x-memotech-mtx-mtx`](crates/format198x-memotech-mtx-mtx) | Memotech MTX `.mtx` tape images and `.RUN` programs — read, write | Initial release |
 | [`format198x-nintendo-famicom-fds`](crates/format198x-nintendo-famicom-fds) | Famicom Disk System `.fds` images — sides, blocks, read, write | Initial release |
 | [`format198x-nintendo-game-boy-cartridge`](crates/format198x-nintendo-game-boy-cartridge) | Game Boy and Game Boy Color cartridge headers — every documented type, header and global checksums | Initial release |
@@ -146,6 +147,7 @@ comparison actually ran. These checks are the evidence for level 1 in
 | `rzx-dump`, `rzx-inflate`, `rzx-convert` | Spectrum RZX | Fuse's `rzxdump`, `rzxtool` and `snapdump` (libspectrum) | each way |
 | `bas-list`, `bas-zmakebas` | Spectrum BASIC | Fuse's `listbasic` (libspectrum) against captured ROM LIST output; `zmakebas` | each way |
 | `deflate-decode`, `deflate-encode` | DEFLATE | CPython's `zlib` and `gzip` | each way |
+| `lha` | LHA | Lhasa (`lha`), over archives the tests write; both read, because neither writes | theirs beside ours |
 
 To run them locally, install the tools and Python 3.11 or later, then:
 
@@ -171,6 +173,7 @@ round-tripped.
 | `pp20` | `FORMAT198X_PP20_ADF_FIXTURE` | The Gathering '92 music disk ADF (Disk 1 of 3) |
 | `mod` | `MOD198X_CORPUS` | A directory of real ProTracker-family modules |
 | `wb30` | `FORMAT198X_WB30_ADF_FIXTURE` | Commodore's Workbench 3.0 Workbench disk (Disk 2 of 6), which is `DOS\3` |
+| `lha` | `FORMAT198X_LHA_CORPUS` | A directory of real `.lha` archives, and Lhasa |
 
 ```sh
 FORMAT198X_PP20_ADF_FIXTURE=/path/to/disk.adf MOD198X_CORPUS=/path/to/modules \

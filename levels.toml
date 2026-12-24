@@ -188,6 +188,14 @@ level = 0
 level = 0
 decision = "decisions/jupiter-ace-tap.md"
 
+[lha]
+level = 1
+decision = "decisions/lha.md"
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+]
+
 [memotech-mtx-mtx]
 level = 0
 
