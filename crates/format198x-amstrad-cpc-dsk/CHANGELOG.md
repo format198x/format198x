@@ -11,7 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- *(amstrad-cpc-dsk)* write any +3 BASIC file header
+- Write a +3DOS file header with any +3 BASIC fields, using
+  `plus3::with_header`. It covers what `plus3::basic` and `plus3::code` don't:
+  arrays, programs with variables, and headers with unusual values. Those two
+  functions write the same files as before.
 
 ## [0.1.3](https://github.com/format198x/format198x/compare/format198x-amstrad-cpc-dsk-v0.1.2...format198x-amstrad-cpc-dsk-v0.1.3) - 2026-12-23
 
