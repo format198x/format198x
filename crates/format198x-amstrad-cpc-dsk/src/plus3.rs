@@ -17,6 +17,59 @@ pub struct File<'a> {
     pub bytes: &'a [u8],
 }
 
+/// What +3 BASIC takes a file to be: the first byte of its header data.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileType {
+    /// A BASIC program, with any variables saved after it.
+    Program = 0,
+    /// A numeric array.
+    NumericArray = 1,
+    /// A character array.
+    CharacterArray = 2,
+    /// CODE or SCREEN$.
+    Code = 3,
+}
+
+/// The header data +3 BASIC keeps in bytes 15 to 21 of a +3DOS file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BasicHeader {
+    /// What the file is.
+    pub file_type: FileType,
+    /// The file's length without its header, as +3 BASIC sees it. The field
+    /// is 16 bits, so it can't state 65536.
+    pub length: u16,
+    /// A program's autostart line, with 0x8000 or more for none, or where
+    /// CODE loads.
+    pub param1: u16,
+    /// For a program, the offset from its start to its variables.
+    pub param2: u16,
+}
+
+/// Put a +3DOS header before `data`, with these header fields as given.
+///
+/// [`basic`] and [`code`] check their fields. This doesn't, so it can also
+/// write arrays, programs with variables and unusual headers.
+///
+/// # Errors
+/// Rejects data too long for the header's 32-bit file length.
+pub fn with_header(data: &[u8], header: &BasicHeader) -> Result<Vec<u8>, String> {
+    let total = u32::try_from(data.len())
+        .ok()
+        .and_then(|length| length.checked_add(128))
+        .ok_or("file is too long for a +3DOS header")?;
+    let mut bytes = vec![0; 128];
+    bytes[..9].copy_from_slice(b"PLUS3DOS\x1a");
+    bytes[9] = 1; // issue 1, version 0
+    bytes[11..15].copy_from_slice(&total.to_le_bytes());
+    bytes[15] = header.file_type as u8;
+    bytes[16..18].copy_from_slice(&header.length.to_le_bytes());
+    bytes[18..20].copy_from_slice(&header.param1.to_le_bytes());
+    bytes[20..22].copy_from_slice(&header.param2.to_le_bytes());
+    bytes[127] = bytes[..127].iter().fold(0u8, |sum, b| sum.wrapping_add(*b));
+    bytes.extend_from_slice(data);
+    Ok(bytes)
+}
+
 /// Frame tokenised BASIC without variables, autorunning at the given line.
 ///
 /// # Errors
@@ -26,7 +79,7 @@ pub fn basic(program: &[u8], autorun: u16) -> Result<Vec<u8>, String> {
         return Err("BASIC autorun line must be in 0..=9999".into());
     }
     let length = u16::try_from(program.len()).map_err(|_| "BASIC program exceeds 65535 bytes")?;
-    frame(program, 0, autorun, length)
+    frame(program, FileType::Program, autorun, length)
 }
 
 /// Frame CODE with its explicit RAM load address.
@@ -37,25 +90,21 @@ pub fn code(payload: &[u8], load: u16) -> Result<Vec<u8>, String> {
     if load < 0x4000 || payload.len() > 0x10000 - usize::from(load) {
         return Err("CODE must fit in RAM without address overflow".into());
     }
-    frame(payload, 3, load, 0)
+    frame(payload, FileType::Code, load, 0)
 }
 
-fn frame(data: &[u8], kind: u8, param1: u16, param2: u16) -> Result<Vec<u8>, String> {
+fn frame(data: &[u8], file_type: FileType, param1: u16, param2: u16) -> Result<Vec<u8>, String> {
     let length = u16::try_from(data.len()).map_err(|_| "file payload exceeds 65535 bytes")?;
     if length == 0 {
         return Err("file payload is empty".into());
     }
-    let mut bytes = vec![0; 128];
-    bytes[..9].copy_from_slice(b"PLUS3DOS\x1a");
-    bytes[9] = 1; // issue 1, version 0
-    bytes[11..15].copy_from_slice(&(u32::from(length) + 128).to_le_bytes());
-    bytes[15] = kind;
-    bytes[16..18].copy_from_slice(&length.to_le_bytes());
-    bytes[18..20].copy_from_slice(&param1.to_le_bytes());
-    bytes[20..22].copy_from_slice(&param2.to_le_bytes());
-    bytes[127] = bytes[..127].iter().fold(0u8, |sum, b| sum.wrapping_add(*b));
-    bytes.extend_from_slice(data);
-    Ok(bytes)
+    let header = BasicHeader {
+        file_type,
+        length,
+        param1,
+        param2,
+    };
+    with_header(data, &header)
 }
 
 /// Master files in caller order onto a fresh standard 40-track, single-sided disk.
@@ -192,5 +241,35 @@ mod tests {
             file[127],
             file[..127].iter().fold(0u8, |sum, b| sum.wrapping_add(*b))
         );
+    }
+
+    #[test]
+    fn a_header_is_written_as_given() {
+        let header = BasicHeader {
+            file_type: FileType::CharacterArray,
+            length: 3,
+            param1: 0x3456,
+            param2: 0xABCD,
+        };
+        let file = with_header(&[1, 2, 3], &header).expect("array");
+        assert_eq!(&file[..15], b"PLUS3DOS\x1a\x01\x00\x83\x00\x00\x00");
+        assert_eq!(&file[15..22], &[2, 3, 0, 0x56, 0x34, 0xCD, 0xAB]);
+        assert!(file[22..127].iter().all(|byte| *byte == 0));
+        assert_eq!(
+            file[127],
+            file[..127].iter().fold(0u8, |sum, b| sum.wrapping_add(*b))
+        );
+        assert_eq!(&file[128..], &[1, 2, 3]);
+    }
+
+    #[test]
+    fn code_is_the_same_through_either_function() {
+        let header = BasicHeader {
+            file_type: FileType::Code,
+            length: 1,
+            param1: 0x8000,
+            param2: 0,
+        };
+        assert_eq!(with_header(&[0xC9], &header), code(&[0xC9], 0x8000));
     }
 }
