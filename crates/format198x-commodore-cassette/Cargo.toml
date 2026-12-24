@@ -1,7 +1,7 @@
 [package]
 name = "format198x-commodore-cassette"
 description = "Program files on Commodore 64 cassettes, as the KERNAL records them: read and write, with no dependencies."
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
