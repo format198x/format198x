@@ -49,6 +49,45 @@ pub struct File<'a> {
     pub contents: Contents<'a>,
 }
 
+/// The header AMSDOS puts before a program, for writing a file outside a
+/// disk image.
+///
+/// [`master`] checks the fields it writes. [`Header::encode`] writes these as
+/// they are, so it can also state unusual ones.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Header {
+    /// The name as the directory holds it: eight characters, then three, both
+    /// padded with spaces. Zeros leave it out.
+    pub name: [u8; 11],
+    /// What the file is: 0 for BASIC, 1 for protected BASIC and 2 for binary.
+    pub file_type: u8,
+    /// Where the file loads.
+    pub load: u16,
+    /// The file's length without this header. The field is 16 bits, so it
+    /// can't state 65536.
+    pub length: u16,
+    /// Where `RUN` starts a binary file.
+    pub entry: u16,
+}
+
+impl Header {
+    /// The header's 128 bytes, with its checksum. The file's data follows it.
+    #[must_use]
+    pub fn encode(&self) -> [u8; HEADER_LENGTH] {
+        let mut header = [0; HEADER_LENGTH];
+        header[1..12].copy_from_slice(&self.name);
+        header[18] = self.file_type;
+        header[21..23].copy_from_slice(&self.load.to_le_bytes());
+        header[24..26].copy_from_slice(&self.length.to_le_bytes());
+        header[26..28].copy_from_slice(&self.entry.to_le_bytes());
+        // The length again, as 24 bits, then the sum of everything before it.
+        header[64..66].copy_from_slice(&self.length.to_le_bytes());
+        let sum: u16 = header[..67].iter().map(|b| u16::from(*b)).sum();
+        header[67..69].copy_from_slice(&sum.to_le_bytes());
+        header
+    }
+}
+
 /// Master files in caller order onto a fresh data-format disk.
 ///
 /// No existing disk is edited. Files belong to user 0. Unused bytes are `&E5`,
@@ -90,24 +129,17 @@ fn on_disk(name: &[u8; 11], file: &File<'_>) -> Result<Vec<u8>, String> {
             .ok()
             .filter(|n| u32::from(load) + u32::from(*n) <= 0x1_0000)
             .ok_or_else(|| format!("{} runs past the end of memory", file.name))?;
-        bytes.extend(program_header(name, kind, load, length, entry));
+        let header = Header {
+            name: *name,
+            file_type: kind,
+            load,
+            length,
+            entry,
+        };
+        bytes.extend(header.encode());
     }
     bytes.extend_from_slice(data);
     bytes.push(END_OF_FILE);
     bytes.resize(bytes.len().next_multiple_of(128), END_OF_FILE);
     Ok(bytes)
-}
-
-fn program_header(name: &[u8; 11], kind: u8, load: u16, length: u16, entry: u16) -> [u8; 128] {
-    let mut header = [0; HEADER_LENGTH];
-    header[1..12].copy_from_slice(name);
-    header[18] = kind;
-    header[21..23].copy_from_slice(&load.to_le_bytes());
-    header[24..26].copy_from_slice(&length.to_le_bytes());
-    header[26..28].copy_from_slice(&entry.to_le_bytes());
-    // The length again, as 24 bits, then the sum of everything before it.
-    header[64..66].copy_from_slice(&length.to_le_bytes());
-    let sum: u16 = header[..67].iter().map(|b| u16::from(*b)).sum();
-    header[67..69].copy_from_slice(&sum.to_le_bytes());
-    header
 }

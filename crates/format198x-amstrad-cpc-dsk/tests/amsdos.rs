@@ -1,6 +1,6 @@
 //! The writer against a disk the CPC6128's own AMSDOS wrote.
 
-use format198x_amstrad_cpc_dsk::amsdos::{Contents, File, HEADER_LENGTH, master};
+use format198x_amstrad_cpc_dsk::amsdos::{Contents, File, HEADER_LENGTH, Header, master};
 use format198x_amstrad_cpc_dsk::parse;
 
 /// The directory and files of a disk AMSDOS wrote; see `fixtures/README.md`.
@@ -123,4 +123,24 @@ fn files_the_cpc_could_not_use_are_refused() {
     };
     assert!(master(&[binary(&[1], 0xffff)]).is_ok());
     assert!(refused(&[binary(&[1, 2], 0xffff)]).contains("past the end of memory"));
+}
+
+/// The fields and the checksum, against CPCEMU documentation 7.7.3.
+#[test]
+fn a_header_is_written_as_given() {
+    let header = Header {
+        name: *b"GAME    BIN",
+        file_type: 2,
+        load: 0x8000,
+        length: 0x0103,
+        entry: 0x8001,
+    }
+    .encode();
+    assert_eq!(&header[..12], b"\0GAME    BIN");
+    assert_eq!(header[18], 2);
+    assert_eq!(&header[21..28], &[0x00, 0x80, 0, 0x03, 0x01, 0x01, 0x80]);
+    assert_eq!(&header[64..67], &[0x03, 0x01, 0]);
+    let sum: u16 = header[..67].iter().map(|byte| u16::from(*byte)).sum();
+    assert_eq!(header[67..69], sum.to_le_bytes());
+    assert!(header[69..].iter().all(|byte| *byte == 0));
 }
