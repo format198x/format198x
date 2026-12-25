@@ -21,6 +21,7 @@ format198x-atari-8bit-xex = { path = "../../crates/format198x-atari-8bit-xex" }
 format198x-atari-st-msa = { path = "../../crates/format198x-atari-st-msa" }
 format198x-atari-st-st = { path = "../../crates/format198x-atari-st-st" }
 format198x-commodore-amiga-adf = { path = "../../crates/format198x-commodore-amiga-adf" }
+format198x-commodore-amiga-amos = { path = "../../crates/format198x-commodore-amiga-amos" }
 format198x-commodore-amiga-hunk = { path = "../../crates/format198x-commodore-amiga-hunk" }
 format198x-commodore-amiga-ilbm = { path = "../../crates/format198x-commodore-amiga-ilbm" }
 format198x-commodore-amiga-mod = { path = "../../crates/format198x-commodore-amiga-mod" }

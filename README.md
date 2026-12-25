@@ -27,6 +27,7 @@ not just the 198x projects.
 | [`format198x-atari-st-msa`](crates/format198x-atari-st-msa) | Atari ST `.msa` floppy archives — expand, compress | Initial release |
 | [`format198x-atari-st-st`](crates/format198x-atari-st-st) | Atari ST `.st` floppy images — geometry, read, write | Initial release |
 | [`format198x-commodore-amiga-adf`](crates/format198x-commodore-amiga-adf) | Amiga ADF floppy images (OFS/FFS) — read, write, verify | [![crates.io](https://img.shields.io/crates/v/format198x-commodore-amiga-adf.svg)](https://crates.io/crates/format198x-commodore-amiga-adf) |
+| [`format198x-commodore-amiga-amos`](crates/format198x-commodore-amiga-amos) | Saved AMOS programs — header, tokenised body and banks, split but not decoded | Initial release |
 | [`format198x-commodore-amiga-dos`](crates/format198x-commodore-amiga-dos) | Shared AmigaDOS OFS and FFS volume writer | — |
 | [`format198x-commodore-amiga-hdf`](crates/format198x-commodore-amiga-hdf) | Amiga whole-drive HDF — write a single FFS data partition | — |
 | [`format198x-commodore-amiga-hunk`](crates/format198x-commodore-amiga-hunk) | AmigaDOS Hunk executables — parse and materialize fixed-base images | — |

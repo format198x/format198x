@@ -99,6 +99,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "format198x-commodore-amiga-amos"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-commodore-amiga-dos"
 version = "0.1.3"
 
@@ -220,6 +224,7 @@ dependencies = [
  "format198x-atari-st-msa",
  "format198x-atari-st-st",
  "format198x-commodore-amiga-adf",
+ "format198x-commodore-amiga-amos",
  "format198x-commodore-amiga-hunk",
  "format198x-commodore-amiga-ilbm",
  "format198x-commodore-amiga-mod",
@@ -324,6 +329,7 @@ dependencies = [
  "format198x-atari-st-msa",
  "format198x-atari-st-st",
  "format198x-commodore-amiga-adf",
+ "format198x-commodore-amiga-amos",
  "format198x-commodore-amiga-hunk",
  "format198x-commodore-amiga-ilbm",
  "format198x-commodore-amiga-mod",
