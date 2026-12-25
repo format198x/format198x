@@ -1,8 +1,11 @@
-//! Saved AMOS programs: the parts of the file, without reading the program.
+//! Saved AMOS programs: the parts of the file, and the program's lines and
+//! tokens.
 //!
 //! AMOS BASIC on the Amiga saves a program as tokens, not text. This crate
 //! splits such a file into its header, its tokenised body and the banks after
-//! it, and loses nothing. It does not read the tokens or the banks.
+//! it, and loses nothing. [`AmosFile::records`] then reads the body's lines, and
+//! [`Line::tokens`] each line's tokens. It does not name the commands or read
+//! the banks.
 //!
 //! ```text
 //! offset  size         field
@@ -16,23 +19,39 @@
 //! publisher's released source (AOZ Studio, *AMOS Professional Official*).
 //!
 //! ```
-//! use format198x_commodore_amiga_amos::{AmosFile, Family};
+//! use format198x_commodore_amiga_amos::{AmosFile, Family, NameKind, Record, TokenKind};
 //!
 //! let mut bytes = b"AMOS Basic V1.3 ".to_vec();
-//! bytes.extend(2u32.to_be_bytes());
-//! bytes.extend([0x01, 0x01]);
+//! bytes.extend(12u32.to_be_bytes());
+//! // One line, holding only the name `a`.
+//! bytes.extend([6, 1, 0, 6, 0, 0, 2, 0, b'a', 0, 0, 0]);
 //! bytes.extend(b"AmBs\0\0");
 //!
 //! let file = AmosFile::parse(&bytes)?;
 //! assert_eq!(file.family(), Family::Basic);
-//! assert_eq!(file.body(), [0x01, 0x01]);
 //! assert_eq!(file.banks(), b"AmBs\0\0");
+//! let Some(Ok(Record::Line(line))) = file.records().next() else {
+//!     panic!("the program has a line");
+//! };
+//! let kinds: Vec<_> = line.tokens().map(|token| token.kind()).collect();
+//! let name = TokenKind::Name {
+//!     kind: NameKind::Variable,
+//!     name: b"a",
+//!     flags: 0,
+//! };
+//! assert_eq!(kinds, [name, TokenKind::End]);
 //! # Ok::<(), format198x_commodore_amiga_amos::ParseError>(())
 //! ```
 
 #![warn(missing_docs)]
 
+mod body;
+mod token;
+
 use core::fmt;
+
+pub use body::{BodyError, Hidden, HiddenKind, Line, Padding, Record, Records};
+pub use token::{Base, NameKind, Token, TokenKind, Tokens};
 
 /// Bytes in the header text.
 pub const HEADER_LEN: usize = 16;
@@ -118,6 +137,13 @@ impl<'a> AmosFile<'a> {
     #[must_use]
     pub const fn body(&self) -> &'a [u8] {
         self.body
+    }
+
+    /// The program's lines, in order, and anything between them that is not a
+    /// line. Together the records hold every byte of the body.
+    #[must_use]
+    pub const fn records(&self) -> Records<'a> {
+        Records::new(self.body)
     }
 
     /// Everything after the body, unread and unchecked: the program's banks,

@@ -1,6 +1,6 @@
 # List a saved AMOS program as text
 
-**Status:** for approval. No code yet.
+**Status:** approved on 2026-12-25. Lines and tokens are built; the listing is next.
 
 `format198x-commodore-amiga-amos` splits a saved program into header, body and
 banks. This plan is stage 2 of the
