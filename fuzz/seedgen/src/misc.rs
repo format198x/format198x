@@ -58,6 +58,22 @@ fn msx(s: &mut Seeds) {
             ("binary", image(binary)),
         ],
     );
+    s.target(
+        "microsoft-msx-bas",
+        |b| format198x_microsoft_msx_bas::list(b).is_ok(),
+        vec![
+            ("program", program.to_vec()),
+            (
+                "numbers",
+                format198x_microsoft_msx_bas::tokenise(
+                    "10 A=1.5:B#=1D-5:C=&HFF:D=&O17:E=300:F=5\n\
+                     20 IF A THEN 10 ELSE GOTO 20'end\n30 DATA a:REM £\n",
+                )
+                .expect("tokenises")
+                .bytes,
+            ),
+        ],
+    );
 }
 
 fn amstrad(s: &mut Seeds) {

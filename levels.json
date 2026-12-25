@@ -272,6 +272,11 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-microsoft-msx-bas": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-microsoft-msx-cassette": {
       "level": 0,
       "name": "graduated",

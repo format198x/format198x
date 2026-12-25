@@ -42,6 +42,26 @@ programs on 1,339 CPC discs from TOSEC, were stored and listed by the crate and
 by both ROMs. Every line the ROMs gave an answer for came out the same. The
 programs are not ours to include.
 
+## MSX BASIC, added 2026-12-25
+
+`format198x-microsoft-msx-bas` covers MSX BASIC on the same terms, and was also
+written here for Build198x's tapes.
+
+There is one version to cover. A Toshiba HX-10, three Sony machines and a
+Panasonic one have the same code for storing and listing lines, byte for byte,
+and one of the Sony machines is an MSX2.
+
+Characters differ by country. The crate has the set sold in most of Europe,
+taken from the pictures in the HX-10's ROM. Others can be added when someone
+needs them, without changing what this one does.
+
+Two checks go beyond the tests in the crate. The crate and the HX-10's ROM both
+stored and listed 120,000 random lines, and about 135,000 lines from the 651
+BASIC programs on 1,700 tapes from a private collection. They differed on four
+kinds of line, all on purpose or beyond repair: lines longer than BASIC can read
+from the keyboard, lines with no text, code `&HFF`, which has no picture, and
+one corrupt line.
+
 ## Why now
 
 Build198x needs a `basic` verb — writing runnable BASIC tapes and PRGs from
