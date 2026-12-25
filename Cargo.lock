@@ -69,6 +69,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "format198x-commodore-amiga-amos"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-commodore-amiga-dos"
 version = "0.1.3"
 

@@ -63,6 +63,10 @@ evidence = [
   "https://github.com/format198x/format198x/issues/57#issuecomment-7275712033",
 ]
 
+[commodore-amiga-amos]
+level = 0
+decision = "decisions/commodore-amiga-amos.md"
+
 [commodore-amiga-dos]
 level = 0
 

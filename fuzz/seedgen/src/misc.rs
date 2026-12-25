@@ -361,6 +361,23 @@ fn amiga(s: &mut Seeds) {
     use format198x_commodore_amiga_hunk as h;
     use format198x_commodore_amiga_ilbm as il;
     use format198x_commodore_amiga_mod as m;
+
+    let amos = |header: &[u8; 16], body: &[u8], banks: &[u8]| {
+        let length = u32::try_from(body.len()).expect("AMOS body");
+        [&header[..], &length.to_be_bytes(), body, banks].concat()
+    };
+    s.target(
+        "commodore-amiga-amos",
+        |b| format198x_commodore_amiga_amos::AmosFile::parse(b).is_ok(),
+        vec![
+            (
+                "basic",
+                amos(b"AMOS Basic V1.3 ", &[1, 1, 1, 1], b"AmBs\0\0"),
+            ),
+            ("pro", amos(b"AMOS Pro101V\0\0\0\0", &noise(300, 9), b"")),
+            ("empty", amos(b"AMOS Basic v134 ", b"", b"AmBs\0\0")),
+        ],
+    );
     let code = vec![0x70004E75, 0x4EB90000, 0x00000000, 0x4E75_4E75];
     let one = hunk_file(&[("code", 4, code.clone(), vec![], vec![])], &[], &[0]);
     let three = hunk_file(

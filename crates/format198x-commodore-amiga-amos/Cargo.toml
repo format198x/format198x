@@ -1,0 +1,13 @@
+[package]
+name = "format198x-commodore-amiga-amos"
+description = "Saved AMOS programs — dependency-free splitting into header, tokenised body and banks."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["amiga", "amos", "basic", "retro"]
+categories = ["encoding", "parser-implementations"]
+
+[lints]
+workspace = true

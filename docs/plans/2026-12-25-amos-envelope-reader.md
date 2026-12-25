@@ -1,6 +1,6 @@
 # Read the outside of a native AMOS file
 
-**Status:** for approval. No code yet.
+**Status:** approved on 2026-12-25, and built as written.
 
 AMOS saves programs as tokens, not text, so no family tool can open one. This
 plan covers the first step only: a crate that splits a saved program into its
