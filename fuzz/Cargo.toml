@@ -17,6 +17,7 @@ format198x-acorn-bbc-micro-bas = { path = "../crates/format198x-acorn-bbc-micro-
 format198x-acorn-uef = { path = "../crates/format198x-acorn-uef" }
 format198x-amstrad-cpc-bas = { path = "../crates/format198x-amstrad-cpc-bas" }
 format198x-commodore-cassette = { path = "../crates/format198x-commodore-cassette" }
+format198x-microsoft-msx-cassette = { path = "../crates/format198x-microsoft-msx-cassette" }
 format198x-amstrad-cpc-cassette = { path = "../crates/format198x-amstrad-cpc-cassette" }
 format198x-amstrad-cpc-dsk = { path = "../crates/format198x-amstrad-cpc-dsk" }
 format198x-amstrad-cpc-sna = { path = "../crates/format198x-amstrad-cpc-sna" }
@@ -966,6 +967,20 @@ bench = false
 [[bin]]
 name = "specnext-zx-spectrum-next-nex-write"
 path = "fuzz_targets/specnext-zx-spectrum-next-nex-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "microsoft-msx-cassette"
+path = "fuzz_targets/microsoft-msx-cassette.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "microsoft-msx-cassette-write"
+path = "fuzz_targets/microsoft-msx-cassette-write.rs"
 test = false
 doc = false
 bench = false

@@ -203,6 +203,10 @@ evidence = [
 [memotech-mtx-mtx]
 level = 0
 
+[microsoft-msx-cassette]
+level = 0
+decision = "decisions/microsoft-msx-cassette.md"
+
 [nintendo-famicom-fds]
 level = 0
 
