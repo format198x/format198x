@@ -376,6 +376,19 @@ fn amiga(s: &mut Seeds) {
             ),
             ("pro", amos(b"AMOS Pro101V\0\0\0\0", &noise(300, 9), b"")),
             ("empty", amos(b"AMOS Basic v134 ", b"", b"AmBs\0\0")),
+            // `Procedure A`, four bytes of machine code, `End Proc`, a line of
+            // each kind of data, then padding.
+            (
+                "lines",
+                amos(
+                    b"AMOS Pro101V\0\0\0\0",
+                    b"\x0B\x01\x03\x76\0\0\0\x12\0\0\xD0\0\0\x06\0\0\x02\x80a\0\0\0\
+                      \x4E\x75\0\0\x03\x01\x03\x90\0\0\
+                      \x0C\x01\x04\x76\0\x26\0\x01h\0\0\x3E\0\0\0\x01\0\x4E\x01\0\0\x06\0\0\
+                      \x06\x01\x06\x4A\0\x04 rem\0\0\0\0\0\0",
+                    b"AmBs\0\0",
+                ),
+            ),
         ],
     );
     let code = vec![0x70004E75, 0x4EB90000, 0x00000000, 0x4E75_4E75];

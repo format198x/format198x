@@ -33,6 +33,12 @@ first consumer. No family project had one to move.
   a token the reader does not know keeps its bytes and its place, and the
   listing says it is incomplete.
 
+- **A line ends where its length says.** Its last two bytes are its end, even
+  when they are not zero. Three real programs need this.
+- **A procedure stored as machine code, or locked, is stepped over by its
+  length**, which must lead to an `End Proc` line. Locked procedures stay
+  locked: their authors chose to hide them.
+
 ## Evidence
 
 The layout is from the AMOS Professional loader and writer, `+Verif.s` in the
