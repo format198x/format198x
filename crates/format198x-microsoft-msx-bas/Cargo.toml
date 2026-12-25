@@ -1,0 +1,16 @@
+# The MSX BASIC tokeniser: numbered text listings to the bytes the
+# MSX stores. Build198x writes BASIC tapes with it; see
+# decisions/basic-tokenisers.md.
+[package]
+name = "format198x-microsoft-msx-bas"
+description = "MSX BASIC — tokenise numbered text listings into stored program bytes, and list them as the MSX does."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["msx", "microsoft", "basic", "tokeniser", "retro"]
+categories = ["encoding", "parser-implementations"]
+
+[lints]
+workspace = true

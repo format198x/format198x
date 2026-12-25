@@ -253,6 +253,7 @@ dependencies = [
  "format198x-jupiter-ace-tap",
  "format198x-lha",
  "format198x-memotech-mtx-mtx",
+ "format198x-microsoft-msx-bas",
  "format198x-microsoft-msx-cassette",
  "format198x-nintendo-famicom-fds",
  "format198x-nintendo-game-boy-cartridge",
@@ -294,6 +295,10 @@ version = "0.1.0"
 [[package]]
 name = "format198x-memotech-mtx-mtx"
 version = "0.2.1"
+
+[[package]]
+name = "format198x-microsoft-msx-bas"
+version = "0.1.0"
 
 [[package]]
 name = "format198x-microsoft-msx-cassette"
@@ -363,6 +368,7 @@ dependencies = [
  "format198x-jupiter-ace-tap",
  "format198x-lha",
  "format198x-memotech-mtx-mtx",
+ "format198x-microsoft-msx-bas",
  "format198x-microsoft-msx-cassette",
  "format198x-nintendo-famicom-fds",
  "format198x-nintendo-game-boy-cartridge",

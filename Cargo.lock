@@ -202,6 +202,10 @@ name = "format198x-memotech-mtx-mtx"
 version = "0.2.1"
 
 [[package]]
+name = "format198x-microsoft-msx-bas"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-microsoft-msx-cassette"
 version = "0.1.0"
 

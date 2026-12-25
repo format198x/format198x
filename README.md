@@ -57,6 +57,7 @@ not just the 198x projects.
 | [`format198x-jupiter-ace-tap`](crates/format198x-jupiter-ace-tap) | Jupiter Ace TAP tape images — blocks, headers, parity, read, write | Initial release |
 | [`format198x-lha`](crates/format198x-lha) | LHA and LZH archives — list, unpack, checksums verified | Initial release |
 | [`format198x-memotech-mtx-mtx`](crates/format198x-memotech-mtx-mtx) | Memotech MTX `.mtx` tape images and `.RUN` programs — read, write | Initial release |
+| [`format198x-microsoft-msx-bas`](crates/format198x-microsoft-msx-bas) | MSX BASIC listings — tokenise to stored bytes, list as the MSX does | Initial release |
 | [`format198x-microsoft-msx-cassette`](crates/format198x-microsoft-msx-cassette) | MSX cassette files, as the BIOS records them, and `.cas` images — read, write | Initial release |
 | [`format198x-nintendo-famicom-fds`](crates/format198x-nintendo-famicom-fds) | Famicom Disk System `.fds` images — sides, blocks, read, write | Initial release |
 | [`format198x-nintendo-game-boy-cartridge`](crates/format198x-nintendo-game-boy-cartridge) | Game Boy and Game Boy Color cartridge headers — every documented type, header and global checksums | Initial release |

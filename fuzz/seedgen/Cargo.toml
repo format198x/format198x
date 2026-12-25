@@ -12,6 +12,7 @@ format198x-acorn-bbc-micro-bas = { path = "../../crates/format198x-acorn-bbc-mic
 format198x-acorn-uef = { path = "../../crates/format198x-acorn-uef" }
 format198x-amstrad-cpc-bas = { path = "../../crates/format198x-amstrad-cpc-bas" }
 format198x-commodore-cassette = { path = "../../crates/format198x-commodore-cassette" }
+format198x-microsoft-msx-bas = { path = "../../crates/format198x-microsoft-msx-bas" }
 format198x-microsoft-msx-cassette = { path = "../../crates/format198x-microsoft-msx-cassette" }
 format198x-amstrad-cpc-cassette = { path = "../../crates/format198x-amstrad-cpc-cassette" }
 format198x-amstrad-cpc-dsk = { path = "../../crates/format198x-amstrad-cpc-dsk" }
