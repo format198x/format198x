@@ -1,11 +1,10 @@
-//! Saved AMOS programs: the parts of the file, and the program's lines and
-//! tokens.
+//! Saved AMOS programs: the parts of the file, and the program as text.
 //!
 //! AMOS BASIC on the Amiga saves a program as tokens, not text. This crate
 //! splits such a file into its header, its tokenised body and the banks after
-//! it, and loses nothing. [`AmosFile::records`] then reads the body's lines, and
-//! [`Line::tokens`] each line's tokens. It does not name the commands or read
-//! the banks.
+//! it, and loses nothing. [`AmosFile::records`] then reads the body's lines,
+//! [`Line::tokens`] each line's tokens, and [`Lister`] gives a line as text. It
+//! does not read the banks.
 //!
 //! ```text
 //! offset  size         field
@@ -19,7 +18,7 @@
 //! publisher's released source (AOZ Studio, *AMOS Professional Official*).
 //!
 //! ```
-//! use format198x_commodore_amiga_amos::{AmosFile, Family, NameKind, Record, TokenKind};
+//! use format198x_commodore_amiga_amos::{AmosFile, Family, Lister, NameKind, Record, TokenKind};
 //!
 //! let mut bytes = b"AMOS Basic V1.3 ".to_vec();
 //! bytes.extend(12u32.to_be_bytes());
@@ -40,17 +39,22 @@
 //!     flags: 0,
 //! };
 //! assert_eq!(kinds, [name, TokenKind::End]);
+//! assert_eq!(Lister::default().list(&line).to_bytes(), b"A");
 //! # Ok::<(), format198x_commodore_amiga_amos::ParseError>(())
 //! ```
 
 #![warn(missing_docs)]
 
 mod body;
+mod listing;
+mod names;
+mod number;
 mod token;
 
 use core::fmt;
 
 pub use body::{BodyError, Hidden, HiddenKind, Line, Padding, Record, Records};
+pub use listing::{Command, EXTENSIONS, Extension, Lister, Listing, Piece, Spacing};
 pub use token::{Base, NameKind, Token, TokenKind, Tokens};
 
 /// Bytes in the header text.
