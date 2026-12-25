@@ -3,22 +3,22 @@
 Open **saved AMOS programs** from the Amiga in Rust.
 
 AMOS BASIC saves a program as tokens, not text. This crate splits such a file
-into its header, its tokenised body and the banks after it, then reads the
-body's lines and tokens. It loses nothing. It does not yet name the commands,
-and it does not read the banks.
+into its header, its tokenised body and the banks after it, then lists the
+program as AMOS's editor shows it. It loses nothing. It does not read the banks.
 
 ```rust
-use format198x_commodore_amiga_amos::{AmosFile, Record};
+use format198x_commodore_amiga_amos::{AmosFile, Lister, Record};
 
 let mut bytes = b"AMOS Pro101V\0\0\0\0".to_vec();
-bytes.extend(6u32.to_be_bytes());
-bytes.extend([3, 1, 0x04, 0x76, 0, 0]);
+bytes.extend(14u32.to_be_bytes());
+bytes.extend([7, 1, 0x04, 0x76, 0, 6, 0, 0, 2, 0, b'a', 0, 0, 0]);
 bytes.extend(b"AmBs\0\0");
 
 let file = AmosFile::parse(&bytes)?;
+let lister = Lister::default();
 for record in file.records() {
     if let Record::Line(line) = record? {
-        println!("{} tokens at byte {}", line.tokens().count(), line.offset());
+        assert_eq!(lister.list(&line).to_bytes(), b"Print A");
     }
 }
 # Ok::<(), Box<dyn std::error::Error>>(())
@@ -32,12 +32,24 @@ A procedure stored as machine code, or locked by its author, is one record that
 keeps its bytes. The crate does not unlock it. Damage gives an error with its
 position, and the rest of the body stays available, unread.
 
-The crate copies nothing and has no dependencies.
+A listing is in pieces, and each piece says which bytes it came from. Text from
+the program keeps its bytes, so you choose the encoding. A command the crate
+cannot name leaves a gap, and `is_complete` is then false. This happens with
+extensions it has no table for, and with double-precision numbers.
 
-Source: the AMOS Professional loader and writer, `+Verif.s`, and its tokeniser,
-`+Token.s`, in the publisher's released source (AOZ Studio, *AMOS Professional
-Official*).
+The commands' names come from AMOS Professional. It has every code in the
+programs we have from older editions, but we have not yet checked in one that
+its names were the same. A program gives only an extension's slot number, so
+the crate names the five supplied with AMOS Professional, in their usual slots.
+`Lister::with_extensions` takes others.
+
+Reading copies nothing, and the crate has no dependencies.
+
+Source: the AMOS Professional loader and writer, `+Verif.s`, its tokeniser and
+lister, `+Token.s`, and its number routines, `+Lib.s`, in the publisher's
+released source (AOZ Studio, *AMOS Professional Official*).
 
 ## Licence
 
-GPL-2.0-or-later.
+GPL-2.0-or-later. The command names are from AMOS Professional, under the MIT
+licence in `LICENSE-AMOS`.

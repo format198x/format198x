@@ -4,7 +4,7 @@
 #[path = "../common.rs"]
 mod common;
 
-use format198x_commodore_amiga_amos::{AmosFile, BODY_START, Record, TokenKind};
+use format198x_commodore_amiga_amos::{AmosFile, BODY_START, Lister, Record, TokenKind};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
@@ -30,14 +30,24 @@ fuzz_target!(|data: &[u8]| {
         let Record::Line(line) = record else { continue };
         let mut token_at = line.offset() + 2;
         let mut last = None;
+        let mut listed = Vec::new();
         for token in line.tokens() {
             assert_eq!(token.offset(), token_at, "a token is out of place");
             token_at += token.bytes().len();
             assert_eq!(token.bytes(), &data[token.offset()..token_at]);
             last = Some(token.kind());
+            if token.kind() != TokenKind::End {
+                listed.push(token.offset()..token_at);
+            }
         }
         assert_eq!(token_at, at, "the tokens are not the line");
         assert_eq!(last, Some(TokenKind::End));
+
+        let listing = Lister::default().list(&line);
+        let sources = listing.pieces().iter().filter_map(|piece| piece.source());
+        assert!(sources.eq(listed), "the listing lost a token");
+        tap!(listing.is_complete());
+        tap!(listing.to_bytes());
     }
     let end = BODY_START + file.body().len();
     assert_eq!(at + records.unread().len(), end, "bytes were lost");

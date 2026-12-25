@@ -1,6 +1,7 @@
 # List a saved AMOS program as text
 
-**Status:** approved on 2026-12-25. Lines and tokens are built; the listing is next.
+**Status:** approved on 2026-12-25. Both parts are built in the crate; the
+`list` command and the trial in AMOS itself are next.
 
 `format198x-commodore-amiga-amos` splits a saved program into header, body and
 banks. This plan is stage 2 of the
@@ -80,10 +81,11 @@ standard error if it is incomplete, and exits with a code of its own.
 
 - Lines written by hand for every kind of token data, each kind of procedure,
   the junk `End Proc` word, trailing zeros, and every truncation.
-- **AMOS itself as the reference.** Type programs we write into AMOS
+- **AMOS's own lister as the reference.** `scripts/amos-lister.py` runs it on an
+  emulated 68000. This covers every command, the spacing and the decimals.
+- **AMOS itself, as a last check.** Type programs we write into AMOS
   Professional 2.00, save them both ways, and compare its text with ours.
-  Numbers with decimals need this most, because AMOS's own rounding decides
-  their text. The same trial in Creator 1.1 and Easy AMOS checks the table for
+  The same trial in Creator 1.1 and Easy AMOS checks the table for
   older editions. Until an edition has passed, its listings are unproven.
 - A fuzz target checking that the pieces cover every byte once, in order.
 - The 616 programs again, run locally with the crate, with only counts recorded.

@@ -1,0 +1,179 @@
+//! Listings, compared with AMOS Professional's own.
+
+use std::fmt::Write as _;
+
+use format198x_commodore_amiga_amos::{
+    AmosFile, Command, Extension, Line, Lister, Record, Spacing, TokenKind,
+};
+
+/// Made-up lines and AMOS's text for each, both in hex. Made with
+/// `scripts/amos-lister.py record`.
+const RECORDED: &str = include_str!("listings.tsv");
+
+/// The name `a`.
+const NAME: [u8; 8] = [0, 6, 0, 0, 2, 0, b'a', 0];
+
+fn from_hex(text: &str) -> Vec<u8> {
+    let digits = text.as_bytes().chunks(2);
+    digits
+        .map(|pair| {
+            let pair = std::str::from_utf8(pair).expect("ASCII");
+            u8::from_str_radix(pair, 16).expect("hex")
+        })
+        .collect()
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().fold(String::new(), |mut text, byte| {
+        write!(text, "{byte:02x}").expect("a string takes any text");
+        text
+    })
+}
+
+/// A file whose only line is `line`.
+fn file(line: &[u8]) -> Vec<u8> {
+    let length = u32::try_from(line.len()).expect("a short line");
+    [b"AMOS Basic V1.3 ", &length.to_be_bytes()[..], line].concat()
+}
+
+fn first_line(bytes: &[u8]) -> Line<'_> {
+    let file = AmosFile::parse(bytes).expect("a program");
+    let Some(Ok(Record::Line(line))) = file.records().next() else {
+        panic!("not a line");
+    };
+    line
+}
+
+/// A file whose only line holds `tokens`, ended by `end`.
+fn line_ending(tokens: &[u8], end: [u8; 2]) -> Vec<u8> {
+    let words = u8::try_from(tokens.len() / 2 + 2).expect("a short line");
+    file(&[&[words, 1], tokens, &end].concat())
+}
+
+/// The text of `tokens` and whether it is complete.
+fn list(lister: &Lister<'_>, tokens: &[u8]) -> (Vec<u8>, bool) {
+    let bytes = line_ending(tokens, [0, 0]);
+    let listing = lister.list(&first_line(&bytes));
+    (listing.to_bytes(), listing.is_complete())
+}
+
+#[test]
+fn text_is_the_same_as_amos_gives() {
+    let lister = Lister::default();
+    let mut wrong = String::new();
+    let mut count = 0;
+    for row in RECORDED.lines() {
+        let (line, expected) = row.split_once('\t').expect("two columns");
+        let bytes = file(&from_hex(line));
+        let listing = lister.list(&first_line(&bytes));
+        if !listing.is_complete() || hex(&listing.to_bytes()) != expected {
+            let ours = String::from_utf8_lossy(&listing.to_bytes()).into_owned();
+            let amos = String::from_utf8_lossy(&from_hex(expected)).into_owned();
+            writeln!(wrong, "{line}: {ours:?}, but AMOS gives {amos:?}").expect("a string");
+        }
+        count += 1;
+    }
+    assert!(count > 1_500, "only {count} lines were compared");
+    assert!(wrong.is_empty(), "{wrong}");
+}
+
+#[test]
+fn pieces_say_which_bytes_they_come_from() {
+    // `   Print A`, with an indentation of 4.
+    let bytes = file(&[&[7, 4, 0x04, 0x76], &NAME[..], &[0, 0]].concat());
+    let line = first_line(&bytes);
+    let listing = Lister::default().list(&line);
+    let pieces: Vec<_> = listing
+        .pieces()
+        .iter()
+        .map(|piece| (piece.source(), piece.text().expect("a text")))
+        .collect();
+    assert_eq!(
+        pieces,
+        [
+            (None, &b" "[..]),
+            (None, b" "),
+            (None, b" "),
+            (Some(22..24), b"Print"),
+            (None, b" "),
+            (Some(24..32), b"A"),
+        ]
+    );
+    assert_eq!(listing.to_bytes(), b"   Print A");
+}
+
+#[test]
+fn an_extension_without_a_table_leaves_a_gap() {
+    // A command from slot 7, then `A`.
+    let tokens = [&[0, 0x4E, 7, 0, 0, 6], &NAME[..]].concat();
+    let bytes = line_ending(&tokens, [0, 0]);
+    let listing = Lister::default().list(&first_line(&bytes));
+    assert!(!listing.is_complete());
+    assert_eq!(listing.to_bytes(), b"A");
+    let gap = &listing.pieces()[0];
+    assert_eq!((gap.source(), gap.text()), (Some(22..28), None));
+}
+
+#[test]
+fn the_caller_chooses_the_extensions() {
+    // `Sam Play` in the Music extension.
+    let music = Lister::default();
+    let commands = [Command {
+        code: 6,
+        name: "td load",
+        spacing: Spacing::Instruction,
+    }];
+    let other = [Extension {
+        slot: 1,
+        commands: &commands,
+    }];
+    let tokens = [0, 0x4E, 1, 0, 0, 6];
+    assert!(list(&music, &tokens).1);
+    assert_ne!(list(&music, &tokens).0, b"Td Load ");
+    let other = Lister::with_extensions(&other);
+    assert_eq!(list(&other, &tokens), (b"Td Load ".to_vec(), true));
+    let none = Lister::with_extensions(&[]);
+    assert_eq!(list(&none, &tokens), (Vec::new(), false));
+}
+
+#[test]
+fn text_from_the_file_keeps_its_bytes() {
+    // `Print "\xE9"`, then the same byte in a remark.
+    let text = [0x04, 0x76, 0, 0x26, 0, 1, 0xE9, 0];
+    let (text, complete) = list(&Lister::default(), &text);
+    assert_eq!((&text[..], complete), (&b"Print \"\xE9\""[..], true));
+    let remark = [0x06, 0x4A, 0, 2, 0xE9, 0];
+    let (remark, complete) = list(&Lister::default(), &remark);
+    assert_eq!((&remark[..], complete), (&b"Rem\xE9"[..], true));
+}
+
+#[test]
+fn a_number_after_a_name_keeps_its_digits() {
+    // AMOS gives `A $` here, because it takes the number of digits from the
+    // command before. No program we have does this.
+    let tokens = [&NAME[..], &[0, 0x36, 0, 0, 0, 0xFF]].concat();
+    let (text, complete) = list(&Lister::default(), &tokens);
+    assert_eq!((&text[..], complete), (&b"A $FF"[..], true));
+}
+
+#[test]
+fn a_junk_end_word_is_not_listed() {
+    let bytes = line_ending(&[0x03, 0x90], [0x9A, 0xD7]);
+    let listing = Lister::default().list(&first_line(&bytes));
+    assert_eq!(listing.to_bytes(), b"End Proc");
+    assert!(listing.is_complete());
+}
+
+#[test]
+fn numbers_it_cannot_list_leave_a_gap() {
+    let double = [&[0x2B, 0x6A], &[0x3F, 0xF0, 0, 0, 0, 0, 0, 0][..]].concat();
+    // AMOS never stores a fraction whose top bit is clear.
+    let damaged = [0, 0x46, 0x10, 0, 0, 0x41];
+    for tokens in [&double[..], &damaged] {
+        let bytes = line_ending(tokens, [0, 0]);
+        let line = first_line(&bytes);
+        let kind = line.tokens().next().expect("a token").kind();
+        assert!(matches!(kind, TokenKind::Double(_) | TokenKind::Float(_)));
+        assert!(!Lister::default().list(&line).is_complete());
+    }
+}

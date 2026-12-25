@@ -12,7 +12,7 @@ first consumer. No family project had one to move.
 ## What it owns
 
 - The header text, the body's length, the body and the banks after it.
-- Later, how the body's lines and tokens are framed, and the listing they make.
+- How the body's lines and tokens are framed, and the listing they make.
 
 ## What it leaves out
 
@@ -29,15 +29,29 @@ first consumer. No family project had one to move.
   any value is accepted.
 - **Banks are kept unread.** Anything after the body is accepted, even nothing.
 - **A body that runs past the end is an error**, never a shorter body.
-- **Nothing unknown is dropped or guessed at.** This binds the later steps too:
-  a token the reader does not know keeps its bytes and its place, and the
-  listing says it is incomplete.
-
+- **Nothing unknown is dropped or guessed at.** A token the reader does not know
+  keeps its bytes and its place, and the listing says it is incomplete.
 - **A line ends where its length says.** Its last two bytes are its end, even
   when they are not zero. Three real programs need this.
 - **A procedure stored as machine code, or locked, is stepped over by its
   length**, which must lead to an `End Proc` line. Locked procedures stay
   locked: their authors chose to hide them.
+- **One table of names, AMOS Professional's, serves every edition.** Listings of
+  programs from older editions are unproven until we have compared them with
+  text saved by those editions.
+- **Extension names go by slot**, and the caller can replace them. A program
+  does not say which extension was in a slot.
+- **The listing has the editor's default letter case.** Commands have capital
+  initials and names are in capitals.
+- **Decimals follow AMOS's own arithmetic**, rounding errors included, because
+  the text has to be what AMOS shows.
+- **The listing differs from AMOS in three cases**, where AMOS's text is an
+  accident. It ignores the junk that can end an `End Proc` line, which AMOS
+  lists as a command. It keeps the digits of a hexadecimal or binary number that
+  has no command before it, which AMOS drops. And for some numbers under about
+  1E-17, AMOS can add a digit left over from the number it listed before.
+- **Double precision is not listed.** AMOS uses the Amiga's maths library for
+  it, and we have no program that holds one.
 
 ## Evidence
 
@@ -52,4 +66,13 @@ from Creator 1.1 to Professional 2.00. It split 616 of them, each with `AmBs`
 where its banks start. It refused the other two as cut short, and other disks
 hold longer copies of both. The programs are not ours to include.
 
-No other program checks the crate in CI, so it starts at level 0.
+The same day, `scripts/amos-lister.py` ran AMOS Professional's own lister,
+assembled from that source, on an emulated 68000. The crate gave the same text
+for all 77,467 different lines from those programs in which every token has a
+name, apart from nine that end in junk. The other 548 lines use extensions we
+have no table for. It also gave the same text for 313,268 decimals.
+`tests/listings.tsv` holds 1,861 made-up lines with AMOS's text, and CI compares
+the crate with them.
+
+This runs AMOS's code, but not in AMOS itself. A trial in the real editor is
+still to do. The crate stays at level 0 until then.
