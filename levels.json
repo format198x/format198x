@@ -267,6 +267,11 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-microsoft-msx-cassette": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-nintendo-famicom-fds": {
       "level": 0,
       "name": "graduated",

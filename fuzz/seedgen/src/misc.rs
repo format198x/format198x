@@ -3,6 +3,7 @@ use crate::{Seeds, noise, runs};
 pub fn all(s: &mut Seeds) {
     acorn_atari(s);
     amstrad(s);
+    msx(s);
     commodore(s);
     amiga(s);
     dragon(s);
@@ -29,6 +30,32 @@ fn archives(s: &mut Seeds) {
             ("level-2-lh6", one(2, "-lh6-")),
             ("level-2-lh7", one(2, "-lh7-")),
             ("folder-and-file", [folder, one(1, "-lh5-")].concat()),
+        ],
+    );
+}
+
+fn msx(s: &mut Seeds) {
+    use format198x_microsoft_msx_cassette::{CassetteFile, Contents, read_cas, write_cas};
+    let program = b"\x0f\x80\x0a\0\x91 \"HELLO\"\0\x19\x80\x14\0\x89 \x0e\x0a\0\0\0\0";
+    let image = |contents| {
+        let file = CassetteFile {
+            name: b"SEED".to_vec(),
+            contents,
+        };
+        write_cas(&file.to_records().expect("cassette")).expect("image")
+    };
+    let binary = Contents::Binary {
+        load_address: 0x9000,
+        entry_address: 0x9000,
+        data: noise(300, 6),
+    };
+    s.target(
+        "microsoft-msx-cassette",
+        |b| read_cas(b).is_ok(),
+        vec![
+            ("program", image(Contents::Program(program.to_vec()))),
+            ("text", image(Contents::Text(vec![b'x'; 300]))),
+            ("binary", image(binary)),
         ],
     );
 }

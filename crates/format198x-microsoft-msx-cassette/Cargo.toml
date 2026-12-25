@@ -1,0 +1,13 @@
+[package]
+name = "format198x-microsoft-msx-cassette"
+description = "Files on MSX cassettes, as the MSX BIOS records them, and .cas images: read and write, with no dependencies."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["msx", "cassette", "tape", "cas"]
+categories = ["encoding", "parser-implementations"]
+
+[lints]
+workspace = true
