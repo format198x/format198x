@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use format198x_commodore_amiga_amos::{
-    AmosFile, Command, Extension, Line, Lister, Record, Spacing, TokenKind,
+    AmosFile, Command, Edition, Extension, Line, Lister, Record, Spacing, TokenKind,
 };
 
 /// Made-up lines and AMOS's text for each, both in hex. Made with
@@ -180,4 +180,41 @@ fn a_whole_double_with_an_exponent_ends_in_point_nought() {
     let tokens = [&[0x2B, 0x6A], &1e20_f64.to_be_bytes()[..]].concat();
     let (text, complete) = list(&Lister::default(), &tokens);
     assert_eq!((&text[..], complete), (&b"1e+020.0"[..], true));
+}
+
+#[test]
+fn easy_amos_has_its_own_names() {
+    let named = |edition, code: u16| {
+        let lister = Lister::default().for_edition(edition);
+        let (text, complete) = list(&lister, &code.to_be_bytes());
+        assert!(complete);
+        String::from_utf8(text).expect("ASCII")
+    };
+    for code in [0x1BAE, 0x1BC8] {
+        assert_eq!(named(Edition::EasyAmos, code), "Get Bob Palette ");
+        assert_eq!(named(Edition::Amos, code), "Get Sprite Palette ");
+        assert_eq!(named(Edition::AmosPro, code), "Get Sprite Palette ");
+    }
+    assert_eq!(named(Edition::EasyAmos, 0x2562), "Tutor ");
+    let placeholder = format!("{}/ ", "\\".repeat(15));
+    assert_eq!(named(Edition::AmosPro, 0x2562), placeholder);
+    // A command that Easy AMOS does not have, and one that all three have.
+    assert_eq!(named(Edition::EasyAmos, 0x2578), "Set Accessory ");
+    assert_eq!(named(Edition::EasyAmos, 0x0476), "Print ");
+}
+
+#[test]
+fn an_edition_knows_its_commands() {
+    use Edition::{Amos, AmosPro, EasyAmos};
+    let has = |code| [Amos, EasyAmos, AmosPro].map(|edition| edition.has_command(code));
+    assert_eq!(has(0x0476), [true; 3], "Print");
+    assert_eq!(has(0xFFC0), [true; 3], "an operator");
+    assert_eq!(has(0x23C4), [true; 3], "the last in AMOS 1.1");
+    assert_eq!(has(0x23D0), [false, true, true], "Multi Wait");
+    assert_eq!(has(0x2562), [false, true, true], "Tutor");
+    assert_eq!(has(0x0477), [false; 3], "no command has an odd code");
+
+    let count = |edition: Edition| (0..0xFF00).filter(|&c| edition.has_command(c)).count();
+    assert_eq!(count(Amos), 633);
+    assert_eq!(count(EasyAmos), 658);
 }

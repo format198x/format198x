@@ -38,10 +38,14 @@ cannot name leaves a gap, and `is_complete` is then false. This happens with
 extensions it has no table for.
 
 The commands' names come from AMOS Professional. Creator 1.1 has the same names.
-Easy AMOS 1.01 has two that differ, and a listing shows Professional's: `Get Bob
-Palette` is listed as `Get Sprite Palette`, and `Tutor` as a row of
-backslashes. Easy AMOS writes `AMOS Basic V1.3` in the header, but we do not
-know that no other edition does, so the crate does not go by it.
+Easy AMOS 1.01 has two of its own, `Get Bob Palette` and `Tutor`, and
+`Lister::for_edition(Edition::EasyAmos)` shows them. The crate does not guess the
+edition: Easy AMOS writes `AMOS Basic V1.3` in the header, but we do not know
+that no other edition does.
+
+`Edition::has_command` says whether an edition has a command. Each edition
+stands for the release we compared: Easy AMOS 1.01, AMOS The Creator 1.1 and
+AMOS Professional 2.00.
 
 A program gives only an extension's slot number, so the crate names the five
 supplied with AMOS Professional, in their usual slots.
