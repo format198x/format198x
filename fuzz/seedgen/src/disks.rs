@@ -3,6 +3,7 @@ use crate::{Seeds, noise, runs};
 pub fn all(s: &mut Seeds) {
     adfs(s);
     acorn_dfs(s);
+    fat12(s);
     atr(s);
     st_and_msa(s);
     cpc(s);
@@ -68,6 +69,28 @@ fn acorn_dfs(s: &mut Seeds) {
                 d::Side::new(d::EIGHTY_TRACKS).write().expect("dfs")[..512].to_vec(),
             ),
         ],
+    );
+}
+
+fn fat12(s: &mut Seeds) {
+    use format198x_fat12 as f;
+    let file = |name: &str, len: usize| f::File::new(name, noise(len, 7)).expect("name");
+    let mut disk = f::Disk::new(f::Layout::SINGLE_SIDED_160K);
+    disk.label = Some(*b"SEED       ");
+    disk.files = vec![
+        file("AUTOEXEC.BAS", 60),
+        file("EMPTY", 0),
+        file("GAME.BIN", 1500),
+    ];
+    let mut image = disk.write().expect("fat12");
+    // Cut short after the last file, to keep the seed small.
+    image.truncate(12 * f::SECTOR_LENGTH);
+    let mut early = image.clone();
+    early[..f::SECTOR_LENGTH].fill(0);
+    s.target(
+        "fat12",
+        |b| f::Disk::read(b).is_ok(),
+        vec![("files.img", image), ("early.img", early)],
     );
 }
 

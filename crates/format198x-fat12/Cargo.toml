@@ -1,0 +1,13 @@
+[package]
+name = "format198x-fat12"
+description = "FAT12 floppy disk images, as used by MS-DOS, MSX and Atari ST: make one from files, or list and read the files on one, with no dependencies."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["fat12", "msx", "atari-st", "disk", "floppy"]
+categories = ["encoding", "parser-implementations"]
+
+[lints]
+workspace = true

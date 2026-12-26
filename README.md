@@ -55,6 +55,7 @@ not just the 198x projects.
 | [`format198x-dragon-data-dragon-pak`](crates/format198x-dragon-data-dragon-pak) | Dragon cartridge ROMs and PC-Dragon PAK snapshots — read, write | Initial release |
 | [`format198x-jupiter-ace-ace`](crates/format198x-jupiter-ace-ace) | Jupiter Ace `.ace` snapshots — RLE decode and encode | Initial release |
 | [`format198x-jupiter-ace-tap`](crates/format198x-jupiter-ace-tap) | Jupiter Ace TAP tape images — blocks, headers, parity, read, write | Initial release |
+| [`format198x-fat12`](crates/format198x-fat12) | FAT12 floppy images for MS-DOS, MSX and Atari ST — root directory and files, read, write | Initial release |
 | [`format198x-lha`](crates/format198x-lha) | LHA and LZH archives — list, unpack, checksums verified | Initial release |
 | [`format198x-memotech-mtx-mtx`](crates/format198x-memotech-mtx-mtx) | Memotech MTX `.mtx` tape images and `.RUN` programs — read, write | Initial release |
 | [`format198x-microsoft-msx-bas`](crates/format198x-microsoft-msx-bas) | MSX BASIC listings — tokenise to stored bytes, list as the MSX does | Initial release |

@@ -186,6 +186,10 @@ name = "format198x-dragon-data-dragon-pak"
 version = "0.2.0"
 
 [[package]]
+name = "format198x-fat12"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-jupiter-ace-ace"
 version = "0.1.0"
 
