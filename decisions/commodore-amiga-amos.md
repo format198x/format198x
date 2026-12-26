@@ -36,12 +36,18 @@ first consumer. No family project had one to move.
 - **A procedure stored as machine code, or locked, is stepped over by its
   length**, which must lead to an `End Proc` line. Locked procedures stay
   locked: their authors chose to hide them.
-- **One table of names, AMOS Professional's, serves every edition.** Creator 1.1
-  has the same names. Easy AMOS 1.01 has two that differ: `Get Bob Palette`,
-  which Professional calls `Get Sprite Palette`, and `Tutor`, which Professional
-  lists as a row of backslashes. Easy AMOS writes `AMOS Basic V1.3` in the
-  header, but we do not know that no other edition does. So the listing shows
-  what Professional would.
+- **Easy AMOS, AMOS and AMOS Professional are separate editions, and the caller
+  chooses.** This replaces an earlier decision that one table serves them all.
+  The tables nest: a command has the same code in every edition that has it.
+  AMOS The Creator 1.1 has the first 633 of Professional's, up to `$23C4`. Easy
+  AMOS 1.01 has the first 658, up to `$2562`. Easy AMOS also has two names of
+  its own: `Get Bob Palette`, which Professional calls `Get Sprite Palette`, and
+  `Tutor`, which Professional lists as a row of backslashes.
+- **Without a choice, the listing shows Professional's names.** The crate does not
+  guess. Easy AMOS writes `AMOS Basic V1.3` in the header, but we do not know
+  that no other edition does.
+- **An edition means the release we compared.** Another release of it, such as
+  AMOS 1.3, can have more commands. Extension names are the same for all three.
 - **The lister is the editor's, in `+Edit.s`.** `+Token.s` has another copy, which
   adds a space before `Abs` and `Int`. Versions up to 0.1.3 followed that copy.
   The editors of Professional 2.00, Creator 1.1 and Easy AMOS 1.01 show no space.

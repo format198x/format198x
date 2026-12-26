@@ -7,6 +7,7 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use crate::body::Line;
+use crate::edition::Edition;
 use crate::names;
 use crate::number;
 use crate::token::{Base, NameKind, Token, TokenKind};
@@ -24,6 +25,12 @@ pub struct Command<'n> {
     pub name: &'n str,
     /// The spaces AMOS adds.
     pub spacing: Spacing,
+}
+
+/// The command in `commands` with this code.
+pub(crate) fn find<'n>(commands: &'n [Command<'n>], code: u16) -> Option<&'n Command<'n>> {
+    let at = commands.binary_search_by_key(&code, |command| command.code);
+    at.ok().and_then(|at| commands.get(at))
 }
 
 /// The spaces AMOS adds around a command.
@@ -73,11 +80,13 @@ pub static EXTENSIONS: &[Extension] = &[
 
 /// Lists lines as text.
 ///
-/// Its own commands are AMOS Professional's. A saved program gives only the
+/// Its own commands are AMOS Professional's, unless you choose another
+/// [`Edition`]. A saved program gives only the
 /// slot number of an extension, so the names of extension commands rest on
 /// what the caller says is in each slot.
 #[derive(Clone, Copy, Debug)]
 pub struct Lister<'n> {
+    edition: Edition,
     extensions: &'n [Extension<'n>],
 }
 
@@ -94,7 +103,17 @@ impl<'n> Lister<'n> {
     /// command has a name.
     #[must_use]
     pub const fn with_extensions(extensions: &'n [Extension<'n>]) -> Self {
-        Self { extensions }
+        Self {
+            edition: Edition::AmosPro,
+            extensions,
+        }
+    }
+
+    /// Shows commands under the names this edition gives them. A command that
+    /// it does not have keeps AMOS Professional's name.
+    #[must_use]
+    pub const fn for_edition(self, edition: Edition) -> Self {
+        Self { edition, ..self }
     }
 
     /// The text of `line`, in pieces.
@@ -111,7 +130,7 @@ impl<'n> Lister<'n> {
             after_name = false;
             match token.kind() {
                 TokenKind::Command { code, .. } => {
-                    listing.command(&token, find(names::BUILT_IN, code));
+                    listing.command(&token, self.edition.command(code));
                 }
                 TokenKind::Extension { slot, code } => {
                     let extension = self.extensions.iter().find(|e| e.slot == slot);
@@ -126,7 +145,7 @@ impl<'n> Lister<'n> {
                 }
                 TokenKind::Remark { text, .. } => {
                     let code = u16::from_be_bytes([token.bytes()[0], token.bytes()[1]]);
-                    listing.command(&token, find(names::BUILT_IN, code));
+                    listing.command(&token, self.edition.command(code));
                     listing.extend(text);
                 }
                 TokenKind::End => {}
@@ -144,12 +163,6 @@ impl<'n> Lister<'n> {
         }
         listing
     }
-}
-
-/// The command in `commands` with this code.
-fn find<'n>(commands: &'n [Command<'n>], code: u16) -> Option<&'n Command<'n>> {
-    let at = commands.binary_search_by_key(&code, |command| command.code);
-    at.ok().and_then(|at| commands.get(at))
 }
 
 /// A line as text, in pieces that say which bytes they come from.
