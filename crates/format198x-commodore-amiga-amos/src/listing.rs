@@ -10,6 +10,7 @@ use crate::body::Line;
 use crate::edition::Edition;
 use crate::names;
 use crate::number;
+use crate::parameters::PARAMETERS;
 use crate::token::{Base, NameKind, Token, TokenKind};
 
 /// An opening bracket, which removes a space before it.
@@ -31,6 +32,33 @@ pub struct Command<'n> {
 pub(crate) fn find<'n>(commands: &'n [Command<'n>], code: u16) -> Option<&'n Command<'n>> {
     let at = commands.binary_search_by_key(&code, |command| command.code);
     at.ok().and_then(|at| commands.get(at))
+}
+
+/// What a command takes, in the notation of AMOS's own table. Slot 0 is AMOS
+/// itself, and the others are for its [`EXTENSIONS`].
+///
+/// The first letter says what the command is: `I` for an instruction, `V` for a
+/// reserved variable, `O` for punctuation, or the type of value that a function
+/// gives. A reserved variable's type is its second letter. Each letter after
+/// that is the type of an argument, with `,` or `t` (for `To`) between them.
+///
+/// The types are `0` for a whole number, `1` for a decimal, `2` for a string,
+/// `3` for a number or a string, `4` for either kind of number, and `5` for an
+/// angle. AMOS converts between the kinds of number.
+///
+/// A command that can take different arguments has a code for each choice, all
+/// with the same name. Commands that AMOS reads in a way of their own, such as
+/// `Print`, take more than this says. Words that belong to another command, such
+/// as `To`, have no entry and give `None`, as unknown codes do.
+///
+/// This is AMOS Professional's table. For the commands they have, the other
+/// editions take the same arguments. Easy AMOS marks some decimals as `0`.
+#[must_use]
+pub fn parameters(slot: u8, code: u16) -> Option<&'static str> {
+    let at = PARAMETERS.binary_search_by_key(&(slot, code), |&(place, _)| place);
+    at.ok()
+        .and_then(|at| PARAMETERS.get(at))
+        .map(|&(_, text)| text)
 }
 
 /// The spaces AMOS adds around a command.

@@ -2,6 +2,7 @@
 """Get AMOS's command names, and its own listing of tokenised lines.
 
   amos-lister.py names SOURCE          print src/names.rs for the AMOS crate
+  amos-lister.py parameters SOURCE     print src/parameters.rs for it
   amos-lister.py record SOURCE FILE    list each line in FILE with AMOS's code
 
 SOURCE is a checkout of the publisher's released AMOS Professional source
@@ -55,16 +56,17 @@ def operators(root):
 
 
 def entries(table):
-    """Each entry's place, and the first byte of its parameters."""
+    """Each entry's place, and its parameters."""
     at = 0
     while at + 4 < len(table) and (at == 0 or table[at : at + 2] != b"\0\0"):
         end = at + 4
         while table[end] < 0x80:
             end += 1
         end += 1
-        yield at, table[end]
+        start = end
         while table[end] < 0x80:
             end += 1
+        yield at, table[start:end]
         end += 1
         at = end + end % 2
 
@@ -101,9 +103,9 @@ def commands(table, skip, base=0):
         if not name.strip(b"\0 "):
             continue
         spacing = "Spaced"
-        if parameters == ord("I"):
+        if parameters.startswith(b"I"):
             spacing = "Instruction"
-        elif parameters in b"OV012345678":
+        elif parameters:
             spacing = "Tight"
         text = name.decode("ascii").replace("\\", "\\\\")
         rows.append(f'    c(0x{base + at:04X}, "{text}", {spacing}),\n')
@@ -138,6 +140,26 @@ const fn c(code: u16, name: &'static str, spacing: Spacing) -> Command<'static> 
     for constant, about, rows in parts:
         text += f"\n/// {about}\npub(crate) static {constant}: &[Command] = &[\n{rows}];\n"
     return text
+
+
+def parameters(root):
+    parts = [("0", "AMOSPro.Lib", NOT_COMMANDS)]
+    parts += [(slot, f"AMOSPro_{name}.Lib", (0,)) for slot, name in EXTENSIONS.items()]
+    text = """\
+//! What AMOS's commands take, by extension slot and token code.
+//!
+//! Made by `scripts/amos-lister.py` from the token tables in the publisher's
+//! released AMOS Professional source. See `LICENSE-AMOS`. Do not edit by hand.
+
+/// Slot 0 is AMOS itself. Commands that list none are left out.
+pub(crate) static PARAMETERS: &[((u8, u16), &str)] = &[
+"""
+    for slot, name, skip in parts:
+        table = token_table(root, name)
+        for at, given in entries(table):
+            if at not in skip and given and command_name(table, at).strip(b"\0 "):
+                text += f'    (({slot}, 0x{at:04X}), "{given.decode("ascii")}"),\n'
+    return text + "];\n"
 
 
 # Where the lister's working storage goes. Only these fields are used.
@@ -234,6 +256,8 @@ def main():
     match sys.argv[1:]:
         case ["names", root]:
             print(names(Path(root)), end="")
+        case ["parameters", root]:
+            print(parameters(Path(root)), end="")
         case ["record", root, path]:
             record(Path(root), Path(path))
         case _:

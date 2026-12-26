@@ -48,6 +48,15 @@ pub enum Edition {
 }
 
 impl Edition {
+    /// The edition's built-in commands, under its own names, in order of their
+    /// codes. Operators come last.
+    pub fn commands(self) -> impl Iterator<Item = &'static Command<'static>> {
+        let codes = names::BUILT_IN.iter().map(|command| command.code);
+        codes
+            .filter(move |&code| self.has_command(code))
+            .filter_map(move |code| self.command(code))
+    }
+
     /// Whether the edition has a built-in command with this code.
     ///
     /// A command that takes different arguments can have several codes, and an

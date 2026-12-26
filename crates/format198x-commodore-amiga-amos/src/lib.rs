@@ -50,13 +50,14 @@ mod edition;
 mod listing;
 mod names;
 mod number;
+mod parameters;
 mod token;
 
 use core::fmt;
 
 pub use body::{BodyError, Hidden, HiddenKind, Line, Padding, Record, Records};
 pub use edition::Edition;
-pub use listing::{Command, EXTENSIONS, Extension, Lister, Listing, Piece, Spacing};
+pub use listing::{Command, EXTENSIONS, Extension, Lister, Listing, Piece, Spacing, parameters};
 pub use token::{Base, NameKind, Token, TokenKind, Tokens};
 
 /// Bytes in the header text.
