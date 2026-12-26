@@ -45,7 +45,8 @@ that no other edition does.
 
 `Edition::has_command` says whether an edition has a command. Each edition
 stands for the release we compared: Easy AMOS 1.01, AMOS The Creator 1.1 and
-AMOS Professional 2.00.
+AMOS Professional 2.00. `Edition::commands` lists them, and `parameters` says what
+each one takes, in the notation of AMOS's own table.
 
 A program gives only an extension's slot number, so the crate names the five
 supplied with AMOS Professional, in their usual slots.

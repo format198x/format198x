@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use format198x_commodore_amiga_amos::{
-    AmosFile, Command, Edition, Extension, Line, Lister, Record, Spacing, TokenKind,
+    AmosFile, Command, Edition, Extension, Line, Lister, Record, Spacing, TokenKind, parameters,
 };
 
 /// Made-up lines and AMOS's text for each, both in hex. Made with
@@ -217,4 +217,42 @@ fn an_edition_knows_its_commands() {
     let count = |edition: Edition| (0..0xFF00).filter(|&c| edition.has_command(c)).count();
     assert_eq!(count(Amos), 633);
     assert_eq!(count(EasyAmos), 658);
+}
+
+#[test]
+fn an_edition_lists_its_commands_under_its_own_names() {
+    for (edition, count) in [
+        (Edition::Amos, 633),
+        (Edition::EasyAmos, 658),
+        (Edition::AmosPro, 765),
+    ] {
+        let commands: Vec<_> = edition.commands().collect();
+        assert!(commands.is_sorted_by_key(|command| command.code));
+        assert!(
+            commands
+                .iter()
+                .all(|command| edition.has_command(command.code))
+        );
+        let operators = commands.iter().filter(|command| command.code >= 0xFF00);
+        assert_eq!(operators.count(), 18);
+        assert_eq!(commands.len(), count + 18, "{edition:?}");
+    }
+    let tutor = |edition: Edition| edition.commands().any(|command| command.name == "tutor");
+    assert!(tutor(Edition::EasyAmos) && !tutor(Edition::AmosPro));
+}
+
+#[test]
+fn the_tables_say_what_commands_take() {
+    assert_eq!(parameters(0, 0x0702), Some("15"), "Sin gives a decimal");
+    assert_eq!(parameters(0, 0x175A), Some("V2"), "a reserved string");
+    assert_eq!(parameters(0, 0x0476), Some("I"), "Print");
+    assert_eq!(parameters(1, 0x0006), Some("0"), "Mubase, from Music");
+    assert_eq!(parameters(0, 0x0094), None, "To");
+    assert_eq!(parameters(4, 0x0006), None, "no extension is in slot 4");
+
+    for command in Edition::AmosPro.commands() {
+        let instruction = command.spacing == Spacing::Instruction;
+        let given = parameters(0, command.code).unwrap_or_default();
+        assert_eq!(instruction, given.starts_with('I'), "{}", command.name);
+    }
 }
