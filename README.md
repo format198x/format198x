@@ -28,6 +28,7 @@ not just the 198x projects.
 | [`format198x-atari-st-msa`](crates/format198x-atari-st-msa) | Atari ST `.msa` floppy archives — expand, compress | Initial release |
 | [`format198x-atari-st-neochrome`](crates/format198x-atari-st-neochrome) | Atari ST NEOchrome pictures, with their colour cycle — read | Initial release |
 | [`format198x-atari-st-st`](crates/format198x-atari-st-st) | Atari ST `.st` floppy images — geometry, read, write | Initial release |
+| [`format198x-atari-st-ym`](crates/format198x-atari-st-ym) | YM sound-chip recordings (`.ym`), YM2 to YM6, with drums and timer effects — read | Initial release |
 | [`format198x-commodore-amiga-adf`](crates/format198x-commodore-amiga-adf) | Amiga ADF floppy images (OFS/FFS) — read, write, verify | [![crates.io](https://img.shields.io/crates/v/format198x-commodore-amiga-adf.svg)](https://crates.io/crates/format198x-commodore-amiga-adf) |
 | [`format198x-commodore-amiga-amos`](crates/format198x-commodore-amiga-amos) | Saved AMOS programs — split into header, body and banks, and listed as text | Initial release |
 | [`format198x-commodore-amiga-dos`](crates/format198x-commodore-amiga-dos) | Shared AmigaDOS OFS and FFS volume writer | — |
