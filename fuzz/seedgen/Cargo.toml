@@ -47,6 +47,7 @@ format198x-dragon-data-dragon-bin = { path = "../../crates/format198x-dragon-dat
 format198x-dragon-data-dragon-cas = { path = "../../crates/format198x-dragon-data-dragon-cas" }
 format198x-dragon-data-dragon-disk = { path = "../../crates/format198x-dragon-data-dragon-disk" }
 format198x-dragon-data-dragon-pak = { path = "../../crates/format198x-dragon-data-dragon-pak" }
+format198x-fat12 = { path = "../../crates/format198x-fat12" }
 format198x-jupiter-ace-ace = { path = "../../crates/format198x-jupiter-ace-ace" }
 format198x-jupiter-ace-tap = { path = "../../crates/format198x-jupiter-ace-tap" }
 format198x-lha = { path = "../../crates/format198x-lha" }

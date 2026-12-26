@@ -185,6 +185,10 @@ level = 0
 [dragon-data-dragon-pak]
 level = 0
 
+[fat12]
+level = 0
+decision = "decisions/fat12.md"
+
 [jupiter-ace-ace]
 level = 0
 

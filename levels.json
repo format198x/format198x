@@ -249,6 +249,11 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-fat12": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-jupiter-ace-ace": {
       "level": 0,
       "name": "graduated",
