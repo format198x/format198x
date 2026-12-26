@@ -52,7 +52,8 @@ first consumer. No family project had one to move.
   adds a space before `Abs` and `Int`. Versions up to 0.1.3 followed that copy.
   The editors of Professional 2.00, Creator 1.1 and Easy AMOS 1.01 show no space.
 - **Extension names go by slot**, and the caller can replace them. A program
-  does not say which extension was in a slot.
+  does not say which extension was in a slot. The names for AMOS 3D, TOME and
+  the AMOS Club extension are kept apart, and are used only if the caller asks.
 - **The listing has the editor's default letter case.** Commands have capital
   initials and names are in capitals.
 - **Decimals follow AMOS's own arithmetic**, rounding errors included, because

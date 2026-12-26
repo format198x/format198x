@@ -21,6 +21,8 @@ import tempfile
 from pathlib import Path
 
 EXTENSIONS = {1: "Music", 2: "Compact", 3: "Request", 5: "Compiler", 6: "IOPorts"}
+# AMOS 3D was sold separately. Its source is there, but not the built library.
+AMOS_3D = 4
 # Codes that carry a name, a value or an extension's command, not a command.
 NOT_COMMANDS = {
     0x00, 0x06, 0x0C, 0x12, 0x18, 0x1E, 0x26, 0x2E, 0x36, 0x3E, 0x46, 0x4E, 0x2B6A,
@@ -37,6 +39,25 @@ def token_table(root, name):
     offsets, size = (int.from_bytes(data[at : at + 4], "big") for at in (0x20, 0x24))
     start = data.index(b"AP20") + 4 + offsets
     return data[start : start + size]
+
+
+def assembled(text):
+    """The bytes of a token table in assembler source."""
+    table = bytearray()
+    for size, values in re.findall(r"^\S*\s+dc\.([bw])\s+(.*)", text, re.M):
+        if size == "w":
+            table += bytes(len(table) % 2) + b"\0\1\0\1"
+            continue
+        values = re.match(r'(?:"[^"]*"|[^\s"])+', values)[0]
+        for word, last, number in re.findall(r'"([^"]*)"(\+\$80)?|(-\d|\$80)', values):
+            part = {"-1": b"\xff", "-2": b"\xfe", "$80": b"\x80"}.get(number) or word.encode()
+            table += part[:-1] + bytes([part[-1] | 0x80 if last else part[-1]])
+    return bytes(table) + bytes(len(table) % 2 + 2)
+
+
+def amos_3d(root):
+    text = source(root, "AMOSPro Sources/+3d.s")
+    return assembled(text[text.index("\nExTk:") : text.index("* End of token table")].rpartition("dc.w")[0])
 
 
 def operators(root):
@@ -120,6 +141,8 @@ def names(root):
     for slot, name in EXTENSIONS.items():
         rows = commands(token_table(root, f"AMOSPro_{name}.Lib"), (0,))
         parts.append((name.upper(), f"The {name} extension, normally in slot {slot}.", rows))
+    rows = commands(amos_3d(root), (0,))
+    parts.append(("AMOS_3D", f"AMOS 3D, normally in slot {AMOS_3D}.", rows))
     text = """\
 //! The names of AMOS's commands, by token code.
 //!
@@ -129,7 +152,7 @@ def names(root):
 use crate::listing::Command;
 use crate::listing::Spacing::{self, Instruction, Spaced, Tight};
 
-const fn c(code: u16, name: &'static str, spacing: Spacing) -> Command<'static> {
+pub(crate) const fn c(code: u16, name: &'static str, spacing: Spacing) -> Command<'static> {
     Command {
         code,
         name,
@@ -143,8 +166,10 @@ const fn c(code: u16, name: &'static str, spacing: Spacing) -> Command<'static> 
 
 
 def parameters(root):
-    parts = [("0", "AMOSPro.Lib", NOT_COMMANDS)]
-    parts += [(slot, f"AMOSPro_{name}.Lib", (0,)) for slot, name in EXTENSIONS.items()]
+    parts = [(0, token_table(root, "AMOSPro.Lib"), NOT_COMMANDS)]
+    for slot, name in EXTENSIONS.items():
+        parts.append((slot, token_table(root, f"AMOSPro_{name}.Lib"), (0,)))
+    parts.append((AMOS_3D, amos_3d(root), (0,)))
     text = """\
 //! What AMOS's commands take, by extension slot and token code.
 //!
@@ -154,8 +179,7 @@ def parameters(root):
 /// Slot 0 is AMOS itself. Commands that list none are left out.
 pub(crate) static PARAMETERS: &[((u8, u16), &str)] = &[
 """
-    for slot, name, skip in parts:
-        table = token_table(root, name)
+    for slot, table, skip in sorted(parts):
         for at, given in entries(table):
             if at not in skip and given and command_name(table, at).strip(b"\0 "):
                 text += f'    (({slot}, 0x{at:04X}), "{given.decode("ascii")}"),\n'

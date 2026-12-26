@@ -10,6 +10,7 @@ use crate::body::Line;
 use crate::edition::Edition;
 use crate::names;
 use crate::number;
+use crate::others;
 use crate::parameters::PARAMETERS;
 use crate::token::{Base, NameKind, Token, TokenKind};
 
@@ -35,7 +36,7 @@ pub(crate) fn find<'n>(commands: &'n [Command<'n>], code: u16) -> Option<&'n Com
 }
 
 /// What a command takes, in the notation of AMOS's own table. Slot 0 is AMOS
-/// itself, and the others are for its [`EXTENSIONS`].
+/// itself, and the others are for [`EXTENSIONS`] and [`OTHER_EXTENSIONS`].
 ///
 /// The first letter says what the command is: `I` for an instruction, `V` for a
 /// reserved variable, `O` for punctuation, or the type of value that a function
@@ -55,10 +56,10 @@ pub(crate) fn find<'n>(commands: &'n [Command<'n>], code: u16) -> Option<&'n Com
 /// editions take the same arguments. Easy AMOS marks some decimals as `0`.
 #[must_use]
 pub fn parameters(slot: u8, code: u16) -> Option<&'static str> {
-    let at = PARAMETERS.binary_search_by_key(&(slot, code), |&(place, _)| place);
-    at.ok()
-        .and_then(|at| PARAMETERS.get(at))
-        .map(|&(_, text)| text)
+    [PARAMETERS, others::PARAMETERS].iter().find_map(|table| {
+        let at = table.binary_search_by_key(&(slot, code), |&(place, _)| place);
+        at.ok().and_then(|at| table.get(at)).map(|&(_, text)| text)
+    })
 }
 
 /// The spaces AMOS adds around a command.
@@ -103,6 +104,26 @@ pub static EXTENSIONS: &[Extension] = &[
     Extension {
         slot: 6,
         commands: names::IOPORTS,
+    },
+];
+
+/// Extensions that were sold or published separately, in their usual slots:
+/// AMOS 3D, TOME and the AMOS Club extension.
+///
+/// [`Lister::default`] does not name these. A program that uses one of these
+/// slots may have had something else in it.
+pub static OTHER_EXTENSIONS: &[Extension] = &[
+    Extension {
+        slot: 4,
+        commands: names::AMOS_3D,
+    },
+    Extension {
+        slot: 7,
+        commands: others::TOME,
+    },
+    Extension {
+        slot: 9,
+        commands: others::AMOS_CLUB,
     },
 ];
 
