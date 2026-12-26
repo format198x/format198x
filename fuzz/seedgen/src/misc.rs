@@ -11,6 +11,50 @@ pub fn all(s: &mut Seeds) {
     nintendo(s);
     archives(s);
     atari_st_pictures(s);
+    atari_st_music(s);
+}
+
+fn atari_st_music(s: &mut Seeds) {
+    let tune = |name: &[u8; 4], attributes: u8, drums: &[&[u8]], stored: usize| {
+        let mut file = [&name[..], b"LeOnArD!", &[0, 0, 0, 4, 0, 0, 0, attributes]].concat();
+        file.extend([0, drums.len() as u8]);
+        file.extend(2_000_000_u32.to_be_bytes());
+        file.extend([0, 50, 0, 0, 0, 1, 0, 0]);
+        for drum in drums {
+            file.extend((drum.len() as u32).to_be_bytes());
+            file.extend(*drum);
+        }
+        file.extend(b"Title\0Author\0Comment\0");
+        // Interleaved, so four frames of each register. The codes
+        // give every kind of YM6 effect.
+        for register in 0..stored {
+            file.extend(match register {
+                1 => [0x10, 0x50, 0x90, 0xD0],
+                3 => [0x20, 0x60, 0xA0, 0xE0],
+                6 | 8 => [0x20, 0x40, 0x80, 0xE0],
+                13 => [0xFF, 10, 0xFF, 14],
+                14 | 15 => [1, 28, 77, 255],
+                _ => [register as u8; 4],
+            });
+        }
+        file
+    };
+    let dump = |name: &[u8; 4], end: &[u8]| [&name[..], &noise(56, 24), end].concat();
+    let drums: [&[u8]; 2] = [&[0, 128, 255, 128], &[]];
+    s.target(
+        "atari-st-ym",
+        |b| format198x_atari_st_ym::parse(b).is_ok(),
+        vec![
+            ("ym2", dump(b"YM2!", &[])),
+            ("ym3", dump(b"YM3!", &[])),
+            ("ym3b", dump(b"YM3b", &[1, 0, 0, 0])),
+            ("ym5", tune(b"YM5!", 1, &drums, 16)),
+            ("ym5-in-order", tune(b"YM5!", 0, &[], 16)),
+            ("ym5-short", tune(b"YM5!", 1, &[], 14)),
+            ("ym6-signed-drums", tune(b"YM6!", 3, &drums, 16)),
+            ("ym6-level-drums", tune(b"YM6!", 5, &drums, 16)),
+        ],
+    );
 }
 
 fn atari_st_pictures(s: &mut Seeds) {

@@ -91,6 +91,11 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-atari-st-ym": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-commodore-amiga-adf": {
       "level": 2,
       "name": "grounded",
