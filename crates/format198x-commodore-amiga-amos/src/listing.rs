@@ -316,6 +316,7 @@ fn value_text(kind: TokenKind<'_>) -> Option<Vec<u8>> {
     let text = match kind {
         TokenKind::Text { quote, text } => return Some([&[quote], text, &[quote]].concat()),
         TokenKind::Float(bytes) => return number::single(bytes),
+        TokenKind::Double(bytes) => return Some(number::double(bytes)),
         TokenKind::Integer { base, value } => match base {
             Base::Binary => format!("%{value:b}"),
             Base::Decimal => value.to_string(),
