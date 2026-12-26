@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-amos-v0.1.4...format198x-commodore-amiga-amos-v0.1.5) - 2026-12-26
+
+### Added
+
+- *(commodore-amiga-amos)* separate Easy AMOS, AMOS and AMOS Professional
+
 ## [0.1.4](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-amos-v0.1.3...format198x-commodore-amiga-amos-v0.1.4) - 2026-12-26
 
 ### Fixed
