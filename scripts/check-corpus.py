@@ -121,6 +121,24 @@ CHECKS = {
         "describes": "WHDLoad game archives, one .lha per game",
         "tool": {"variable": "LHA", "default": "lha", "version": []},
     },
+    "degas": {
+        "crate": "format198x-atari-st-degas",
+        "target": ["--test", "netpbm"],
+        "test": "real_pictures_match_netpbm",
+        "variable": "FORMAT198X_DEGAS_CORPUS",
+        "kind": "directory",
+        "describes": "directory of real .pi1 to .pc3 pictures",
+        "tool": {"variable": "PI1TOPPM", "default": "pi1toppm", "version": ["--version"]},
+    },
+    "neochrome": {
+        "crate": "format198x-atari-st-neochrome",
+        "target": ["--test", "netpbm"],
+        "test": "real_pictures_match_netpbm",
+        "variable": "FORMAT198X_NEOCHROME_CORPUS",
+        "kind": "directory",
+        "describes": "directory of real .neo pictures",
+        "tool": {"variable": "NEOTOPPM", "default": "neotoppm", "version": ["--version"]},
+    },
 }
 
 

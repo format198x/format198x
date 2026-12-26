@@ -42,12 +42,28 @@ level = 0
 [atari-8bit-xex]
 level = 0
 
+[atari-st-degas]
+level = 1
+decision = "decisions/atari-st-pictures.md"
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+]
+
 [atari-st-msa]
 level = 1
 evidence = [
   "scripts/check-reference.py",
   "https://github.com/format198x/format198x/actions/workflows/ci.yml",
   "https://github.com/format198x/format198x/pull/123",
+]
+
+[atari-st-neochrome]
+level = 1
+decision = "decisions/atari-st-pictures.md"
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
 ]
 
 [atari-st-st]

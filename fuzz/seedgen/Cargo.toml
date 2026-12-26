@@ -20,7 +20,9 @@ format198x-amstrad-cpc-sna = { path = "../../crates/format198x-amstrad-cpc-sna" 
 format198x-apple-ii-woz = { path = "../../crates/format198x-apple-ii-woz" }
 format198x-atari-8bit-atr = { path = "../../crates/format198x-atari-8bit-atr" }
 format198x-atari-8bit-xex = { path = "../../crates/format198x-atari-8bit-xex" }
+format198x-atari-st-degas = { path = "../../crates/format198x-atari-st-degas" }
 format198x-atari-st-msa = { path = "../../crates/format198x-atari-st-msa" }
+format198x-atari-st-neochrome = { path = "../../crates/format198x-atari-st-neochrome" }
 format198x-atari-st-st = { path = "../../crates/format198x-atari-st-st" }
 format198x-commodore-amiga-adf = { path = "../../crates/format198x-commodore-amiga-adf" }
 format198x-commodore-amiga-amos = { path = "../../crates/format198x-commodore-amiga-amos" }

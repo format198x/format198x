@@ -61,6 +61,14 @@
       "name": "graduated",
       "evidence": []
     },
+    "format198x-atari-st-degas": {
+      "level": 1,
+      "name": "witnessed",
+      "evidence": [
+        "scripts/check-reference.py",
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml"
+      ]
+    },
     "format198x-atari-st-msa": {
       "level": 1,
       "name": "witnessed",
@@ -68,6 +76,14 @@
         "scripts/check-reference.py",
         "https://github.com/format198x/format198x/actions/workflows/ci.yml",
         "https://github.com/format198x/format198x/pull/123"
+      ]
+    },
+    "format198x-atari-st-neochrome": {
+      "level": 1,
+      "name": "witnessed",
+      "evidence": [
+        "scripts/check-reference.py",
+        "https://github.com/format198x/format198x/actions/workflows/ci.yml"
       ]
     },
     "format198x-atari-st-st": {

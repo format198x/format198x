@@ -24,7 +24,9 @@ not just the 198x projects.
 | [`format198x-apple-ii-woz`](crates/format198x-apple-ii-woz) | Apple II WOZ 2 bitstream disks — lossless read, edit and write | Initial release |
 | [`format198x-atari-8bit-atr`](crates/format198x-atari-8bit-atr) | Atari 8-bit ATR disk images — all boot-sector layouts, sector access, read, write | Initial release |
 | [`format198x-atari-8bit-xex`](crates/format198x-atari-8bit-xex) | Atari 8-bit XEX segmented executables — ordered, zero-copy parsing | [![crates.io](https://img.shields.io/crates/v/format198x-atari-8bit-xex.svg)](https://crates.io/crates/format198x-atari-8bit-xex) |
+| [`format198x-atari-st-degas`](crates/format198x-atari-st-degas) | Atari ST DEGAS and DEGAS Elite pictures, plain and compressed, with colour cycles — read | Initial release |
 | [`format198x-atari-st-msa`](crates/format198x-atari-st-msa) | Atari ST `.msa` floppy archives — expand, compress | Initial release |
+| [`format198x-atari-st-neochrome`](crates/format198x-atari-st-neochrome) | Atari ST NEOchrome pictures, with their colour cycle — read | Initial release |
 | [`format198x-atari-st-st`](crates/format198x-atari-st-st) | Atari ST `.st` floppy images — geometry, read, write | Initial release |
 | [`format198x-commodore-amiga-adf`](crates/format198x-commodore-amiga-adf) | Amiga ADF floppy images (OFS/FFS) — read, write, verify | [![crates.io](https://img.shields.io/crates/v/format198x-commodore-amiga-adf.svg)](https://crates.io/crates/format198x-commodore-amiga-adf) |
 | [`format198x-commodore-amiga-amos`](crates/format198x-commodore-amiga-amos) | Saved AMOS programs — split into header, body and banks, and listed as text | Initial release |
@@ -153,6 +155,7 @@ comparison actually ran. These checks are the evidence for level 1 in
 | `bas-list`, `bas-zmakebas` | Spectrum BASIC | Fuse's `listbasic` (libspectrum) against captured ROM LIST output; `zmakebas` | each way |
 | `deflate-decode`, `deflate-encode` | DEFLATE | CPython's `zlib` and `gzip` | each way |
 | `lha` | LHA | Lhasa (`lha`), over archives the tests write; both read, because neither writes | theirs beside ours |
+| `degas`, `neochrome` | Atari ST DEGAS and NEOchrome | Netpbm's `pi1toppm`, `pc1toppm`, `pi3topbm` and `neotoppm`, over files the tests write | theirs beside ours |
 
 To run them locally, install the tools and Python 3.11 or later, then:
 
@@ -179,6 +182,8 @@ round-tripped.
 | `mod` | `MOD198X_CORPUS` | A directory of real ProTracker-family modules |
 | `wb30` | `FORMAT198X_WB30_ADF_FIXTURE` | Commodore's Workbench 3.0 Workbench disk (Disk 2 of 6), which is `DOS\3` |
 | `lha` | `FORMAT198X_LHA_CORPUS` | A directory of real `.lha` archives, and Lhasa |
+| `degas` | `FORMAT198X_DEGAS_CORPUS` | A directory of real `.pi1` to `.pc3` pictures, and Netpbm |
+| `neochrome` | `FORMAT198X_NEOCHROME_CORPUS` | A directory of real `.neo` pictures, and Netpbm |
 
 ```sh
 FORMAT198X_PP20_ADF_FIXTURE=/path/to/disk.adf MOD198X_CORPUS=/path/to/modules \
