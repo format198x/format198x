@@ -1,10 +1,13 @@
-//! Single-precision numbers as AMOS writes them.
+//! Decimal numbers as AMOS writes them.
 //!
 //! AMOS works out each digit in its own arithmetic, so its rounding errors
 //! show in the text. This follows the same steps to give the same digits.
 //!
-//! Source: `FloatToAsc`, `F2a` and `ffp2a` in AMOS Professional's `+Lib.s`,
+//! Source: `FloatToAsc`, `F2a`, `ffp2a` and `DoubleToAsc` in AMOS Professional's `+Lib.s`,
 //! and the end of `Detok` in its `+Token.s`.
+
+/// Half of the last of 15 digits, as AMOS stores it.
+const HALF: f64 = f64::from_bits(0x3CF6_849B_86A1_2B9C);
 
 /// The most decimal places AMOS works out.
 const MOST_PLACES: usize = 22;
@@ -278,4 +281,88 @@ fn with_exponent(text: &[u8], most: usize, sign: char, power: usize) -> Vec<u8> 
     }
     number.extend(format!("E{sign}{power:02}").into_bytes());
     number
+}
+
+/// The text of a double-precision number: up to 15 digits, with an exponent
+/// if it is 1E15 or more, or below 0.0001.
+///
+/// AMOS does its own arithmetic here too, but for these steps it rounds as
+/// `f64` does.
+pub(crate) fn double(bytes: [u8; 8]) -> Vec<u8> {
+    let number = f64::from_be_bytes(bytes);
+    if !number.is_finite() {
+        // Infinity, or not a number: a row of signs.
+        let sign = if number.is_sign_negative() {
+            b'-'
+        } else {
+            b'+'
+        };
+        let mut text = vec![sign; 15];
+        text.extend(b".0");
+        return text;
+    }
+    // AMOS takes a number too small for its full precision as zero.
+    let mut left = if number.is_normal() {
+        number.abs()
+    } else {
+        0.0
+    };
+    // The power of ten of the first digit.
+    let mut power: i32 = 0;
+    if left > 0.0 {
+        while left < 1.0 {
+            left *= 10.0;
+            power -= 1;
+        }
+        while left >= 10.0 {
+            left /= 10.0;
+            power += 1;
+        }
+    }
+    let exponent = !(-4..15).contains(&power);
+    let mut count = 15;
+    left += HALF;
+    if left >= 10.0 {
+        left = 1.0;
+        power += 1;
+        if !exponent {
+            count += 1;
+        }
+    }
+    let mut text = Vec::new();
+    if number.is_normal() && number < 0.0 {
+        text.push(b'-');
+    }
+    // How many digits go before the point.
+    let whole = if exponent { 1 } else { power + 1 };
+    if whole <= 0 {
+        text.extend(b"0.");
+        text.extend((whole..0).map(|_| b'0'));
+    }
+    for at in 1..=count {
+        let digit = (0..=9).rev().find(|&digit| f64::from(digit) <= left);
+        let digit = digit.unwrap_or(0);
+        text.push(b'0' + digit);
+        if at == whole {
+            text.push(b'.');
+        }
+        left = (left - f64::from(digit)) * 10.0;
+    }
+    while text.last() == Some(&b'0') {
+        text.pop();
+    }
+    let point = text.last() == Some(&b'.');
+    if point {
+        text.pop();
+    }
+    if exponent {
+        let sign = if power < 0 { '-' } else { '+' };
+        text.extend(format!("e{sign}{:03}", power.unsigned_abs()).into_bytes());
+    }
+    // AMOS adds this after an exponent too: it looks for an `E`, but the
+    // number has an `e`.
+    if point {
+        text.extend(b".0");
+    }
+    text
 }

@@ -35,7 +35,7 @@ position, and the rest of the body stays available, unread.
 A listing is in pieces, and each piece says which bytes it came from. Text from
 the program keeps its bytes, so you choose the encoding. A command the crate
 cannot name leaves a gap, and `is_complete` is then false. This happens with
-extensions it has no table for, and with double-precision numbers.
+extensions it has no table for.
 
 The commands' names come from AMOS Professional. It has every code in the
 programs we have from older editions, but we have not yet checked in one that

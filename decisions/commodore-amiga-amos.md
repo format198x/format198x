@@ -50,8 +50,10 @@ first consumer. No family project had one to move.
   lists as a command. It keeps the digits of a hexadecimal or binary number that
   has no command before it, which AMOS drops. And for some numbers under about
   1E-17, AMOS can add a digit left over from the number it listed before.
-- **Double precision is not listed.** AMOS uses the Amiga's maths library for
-  it, and we have no program that holds one.
+- **Double-precision numbers follow AMOS too**, slips included: 1E20 is listed as
+  `1e+020.0`. We first left these out, thinking that AMOS used the Amiga's maths
+  library for them. It has its own routine. On 2026-12-26 our text matched that
+  routine's for 55,376 numbers.
 
 ## Evidence
 

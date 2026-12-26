@@ -141,6 +141,7 @@ const fn c(code: u16, name: &'static str, spacing: Spacing) -> Command<'static> 
 
 
 # Where the lister's working storage goes. Only these fields are used.
+NUMBERS = ["LongToDec", "LongToAsc", "LongToHex", "LongToBin", "FloatToAsc", "DoubleToAsc"]
 FIELDS = ["AdTokens", "DtkMaj1", "DtkMaj2", "BuFloat", "DeFloat", "TempFl", "TempBuf"]
 CODE, END, GLOBALS, LINE, TEXT, TABLES, STACK = (
     0x1000, 0x800, 0x10000, 0x40000, 0x60000, 0x20000, 0x1F0000,
@@ -168,14 +169,13 @@ def lister(root):
     # Its own assembler starts every dc.w at an even address.
     for line in between(token, r"Dtk_Operateurs", r"\s+Even"):
         lines += ["\teven", line] if "dc.w" in line else [line]
-    for name in ("LongToDec", "LongToAsc", "LongToHex", "LongToBin", "FloatToAsc"):
+    for name in NUMBERS:
         lines += [f"\teven\nL_{name}:"]
         lines += between(library, rf"\s+Lib_Def\s+{name}\b", r"\s+Lib_(?!Def\s+%s\b)" % name)[1:]
-    # Double precision needs the Amiga's own maths library, so it stops here.
-    lines += ["\teven\nL_DoubleToAsc:", "\tillegal"]
     text = "\n".join(lines) + "\n"
     text = re.sub(r"\bJJsrR\s+(\w+),a1", r"jsr \1", text)
     text = re.sub(r"\bRbsr\b", "bsr", text)
+    text = re.sub(r"\n\s+Rdata\b.*", "", text)
     with tempfile.TemporaryDirectory() as folder:
         code, binary = Path(folder, "detok.s"), Path(folder, "detok.bin")
         code.write_text(text, encoding="latin-1")

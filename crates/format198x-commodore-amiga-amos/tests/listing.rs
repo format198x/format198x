@@ -165,15 +165,19 @@ fn a_junk_end_word_is_not_listed() {
 }
 
 #[test]
-fn numbers_it_cannot_list_leave_a_gap() {
-    let double = [&[0x2B, 0x6A], &[0x3F, 0xF0, 0, 0, 0, 0, 0, 0][..]].concat();
+fn a_damaged_number_leaves_a_gap() {
     // AMOS never stores a fraction whose top bit is clear.
-    let damaged = [0, 0x46, 0x10, 0, 0, 0x41];
-    for tokens in [&double[..], &damaged] {
-        let bytes = line_ending(tokens, [0, 0]);
-        let line = first_line(&bytes);
-        let kind = line.tokens().next().expect("a token").kind();
-        assert!(matches!(kind, TokenKind::Double(_) | TokenKind::Float(_)));
-        assert!(!Lister::default().list(&line).is_complete());
-    }
+    let bytes = line_ending(&[0, 0x46, 0x10, 0, 0, 0x41], [0, 0]);
+    let line = first_line(&bytes);
+    let kind = line.tokens().next().expect("a token").kind();
+    assert!(matches!(kind, TokenKind::Float(_)));
+    assert!(!Lister::default().list(&line).is_complete());
+}
+
+#[test]
+fn a_whole_double_with_an_exponent_ends_in_point_nought() {
+    // AMOS's own slip, which we keep.
+    let tokens = [&[0x2B, 0x6A], &1e20_f64.to_be_bytes()[..]].concat();
+    let (text, complete) = list(&Lister::default(), &tokens);
+    assert_eq!((&text[..], complete), (&b"1e+020.0"[..], true));
 }
