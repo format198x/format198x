@@ -335,6 +335,28 @@ CHECKS = {
         "direction": "test-encode/lhasa-and-format198x-decode",
         "env": {"LHA": "{tool}"},
     },
+    "degas": {
+        "crate": "atari-st-degas",
+        "tool": "pi1toppm",
+        "version": ["--version"],
+        "also": [
+            {"tool": "pc1toppm", "variable": "PC1TOPPM"},
+            {"tool": "pi3topbm", "variable": "PI3TOPBM"},
+        ],
+        "target": ["--test", "netpbm"],
+        "test": "netpbm_reads_the_same_pictures",
+        "direction": "test-encode/netpbm-and-format198x-decode",
+        "env": {"PI1TOPPM": "{tool}"},
+    },
+    "neochrome": {
+        "crate": "atari-st-neochrome",
+        "tool": "neotoppm",
+        "version": ["--version"],
+        "target": ["--test", "netpbm"],
+        "test": "netpbm_reads_the_same_picture",
+        "direction": "test-encode/netpbm-and-format198x-decode",
+        "env": {"NEOTOPPM": "{tool}"},
+    },
 }
 
 

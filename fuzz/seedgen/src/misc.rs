@@ -10,6 +10,50 @@ pub fn all(s: &mut Seeds) {
     jupiter_memotech(s);
     nintendo(s);
     archives(s);
+    atari_st_pictures(s);
+}
+
+fn atari_st_pictures(s: &mut Seeds) {
+    let screen = noise(32_000, 21);
+    let head = |mode: u16| [&mode.to_be_bytes()[..], &noise(32, 22)[..]].concat();
+    let cycles: Vec<u8> = [1_u16, 0, 0, 0, 14, 1, 1, 1, 2, 1, 1, 0, 120, 0, 0, 98]
+        .iter()
+        .flat_map(|word| word.to_be_bytes())
+        .collect();
+    // Two bytes unpack to a 40-byte row, and four to an 80-byte one.
+    let packed = |mode, row: &[u8], rows| [head(mode), row.repeat(rows), cycles.clone()].concat();
+    s.target(
+        "atari-st-degas",
+        |b| format198x_atari_st_degas::decode(b).is_ok(),
+        vec![
+            ("low", [head(0), screen.clone()].concat()),
+            (
+                "medium-elite",
+                [head(1), screen.clone(), cycles.clone()].concat(),
+            ),
+            ("high", [head(2), screen.clone()].concat()),
+            ("packed-low", packed(0x8000, &[217, 0x5A], 800)),
+            ("packed-medium", packed(0x8001, &[217, 0x5A, 217, 3], 400)),
+            ("packed-high", packed(0x8002, &[217, 0x5A, 217, 3], 400)),
+        ],
+    );
+    let neo = |mode: u8, cycle: [u8; 4]| {
+        let mut file = vec![0; 128];
+        file[3] = mode;
+        file[4..36].copy_from_slice(&noise(32, 23));
+        file[48..52].copy_from_slice(&cycle);
+        [file, screen.clone()].concat()
+    };
+    s.target(
+        "atari-st-neochrome",
+        |b| format198x_atari_st_neochrome::decode(b).is_ok(),
+        vec![
+            ("low", neo(0, [0; 4])),
+            ("low-cycle", neo(0, [0x80, 0x1E, 0x80, 0xFB])),
+            ("medium", neo(1, [0; 4])),
+            ("high", neo(2, [0; 4])),
+        ],
+    );
 }
 
 fn archives(s: &mut Seeds) {
