@@ -1,6 +1,6 @@
 //! Listing a line as text, as AMOS's editor shows it.
 //!
-//! Source: `Detok` in AMOS Professional's `+Token.s`, with the editor's default
+//! Source: `Detok` in AMOS Professional's editor, `+Edit.s`, with its default
 //! letter case: commands have capital initials, and names are in capitals.
 
 use std::borrow::Cow;
