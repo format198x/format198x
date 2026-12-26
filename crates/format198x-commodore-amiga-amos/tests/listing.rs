@@ -3,7 +3,8 @@
 use std::fmt::Write as _;
 
 use format198x_commodore_amiga_amos::{
-    AmosFile, Command, Edition, Extension, Line, Lister, Record, Spacing, TokenKind, parameters,
+    AmosFile, Command, Edition, Extension, Line, Lister, OTHER_EXTENSIONS, Record, Spacing,
+    TokenKind, parameters,
 };
 
 /// Made-up lines and AMOS's text for each, both in hex. Made with
@@ -248,11 +249,52 @@ fn the_tables_say_what_commands_take() {
     assert_eq!(parameters(0, 0x0476), Some("I"), "Print");
     assert_eq!(parameters(1, 0x0006), Some("0"), "Mubase, from Music");
     assert_eq!(parameters(0, 0x0094), None, "To");
-    assert_eq!(parameters(4, 0x0006), None, "no extension is in slot 4");
+    assert_eq!(parameters(8, 0x0006), None, "no extension is in slot 8");
 
     for command in Edition::AmosPro.commands() {
         let instruction = command.spacing == Spacing::Instruction;
         let given = parameters(0, command.code).unwrap_or_default();
         assert_eq!(instruction, given.starts_with('I'), "{}", command.name);
+    }
+}
+
+#[test]
+fn separate_extensions_have_names_if_asked_for() {
+    let load_3d = b"\0\x4E\x04\0\0\x16\0\x26\0\x02oe";
+    let map_view = b"\0\x4E\x07\0\0\x26\0\x3E\0\0\0\x05";
+    let shuffle = b"\0\x4E\x09\0\0\x16\0\x3E\0\0\0\x05";
+    let lister = Lister::with_extensions(OTHER_EXTENSIONS);
+    for (tokens, text) in [
+        (&load_3d[..], "Td Load \"oe\""),
+        (map_view, "Map View 5"),
+        (shuffle, "Shuffle 5"),
+    ] {
+        assert_eq!(list(&lister, tokens), (text.into(), true));
+        assert!(!list(&Lister::default(), tokens).1);
+    }
+    assert_eq!(parameters(4, 0x0016), Some("I2"));
+    assert_eq!(parameters(7, 0x0026), Some("I0,0t0,0"));
+    assert_eq!(parameters(9, 0x0016), Some("I0,0,0"));
+}
+
+/// Each entry of a table takes 4 bytes, the name, the arguments and an end
+/// mark, made up to an even number.
+#[test]
+fn separate_extensions_fit_their_codes() {
+    for extension in OTHER_EXTENSIONS {
+        for pair in extension.commands.windows(2) {
+            let [one, next] = pair else { continue };
+            let given = parameters(extension.slot, one.code).unwrap_or_default();
+            let size = (4 + one.name.len() + given.len() + 1).next_multiple_of(2);
+            let gap = usize::from(next.code - one.code);
+            // A name can be shared with an earlier entry, or marked to be, and
+            // TOME has commands that we have not named.
+            let known = match (extension.slot, one.code) {
+                (4, _) => gap <= size + 2,
+                (7, 0x00C8 | 0x00EC | 0x0110 | 0x018E) => gap > size,
+                _ => gap == size,
+            };
+            assert!(known, "slot {} {}: {size}, {gap}", extension.slot, one.name);
+        }
     }
 }

@@ -50,7 +50,10 @@ each one takes, in the notation of AMOS's own table.
 
 A program gives only an extension's slot number, so the crate names the five
 supplied with AMOS Professional, in their usual slots.
-`Lister::with_extensions` takes others.
+`Lister::with_extensions` takes others. `OTHER_EXTENSIONS` has names for three:
+AMOS 3D, from its released source; TOME, from its 1991 manual, for the 21 commands
+that we have seen in programs; and the AMOS Club extension, from the source printed
+in its newsletter.
 
 Reading copies nothing, and the crate has no dependencies.
 
