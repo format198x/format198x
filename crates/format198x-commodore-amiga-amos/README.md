@@ -37,17 +37,21 @@ the program keeps its bytes, so you choose the encoding. A command the crate
 cannot name leaves a gap, and `is_complete` is then false. This happens with
 extensions it has no table for.
 
-The commands' names come from AMOS Professional. It has every code in the
-programs we have from older editions, but we have not yet checked in one that
-its names were the same. A program gives only an extension's slot number, so
-the crate names the five supplied with AMOS Professional, in their usual slots.
+The commands' names come from AMOS Professional. Creator 1.1 has the same names.
+Easy AMOS 1.01 has two that differ, and a listing shows Professional's: `Get Bob
+Palette` is listed as `Get Sprite Palette`, and `Tutor` as a row of
+backslashes. Easy AMOS writes `AMOS Basic V1.3` in the header, but we do not
+know that no other edition does, so the crate does not go by it.
+
+A program gives only an extension's slot number, so the crate names the five
+supplied with AMOS Professional, in their usual slots.
 `Lister::with_extensions` takes others.
 
 Reading copies nothing, and the crate has no dependencies.
 
-Source: the AMOS Professional loader and writer, `+Verif.s`, its tokeniser and
-lister, `+Token.s`, and its number routines, `+Lib.s`, in the publisher's
-released source (AOZ Studio, *AMOS Professional Official*).
+Source: the AMOS Professional loader and writer, `+Verif.s`, its tokeniser,
+`+Token.s`, its editor's lister, `+Edit.s`, and its number routines, `+Lib.s`,
+in the publisher's released source (AOZ Studio, *AMOS Professional Official*).
 
 ## Licence
 

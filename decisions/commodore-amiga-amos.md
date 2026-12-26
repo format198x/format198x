@@ -36,9 +36,15 @@ first consumer. No family project had one to move.
 - **A procedure stored as machine code, or locked, is stepped over by its
   length**, which must lead to an `End Proc` line. Locked procedures stay
   locked: their authors chose to hide them.
-- **One table of names, AMOS Professional's, serves every edition.** Listings of
-  programs from older editions are unproven until we have compared them with
-  text saved by those editions.
+- **One table of names, AMOS Professional's, serves every edition.** Creator 1.1
+  has the same names. Easy AMOS 1.01 has two that differ: `Get Bob Palette`,
+  which Professional calls `Get Sprite Palette`, and `Tutor`, which Professional
+  lists as a row of backslashes. Easy AMOS writes `AMOS Basic V1.3` in the
+  header, but we do not know that no other edition does. So the listing shows
+  what Professional would.
+- **The lister is the editor's, in `+Edit.s`.** `+Token.s` has another copy, which
+  adds a space before `Abs` and `Int`. Versions up to 0.1.3 followed that copy.
+  The editors of Professional 2.00, Creator 1.1 and Easy AMOS 1.01 show no space.
 - **Extension names go by slot**, and the caller can replace them. A program
   does not say which extension was in a slot.
 - **The listing has the editor's default letter case.** Commands have capital
@@ -76,5 +82,11 @@ have no table for. It also gave the same text for 313,268 decimals.
 `tests/listings.tsv` holds 1,861 made-up lines with AMOS's text, and CI compares
 the crate with them.
 
-This runs AMOS's code, but not in AMOS itself. A trial in the real editor is
-still to do. The crate stays at level 0 until then.
+That run used the copy of the lister in `+Token.s`. On 2026-12-26 we ran the
+editor's own copy over the same lines and our made-up ones. The two differ only
+in the space before `Abs` and `Int`.
+
+The same day we compared the listing with text saved by three real editors, and
+[Lang198x keeps the record](https://github.com/lang198x/amos/tree/main/corpus/editions/listing).
+Every line matches in Professional 2.00 and Creator 1.1. In Easy AMOS 1.01 every
+line matches except those that use its two different names.

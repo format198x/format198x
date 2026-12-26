@@ -40,7 +40,7 @@ def token_table(root, name):
 
 def operators(root):
     """`Dtk_Operateurs` as bytes. Codes count back from its end."""
-    text = source(root, "AMOSPro Sources/+Token.s")
+    text = source(root, "+Edit.s")
     text = text[text.index("Dtk_Operateurs\n") : text.index("Dtk_OpFin\n")]
     table = bytearray()
     for line in re.findall(r"dc\.b\s+(.*)", text):
@@ -103,7 +103,7 @@ def commands(table, skip, base=0):
         spacing = "Spaced"
         if parameters == ord("I"):
             spacing = "Instruction"
-        elif parameters in b"O012V":
+        elif parameters in b"OV012345678":
             spacing = "Tight"
         text = name.decode("ascii").replace("\\", "\\\\")
         rows.append(f'    c(0x{base + at:04X}, "{text}", {spacing}),\n')
@@ -155,8 +155,12 @@ def between(lines, start, stop):
 
 
 def lister(root):
-    """`Detok` and what it calls, assembled from the publisher's source."""
-    token = source(root, "AMOSPro Sources/+Token.s").split("\n")
+    """`Detok` and what it calls, assembled from the publisher's source.
+
+    `+Token.s` has another copy, which adds a space before `Abs` and `Int`.
+    The editor does not, so this uses the editor's.
+    """
+    editor = source(root, "+Edit.s").split("\n")
     library = source(root, "+Lib.s").split("\n")
     codes = dict(
         re.findall(r"^(_Tk\w+)\s+equ\s+(\$[0-9A-F]+)", source(root, "+Equ.s"), re.M)
@@ -165,9 +169,9 @@ def lister(root):
     lines += [f"{name} equ {code}" for name, code in codes.items()]
     lines += [f"{name} equ {at * 256}" for at, name in enumerate(FIELDS)]
     lines += [f"\torg {CODE}", "\tbra Detok"]
-    lines += between(token, r"Mon_Detok", r";\s+Passe en minuscules")
+    lines += between(editor, r"Mon_Detok", r";\s+Passe en minuscules")
     # Its own assembler starts every dc.w at an even address.
-    for line in between(token, r"Dtk_Operateurs", r"\s+Even"):
+    for line in between(editor, r"Dtk_Operateurs", r"\s+Even"):
         lines += ["\teven", line] if "dc.w" in line else [line]
     for name in NUMBERS:
         lines += [f"\teven\nL_{name}:"]
