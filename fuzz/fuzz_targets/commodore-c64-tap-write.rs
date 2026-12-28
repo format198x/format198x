@@ -67,9 +67,9 @@ fuzz_target!(|data: &[u8]| {
         },
         pulses,
     };
-    // Versions 0, 1 and 2 are the only ones the reader accepts. They carry a pulse of 1 to
-    // 2^24 - 1 cycles, but version 0 holds only a multiple of 8 from 8 to 2040, or 2048 (a zero
-    // byte). The writer must refuse anything else, reporting the first pulse it cannot hold.
+    // Versions 0, 1 and 2 are the only ones the reader accepts. Version 1
+    // allows a leading zero, and version 0 holds only multiples of 8 from 8 to
+    // 2048. The writer must report the first pulse it cannot hold.
     let expected = if !matches!(image.version, 0..=2) {
         Some(tap::TapEncodeError::UnsupportedVersion {
             version: image.version,
@@ -80,7 +80,7 @@ fuzz_target!(|data: &[u8]| {
             .iter()
             .enumerate()
             .find_map(|(index, &cycles)| {
-                if cycles == 0 {
+                if cycles == 0 && (image.version != 1 || index != 0) {
                     Some(tap::TapEncodeError::ZeroPulse { index })
                 } else if cycles > 0x00FF_FFFF {
                     Some(tap::TapEncodeError::PulseTooLong { index, cycles })

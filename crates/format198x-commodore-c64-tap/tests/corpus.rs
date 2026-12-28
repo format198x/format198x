@@ -37,11 +37,17 @@ fn real_files_survive() {
         panic!("set FORMAT198X_C64_TAP_CORPUS_DIR");
     };
     let (mut checked, mut refused) = (0, 0);
+    let mut leading_zero_round_trips = 0;
     for path in files(Path::new(&dir), &["tap"]) {
         let bytes = fs::read(&path).expect("read file");
         match parse_tap(&bytes) {
             Ok(image) => {
                 let again = encode_tap(&image).expect("write what was read");
+                if image.version == 1 && bytes[20..].starts_with(&[0; 4]) {
+                    assert_eq!(image.pulses.first(), Some(&0), "{}", path.display());
+                    assert!(again[20..].starts_with(&[0; 4]), "{}", path.display());
+                    leading_zero_round_trips += 1;
+                }
                 assert!(
                     parse_tap(&again).as_ref() == Ok(&image),
                     "{} changed on write",
@@ -59,6 +65,8 @@ fn real_files_survive() {
             }
         }
     }
-    println!("checked={checked} refused={refused}");
+    println!(
+        "checked={checked} refused={refused} leading_zero_round_trips={leading_zero_round_trips}"
+    );
     assert!(checked > 0, "no file was read");
 }
