@@ -19,7 +19,8 @@ pub struct TapImage {
     pub video: TapVideo,
     /// Lengths in machine cycles. In versions 0 and 1 each is a whole pulse. In
     /// version 2, used for C16 and Plus/4 tapes, each is half a wave, and the
-    /// first starts with the signal going from low to high.
+    /// first starts with the signal going from low to high. A version 1 image
+    /// may start with a zero-cycle pulse, which is kept for round trips.
     pub pulses: Vec<u32>,
 }
 
@@ -64,7 +65,7 @@ pub enum TapParseError {
     /// An extended pulse was truncated.
     TruncatedExtendedPulse,
 
-    /// One extended pulse encoded a zero cycle count, which is invalid.
+    /// An extended pulse encoded zero cycles outside the start of a version 1 image.
     ZeroExtendedPulse,
 }
 impl core::fmt::Display for TapParseError {
@@ -96,6 +97,9 @@ impl core::fmt::Display for TapParseError {
 impl std::error::Error for TapParseError {}
 
 /// Parses a Commodore TAP image into native pulse lengths.
+///
+/// Version 1 images can start with an extended zero-cycle pulse. The reader
+/// keeps it so it can be written back unchanged.
 ///
 /// # Errors
 ///
@@ -148,7 +152,7 @@ pub fn parse_tap(bytes: &[u8]) -> Result<TapImage, TapParseError> {
                 }
                 let cycles = read_le_u24(&payload[index..index + 3]);
                 index += 3;
-                if cycles == 0 {
+                if cycles == 0 && !(version == 1 && pulses.is_empty()) {
                     return Err(TapParseError::ZeroExtendedPulse);
                 }
                 cycles
@@ -220,8 +224,7 @@ impl TapVideo {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TapEncodeError {
-    /// A pulse of zero cycles cannot be written: a zero byte starts an
-    /// extended pulse, and the reader rejects an extended pulse of zero.
+    /// A zero-cycle pulse is only writable at the start of a version 1 image.
     ZeroPulse {
         /// Position of the pulse in the stream.
         index: usize,
@@ -289,7 +292,8 @@ const MAX_PULSE_CYCLES: u32 = 0x00FF_FFFF;
 ///
 /// A pulse that is a multiple of 8 cycles from 8 to 2040 takes one byte in
 /// any version. In versions 1 and 2 every other pulse is written exactly in the
-/// three-byte extended form, so no cycle count is rounded. Version 0 has no
+/// three-byte extended form, so no cycle count is rounded. Only version 1
+/// accepts a zero-cycle pulse, as the first pulse. Version 0 has no
 /// extended form: its only other pulse is 2048 cycles, written as a zero byte,
 /// which is how [`parse_tap`] reads that byte back.
 ///
@@ -300,9 +304,9 @@ const MAX_PULSE_CYCLES: u32 = 0x00FF_FFFF;
 ///
 /// Returns [`TapEncodeError::UnsupportedVersion`] for a version other than 0,
 /// 1 or 2, because the reader would reject the file. It returns
-/// [`TapEncodeError::ZeroPulse`] for a pulse of zero cycles and
-/// [`TapEncodeError::PulseTooLong`] for one of 2^24 cycles or more, because
-/// the reader would reject the first and the format cannot hold the second.
+/// [`TapEncodeError::ZeroPulse`] for a zero-cycle pulse outside the start of a
+/// version 1 image, and [`TapEncodeError::PulseTooLong`] for one of 2^24 cycles
+/// or more.
 /// A version 0 image with any other pulse that one byte cannot hold exactly
 /// (not a multiple of 8, or above 2040 other than 2048) gets
 /// [`TapEncodeError::PulseNeedsVersion1`].
@@ -313,7 +317,7 @@ pub fn encode_tap(image: &TapImage) -> Result<Vec<u8>, TapEncodeError> {
     }
     let mut payload = Vec::with_capacity(image.pulses.len());
     for (index, &cycles) in image.pulses.iter().enumerate() {
-        if cycles == 0 {
+        if cycles == 0 && !(version == 1 && index == 0) {
             return Err(TapEncodeError::ZeroPulse { index });
         }
         if cycles > MAX_PULSE_CYCLES {
@@ -410,6 +414,28 @@ mod tests {
     }
 
     #[test]
+    fn version_one_leading_zero_pulse_round_trips() {
+        let mut bytes = make_tap(1, &[0, 0, 0, 0, 0x24, 0, 0x21, 0x03, 0]);
+        bytes[13] = 1;
+        let image = parse_tap(&bytes).expect("VIC-20 TAP with a leading zero should parse");
+        assert_eq!(image.system, TapSystem::Vic20);
+        assert_eq!(image.pulses, [0, 0x24 * 8, 0x0321]);
+        assert_eq!(encode_tap(&image).expect("encode leading zero"), bytes);
+    }
+
+    #[test]
+    fn rejects_extended_zero_outside_the_start_of_version_one() {
+        assert_eq!(
+            parse_tap(&make_tap(1, &[0x24, 0, 0, 0, 0])),
+            Err(TapParseError::ZeroExtendedPulse)
+        );
+        assert_eq!(
+            parse_tap(&make_tap(2, &[0, 0, 0, 0, 0x24])),
+            Err(TapParseError::ZeroExtendedPulse)
+        );
+    }
+
+    #[test]
     fn rejects_unknown_magic() {
         let mut bytes = make_tap(1, &[0x20]);
         bytes[0] = b'X';
@@ -451,11 +477,14 @@ mod tests {
     }
 
     #[test]
-    fn encode_refuses_a_zero_pulse() {
-        // The reported case: a zero pulse became an extended zero.
+    fn encode_refuses_zero_pulses_the_reader_cannot_accept() {
         assert_eq!(
             encode_tap(&image(vec![80, 0])),
             Err(TapEncodeError::ZeroPulse { index: 1 })
+        );
+        assert_eq!(
+            encode_tap(&image_v(2, vec![0, 80])),
+            Err(TapEncodeError::ZeroPulse { index: 0 })
         );
     }
 
