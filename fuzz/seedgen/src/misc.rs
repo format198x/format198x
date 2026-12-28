@@ -522,6 +522,24 @@ fn amiga(s: &mut Seeds) {
             ),
         ],
     );
+    s.target(
+        "commodore-amiga-blitz",
+        |b| {
+            use format198x_commodore_amiga_blitz::{Program, Version};
+            let mut lines = Program::new(b).lines();
+            lines.all(|line| line.list(Version::BlitzBasic2_10).is_complete())
+        },
+        vec![
+            // `For i=1 To 10`, `NPrint "i"` and `Next`.
+            (
+                "saved",
+                b"\x80\x16 i=1 \x80\x18 10\0  \xDD\x82 \"i\"\0\x80\x17\0".to_vec(),
+            ),
+            // `MouseWait`, whose second byte is also a newline.
+            ("newline", b"\x80\x0A\0; done\0".to_vec()),
+            ("text", b"NPrint 1\nEnd\n".to_vec()),
+        ],
+    );
     let code = vec![0x70004E75, 0x4EB90000, 0x00000000, 0x4E75_4E75];
     let one = hunk_file(&[("code", 4, code.clone(), vec![], vec![])], &[], &[0]);
     let three = hunk_file(
