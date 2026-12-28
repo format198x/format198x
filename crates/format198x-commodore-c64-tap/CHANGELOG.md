@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1](https://github.com/format198x/format198x/compare/format198x-commodore-c64-tap-v0.3.0...format198x-commodore-c64-tap-v0.3.1) - 2026-12-28
+
+### Fixed
+
+- *(commodore-c64-tap)* open VIC-20 tapes with a leading zero pulse
+
 ## [0.3.0](https://github.com/format198x/format198x/compare/format198x-commodore-c64-tap-v0.2.2...format198x-commodore-c64-tap-v0.3.0) - 2026-12-23
 
 ### Added
