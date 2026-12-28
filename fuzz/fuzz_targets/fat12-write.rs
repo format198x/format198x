@@ -10,6 +10,39 @@ use format198x_fat12 as fat12;
 use libfuzzer_sys::arbitrary::Unstructured;
 use libfuzzer_sys::fuzz_target;
 
+fn files(u: &mut Unstructured) -> Vec<fat12::File> {
+    (0..args::len(u, 70))
+        .map(|_| {
+            let size = match args::len(u, 12) {
+                0 => 180_000,
+                _ => 3_000,
+            };
+            fat12::File {
+                name: args::num(u),
+                attributes: args::num::<u8>(u) & 0x37,
+                time: args::num(u),
+                date: args::num(u),
+                data: args::payload(u, size),
+            }
+        })
+        .collect()
+}
+
+fn folder(u: &mut Unstructured, depth: usize) -> fat12::Folder {
+    fat12::Folder {
+        name: args::num(u),
+        attributes: args::num::<u8>(u) & 0x37,
+        time: args::num(u),
+        date: args::num(u),
+        files: files(u),
+        folders: if depth <= fat12::DEEPEST {
+            (0..args::len(u, 3)).map(|_| folder(u, depth + 1)).collect()
+        } else {
+            Vec::new()
+        },
+    }
+}
+
 fuzz_target!(|data: &[u8]| {
     let mut u = Unstructured::new(data);
     let layout = match args::len(&mut u, 4) {
@@ -34,18 +67,9 @@ fuzz_target!(|data: &[u8]| {
     if args::flag(&mut u) {
         disk.label = Some(args::num(&mut u));
     }
-    for _ in 0..args::len(&mut u, 70) {
-        let size = match args::len(&mut u, 12) {
-            0 => 180_000,
-            _ => 3_000,
-        };
-        disk.files.push(fat12::File {
-            name: args::num(&mut u),
-            attributes: args::num::<u8>(&mut u) & 0x37,
-            time: args::num(&mut u),
-            date: args::num(&mut u),
-            data: args::payload(&mut u, size),
-        });
+    disk.files = files(&mut u);
+    for _ in 0..args::len(&mut u, 4) {
+        disk.folders.push(folder(&mut u, 0));
     }
     if let Ok(image) = tap!(disk.write()) {
         assert_eq!(
