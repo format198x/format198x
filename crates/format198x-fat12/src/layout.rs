@@ -20,7 +20,7 @@ pub struct Layout {
     pub tables: u8,
     /// Sectors in each copy of the file table.
     pub sectors_per_table: u16,
-    /// The most files and labels the root directory can hold.
+    /// The most files, folders and labels the root directory can hold.
     pub root_entries: u16,
     /// The byte that stands for the format, `$F0` or `$F8` to `$FF`. Some Atari ST disks
     /// have 0.

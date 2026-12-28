@@ -8,16 +8,16 @@ pub enum Error {
     TooShort,
     /// The image or layout isn't a FAT12 disk with 512-byte sectors.
     NotFat12,
-    /// A file's data is missing, or its place on the disk makes no sense.
+    /// The data of a file or folder is missing, or its place on the disk makes no sense.
     DamagedFile(String),
     /// A name the directory can't hold.
     BadName(String),
-    /// Two files have this name.
+    /// Two files or folders in one place have this name.
     DuplicateName(String),
     /// A file is marked as a folder or a disk label.
     NotAFile(String),
-    /// The disk has a folder, which can't be written.
-    Folder(String),
+    /// This folder is inside too many others: see [`DEEPEST`](crate::DEEPEST).
+    TooDeep(String),
     /// More files than the root directory holds.
     TooManyFiles {
         /// Files and labels to write.
@@ -40,9 +40,9 @@ impl fmt::Display for Error {
                 "{name:?} can't be a file name: use up to eight capitals or digits, then up to \
                  three more after a dot"
             ),
-            Self::DuplicateName(name) => write!(f, "two files are called {name}"),
+            Self::DuplicateName(name) => write!(f, "two files or folders are called {name}"),
             Self::NotAFile(name) => write!(f, "{name} is marked as a folder or disk label"),
-            Self::Folder(name) => write!(f, "{name} is a folder, and folders can't be written"),
+            Self::TooDeep(name) => write!(f, "{name} is inside too many other folders"),
             Self::TooManyFiles { files, limit } => {
                 write!(f, "{files} files won't fit in a directory of {limit}")
             }

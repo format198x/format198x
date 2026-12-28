@@ -12,6 +12,9 @@ fuzz_target!(|data: &[u8]| {
         for file in &disk.files {
             probe!(file.full_name());
         }
+        for folder in &disk.folders {
+            probe!(folder.full_name());
+        }
         // A disk may hold names the writer refuses, but whatever it writes must read
         // back the same.
         if let Ok(image) = tap!(disk.write()) {

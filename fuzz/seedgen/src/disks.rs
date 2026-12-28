@@ -82,15 +82,28 @@ fn fat12(s: &mut Seeds) {
         file("EMPTY", 0),
         file("GAME.BIN", 1500),
     ];
+    let mut inner = f::Folder::new("INNER").expect("name");
+    inner.files.push(file("DEEP.PRG", 40));
+    let mut auto = f::Folder::new("AUTO").expect("name");
+    auto.files.push(file("GAME.PRG", 600));
+    auto.folders.push(inner);
+    let mut nested = f::Disk::new(f::Layout::SINGLE_SIDED_160K);
+    nested.folders.push(auto);
+    let mut nested = nested.write().expect("fat12 folders");
     let mut image = disk.write().expect("fat12");
-    // Cut short after the last file, to keep the seed small.
+    // Cut short after the last file, to keep the seeds small.
+    nested.truncate(12 * f::SECTOR_LENGTH);
     image.truncate(12 * f::SECTOR_LENGTH);
     let mut early = image.clone();
     early[..f::SECTOR_LENGTH].fill(0);
     s.target(
         "fat12",
         |b| f::Disk::read(b).is_ok(),
-        vec![("files.img", image), ("early.img", early)],
+        vec![
+            ("files.img", image),
+            ("early.img", early),
+            ("folders.img", nested),
+        ],
     );
 }
 
