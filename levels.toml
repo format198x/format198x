@@ -86,6 +86,10 @@ evidence = [
 level = 0
 decision = "decisions/commodore-amiga-amos.md"
 
+[commodore-amiga-blitz]
+level = 0
+decision = "decisions/commodore-amiga-blitz.md"
+
 [commodore-amiga-dos]
 level = 0
 
