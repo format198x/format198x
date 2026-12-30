@@ -1,7 +1,9 @@
 use std::fmt;
 
 use crate::pack::{DIRECTORY_LENGTH, ENTRY_LENGTH, MAX_FILES, location, pack_files};
-use crate::{Geometry, INFO_SECTOR, Image, SECTOR_SIZE, SECTORS_PER_TRACK};
+use crate::{
+    Error, Geometry, INFO_SECTOR, Image, SECTOR_SIZE, SECTORS_PER_TRACK, decode, geometry,
+};
 
 /// Where the first free sector is recorded, its sector and then its track.
 const FIRST_FREE: usize = INFO_SECTOR + 225;
@@ -51,6 +53,18 @@ impl Entry {
     #[must_use]
     pub fn offset(&self) -> usize {
         self.start() * SECTOR_SIZE
+    }
+
+    /// The shortest image that has all of the file: the start of each of its
+    /// sectors, and as much of them as its length covers. An image can stop
+    /// partway through the last sector.
+    fn needed(&self) -> usize {
+        let sectors = usize::from(self.sectors()) * SECTOR_SIZE;
+        if sectors == 0 {
+            return 0;
+        }
+        let last = sectors - SECTOR_SIZE + 1;
+        self.offset() + usize::from(self.length()).clamp(last, sectors)
     }
 
     /// Where the file starts, in sectors from the start of the disk.
@@ -111,6 +125,40 @@ impl Disk {
     pub fn new(geometry: Geometry, label: [u8; 8]) -> Self {
         let bytes = pack_files(geometry, label, &[]).unwrap_or_default();
         Self { geometry, bytes }
+    }
+
+    /// Reads an image that may be cut short: many leave out the unused end of
+    /// the disk. The missing sectors are read as zeros.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for everything [`decode`] refuses, except an image
+    /// that is too short but still has the whole first track. Such an image is
+    /// refused only if it lacks data of a file in the directory. Deleted files
+    /// are not checked.
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, Error> {
+        let geometry = geometry(bytes)?;
+        let size = geometry.image_size();
+        if !(SECTORS_PER_TRACK * SECTOR_SIZE..size).contains(&bytes.len()) {
+            return decode(bytes).map(Self::from);
+        }
+        for entry in entries(bytes).filter(|entry| !entry.is_deleted()) {
+            let needed = entry.needed();
+            if needed > bytes.len() {
+                let [name @ .., _, _, _, _, _, _, _, _] = entry.bytes;
+                return Err(Error::MissingFileData {
+                    name,
+                    needed,
+                    actual: bytes.len(),
+                });
+            }
+        }
+        let mut full = vec![0; size];
+        full[..bytes.len()].copy_from_slice(bytes);
+        Ok(Self {
+            geometry,
+            bytes: full,
+        })
     }
 
     /// The disk as an image.

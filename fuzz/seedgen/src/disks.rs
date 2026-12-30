@@ -540,8 +540,16 @@ fn trd(s: &mut Seeds) {
             t::pack_files(g, label, &[]).expect("pack"),
         ));
     }
+    // The first track and the 13 sectors the files take.
+    let mut short = items[0].1.clone();
+    short.truncate((16 + 13) * 256);
+    items.push(("80x2-short.trd".to_owned(), short));
     let items: Vec<(&str, Vec<u8>)> = items.iter().map(|(n, b)| (n.as_str(), b.clone())).collect();
-    s.target("sinclair-zx-spectrum-trd", |b| t::decode(b).is_ok(), items);
+    s.target(
+        "sinclair-zx-spectrum-trd",
+        |b| t::Disk::from_bytes(b).is_ok(),
+        items,
+    );
 }
 
 fn scl(s: &mut Seeds) {
