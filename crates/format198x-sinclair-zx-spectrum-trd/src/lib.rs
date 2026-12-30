@@ -1,4 +1,4 @@
-//! Full-size TR-DOS disk images. See the Sinclair Wiki's
+//! TR-DOS disk images. See the Sinclair Wiki's
 //! [TR-DOS filesystem](https://sinclair.wiki.zxnet.co.uk/wiki/TR-DOS_filesystem)
 //! page and the Kaitai Struct grammar `tr_dos_image.ksy` in
 //! `kaitai_struct_formats`.
@@ -93,7 +93,18 @@ pub enum Error {
     MissingInformationSector,
     InvalidDiskId(u8),
     UnknownDiskType(u8),
-    WrongImageSize { expected: usize, actual: usize },
+    WrongImageSize {
+        expected: usize,
+        actual: usize,
+    },
+    /// A file in the directory has data past the end of a cut-short image.
+    MissingFileData {
+        /// The file's name, as the directory gives it.
+        name: [u8; 8],
+        /// The shortest image that would have all of the file.
+        needed: usize,
+        actual: usize,
+    },
 }
 
 impl fmt::Display for Error {
@@ -105,32 +116,29 @@ impl fmt::Display for Error {
             Self::WrongImageSize { expected, actual } => {
                 write!(f, "TRD geometry requires {expected} bytes, got {actual}")
             }
+            Self::MissingFileData {
+                name,
+                needed,
+                actual,
+            } => write!(
+                f,
+                "TR-DOS file \"{}\" needs {needed} bytes of the image, got {actual}",
+                name.trim_ascii_end().escape_ascii()
+            ),
         }
     }
 }
 impl std::error::Error for Error {}
 
-/// Decode a full-size TRD image.
+/// Decode a full-size TRD image. [`Disk::from_bytes`] also reads one whose
+/// unused end has been left out.
 ///
 /// # Errors
 ///
 /// Returns an error for a missing or invalid information sector or an image
 /// whose length does not match its recorded geometry.
 pub fn decode(bytes: &[u8]) -> Result<Image<'_>, Error> {
-    if bytes.len() < INFO_SECTOR + SECTOR_SIZE {
-        return Err(Error::MissingInformationSector);
-    }
-    let id = bytes[DISK_ID];
-    if id != 0x10 {
-        return Err(Error::InvalidDiskId(id));
-    }
-    let geometry = match bytes[DISK_TYPE] {
-        0x16 => Geometry::Tracks80DoubleSided,
-        0x17 => Geometry::Tracks40DoubleSided,
-        0x18 => Geometry::Tracks80SingleSided,
-        0x19 => Geometry::Tracks40SingleSided,
-        kind => return Err(Error::UnknownDiskType(kind)),
-    };
+    let geometry = geometry(bytes)?;
     let expected = geometry.image_size();
     if bytes.len() != expected {
         return Err(Error::WrongImageSize {
@@ -139,6 +147,24 @@ pub fn decode(bytes: &[u8]) -> Result<Image<'_>, Error> {
         });
     }
     Ok(Image { geometry, bytes })
+}
+
+/// The geometry in the information sector.
+fn geometry(bytes: &[u8]) -> Result<Geometry, Error> {
+    if bytes.len() < INFO_SECTOR + SECTOR_SIZE {
+        return Err(Error::MissingInformationSector);
+    }
+    let id = bytes[DISK_ID];
+    if id != 0x10 {
+        return Err(Error::InvalidDiskId(id));
+    }
+    match bytes[DISK_TYPE] {
+        0x16 => Ok(Geometry::Tracks80DoubleSided),
+        0x17 => Ok(Geometry::Tracks40DoubleSided),
+        0x18 => Ok(Geometry::Tracks80SingleSided),
+        0x19 => Ok(Geometry::Tracks40SingleSided),
+        kind => Err(Error::UnknownDiskType(kind)),
+    }
 }
 
 /// The directory of an image that may be cut short, deleted files included, up
