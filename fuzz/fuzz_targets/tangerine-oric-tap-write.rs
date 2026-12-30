@@ -89,9 +89,9 @@ fuzz_target!(|data: &[u8]| {
         }
     }
     let written = tap!(oric::encode(&files));
-    // `decode` rejects a nonzero second header byte as an Atmos STORE array, so `encode` must
+    // `decode` rejects bit 6 of the header's type byte as an Atmos STORE array, so `encode` must
     // refuse it too.
-    if files.iter().any(|f| f.header[1] != 0) {
+    if files.iter().any(|f| f.header[2] & 0x40 != 0) {
         assert!(
             written.is_err(),
             "a header `decode` rejects as an array was written"
