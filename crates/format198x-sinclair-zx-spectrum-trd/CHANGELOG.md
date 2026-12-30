@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-trd-v0.1.4...format198x-sinclair-zx-spectrum-trd-v0.1.5) - 2026-12-30
+
+### Fixed
+
+- *(sinclair-zx-spectrum-trd)* read disk images that leave out the unused end
+
 ## [0.1.4](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-trd-v0.1.3...format198x-sinclair-zx-spectrum-trd-v0.1.4) - 2026-12-24
 
 ### Added
