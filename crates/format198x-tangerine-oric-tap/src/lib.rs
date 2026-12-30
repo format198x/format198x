@@ -21,6 +21,10 @@ pub use error::{DecodeError, EncodeError};
 pub const LEADER_BYTE: u8 = 0x16;
 /// Byte marking the end of the leader and beginning of the header.
 pub const SYNC_BYTE: u8 = 0x24;
+/// Header byte 2 bit marking a `STORE` array. The BASIC 1.1 ROM sets the byte
+/// to `$40` in `STORE` (`$E98B`), and `CLOAD` skips a file with the bit set
+/// (`$E874`).
+const ARRAY_FLAG: u8 = 0x40;
 /// Size of the header following [`SYNC_BYTE`].
 pub const HEADER_LEN: usize = 9;
 /// Longest name accepted by the ROM cassette commands.
@@ -166,9 +170,10 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<TapFile>, DecodeError> {
         header.copy_from_slice(&bytes[pos..pos + HEADER_LEN]);
         pos += HEADER_LEN;
 
-        // Atmos STORE marks arrays in the second flag byte. Their header's
-        // apparent size is affected by ROM bugs and is not an address range.
-        if header[1] != 0 {
+        // An array's apparent size is affected by ROM bugs and is not an
+        // address range. Bytes 0 and 1 hold an array's variable type, and
+        // CSAVE leaves whatever was in them, so they say nothing here.
+        if header[2] & ARRAY_FLAG != 0 {
             return Err(DecodeError::UnsupportedArray { at: file_at });
         }
 
@@ -212,9 +217,9 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<TapFile>, DecodeError> {
 /// # Errors
 ///
 /// Returns [`EncodeError`] when a file has no leader, has an invalid name, or
-/// its data does not agree with its address range, or when its header's second
-/// flag byte is nonzero. That byte marks an Atmos `STORE` array, which
-/// [`decode`] rejects, so the file would not read back.
+/// its data does not agree with its address range, or when bit 6 of its header's
+/// type byte is set. That bit marks an Atmos `STORE` array, which [`decode`]
+/// rejects, so the file would not read back.
 pub fn encode(files: &[TapFile]) -> Result<Vec<u8>, EncodeError> {
     let capacity = files.iter().fold(0usize, |total, file| {
         total.saturating_add(
@@ -227,9 +232,9 @@ pub fn encode(files: &[TapFile]) -> Result<Vec<u8>, EncodeError> {
             return Err(EncodeError::EmptyLeader);
         }
         validate_name(&file.name)?;
-        if file.header[1] != 0 {
+        if file.header[2] & ARRAY_FLAG != 0 {
             return Err(EncodeError::UnsupportedArray {
-                flag: file.header[1],
+                flag: file.header[2],
             });
         }
         if file.data.is_empty() {
@@ -341,23 +346,28 @@ mod tests {
     }
 
     #[test]
-    fn nonzero_array_flag_is_refused_on_encode() {
-        for flag in [0x01, 0x80, 0xFF] {
+    fn arrays_are_refused_both_ways() {
+        for flag in [0x40, 0xC0, 0xFF] {
             let mut file = machine_file();
-            file.header[1] = flag;
+            let mut bytes = encode(core::slice::from_ref(&file)).expect("encodes");
+            bytes[file.leader_len + 3] = flag;
+            assert_eq!(decode(&bytes), Err(DecodeError::UnsupportedArray { at: 0 }));
+            file.header[2] = flag;
             assert_eq!(encode(&[file]), Err(EncodeError::UnsupportedArray { flag }));
         }
         assert!(
-            EncodeError::UnsupportedArray { flag: 1 }
+            EncodeError::UnsupportedArray { flag: 0x40 }
                 .to_string()
-                .contains("$01")
+                .contains("$40")
         );
     }
 
     #[test]
-    fn other_header_bytes_still_round_trip() {
+    fn leftover_header_bytes_round_trip() {
+        // CSAVE writes whatever was last in these bytes.
         let mut file = machine_file();
-        file.header[0] = 0xFF;
+        file.header[0] = 0x55;
+        file.header[1] = 0x55;
         file.header[8] = 0xFF;
         let bytes = encode(core::slice::from_ref(&file)).expect("encodes");
         assert_eq!(decode(&bytes), Ok(vec![file]));
