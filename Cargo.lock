@@ -297,7 +297,7 @@ version = "0.4.1"
 
 [[package]]
 name = "format198x-sinclair-zx-spectrum-trd"
-version = "0.1.4"
+version = "0.1.5"
 
 [[package]]
 name = "format198x-sinclair-zx-spectrum-z80"
