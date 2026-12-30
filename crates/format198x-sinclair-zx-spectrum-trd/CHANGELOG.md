@@ -9,9 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.5](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-trd-v0.1.4...format198x-sinclair-zx-spectrum-trd-v0.1.5) - 2026-12-30
 
-### Fixed
+### Added
 
-- *(sinclair-zx-spectrum-trd)* read disk images that leave out the unused end
+- Open an image whose unused end was left out, using `Disk::from_bytes`. The
+  missing sectors are read as zeros. `decode` still rejects such an image.
+- `Error::MissingFileData`, for a short image that lacks data of a file in its
+  catalogue. It names the file.
 
 ## [0.1.4](https://github.com/format198x/format198x/compare/format198x-sinclair-zx-spectrum-trd-v0.1.3...format198x-sinclair-zx-spectrum-trd-v0.1.4) - 2026-12-24
 
