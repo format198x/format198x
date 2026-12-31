@@ -65,7 +65,7 @@ version = "0.1.0"
 
 [[package]]
 name = "format198x-amstrad-cpc-dsk"
-version = "0.1.6"
+version = "0.1.7"
 
 [[package]]
 name = "format198x-amstrad-cpc-sna"
