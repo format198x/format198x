@@ -88,6 +88,23 @@ pub enum Error {
         /// The type byte after `DOS`.
         dos_type: u8,
     },
+    /// An extended ADF is malformed ([`ExtendedAdf`](crate::ExtendedAdf)).
+    CorruptExtendedAdf {
+        /// The track at fault, or `None` for the header. Tracks count from 0,
+        /// cylinder × 2 + head.
+        track: Option<u16>,
+        /// What was malformed.
+        what: &'static str,
+    },
+    /// An extended ADF is sound as far as it was read, but it uses something
+    /// this crate does not read ([`ExtendedAdf`](crate::ExtendedAdf)).
+    UnsupportedExtendedAdf {
+        /// The track at fault, or `None` for the whole image. Tracks count from
+        /// 0, cylinder × 2 + head.
+        track: Option<u16>,
+        /// What is not supported.
+        what: &'static str,
+    },
 }
 
 impl core::fmt::Display for Error {
@@ -116,6 +133,14 @@ impl core::fmt::Display for Error {
                 f,
                 "not an ADF: the file is {format} — {detail}, which this crate does not read"
             ),
+            Self::CorruptExtendedAdf { track, what } => match track {
+                Some(track) => write!(f, "corrupt extended ADF: track {track}: {what}"),
+                None => write!(f, "corrupt extended ADF: {what}"),
+            },
+            Self::UnsupportedExtendedAdf { track, what } => match track {
+                Some(track) => write!(f, "unsupported extended ADF: track {track}: {what}"),
+                None => write!(f, "unsupported extended ADF: {what}"),
+            },
             Self::UnsupportedFilesystem { dos_type } => {
                 let kind = match dos_type {
                     4 | 5 => " (directory cache)",

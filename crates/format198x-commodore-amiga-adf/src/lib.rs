@@ -17,6 +17,10 @@
 //!   already exists — writing, replacing and deleting files on a working disk.
 //!   This is the layer that knows what a file is.
 //!
+//! An extended ADF, UAE's form of the format with raw tracks in it, is a
+//! separate read-only view: [`ExtendedAdf`]. Its raw tracks have no sectors to
+//! address, so neither layer above opens one.
+//!
 //! The layering is one-directional: [`Disk::open`] opens an [`Image`] and then
 //! interprets it, and [`Disk::image`] hands the raw view back. Nothing at the
 //! raw layer depends on anything above it.
@@ -91,6 +95,7 @@
 
 mod check;
 mod error;
+mod extended;
 mod fs;
 mod geometry;
 mod image;
@@ -105,6 +110,7 @@ mod tests;
 
 pub use check::{Problem, Report};
 pub use error::Error;
+pub use extended::{ExtendedAdf, ExtendedTrack};
 pub use fs::FileSystem;
 pub use geometry::{DD, DD_82, Geometry, HD};
 pub use image::{Image, ImageMut, identify_container};

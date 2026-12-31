@@ -14,6 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ExtendedAdf` reads UAE's extended ADF images, `UAE-1ADF` and the older
+  `UAE--ADF`: AmigaDOS tracks as sectors, and raw tracks as MFM bits with their
+  own length. It is read-only, and refuses high-density images and raw tracks of
+  more than one revolution
+  ([emu198x#104](https://github.com/emu198x/emu198x/issues/104)).
+
+### Changed
+
+- `identify_container` names a `UAE--ADF` image as an extended ADF, where it
+  used to be reported as an ADF of the wrong size.
+
 ## [0.3.14](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.13...format198x-commodore-amiga-adf-v0.3.14) - 2026-12-23
 
 ### Added

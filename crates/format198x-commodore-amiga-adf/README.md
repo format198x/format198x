@@ -54,6 +54,27 @@ let mut writable = ImageMut::open(&mut bytes)?;
 writable.write_sector(40, 1, 5, &sector_bytes)?;
 ```
 
+## Read an extended ADF
+
+An extended ADF, UAE's `UAE-1ADF` or the older `UAE--ADF`, can keep a track as
+the raw MFM bits read from the disk. That is how it holds a disk with a
+non-standard sync word or a track of unusual length. `ExtendedAdf` reads one,
+track by track.
+
+```rust
+use format198x_commodore_amiga_adf::{ExtendedAdf, ExtendedTrack};
+
+let disk = ExtendedAdf::open(&bytes)?;
+match disk.track(40, 1) {
+    Some(ExtendedTrack::Sectors(sectors)) => { /* 11 sectors, 5632 bytes */ }
+    Some(ExtendedTrack::Raw { sync, data, bits }) => { /* MFM, first bit first */ }
+    _ => { /* unformatted, or past the end of the image */ }
+}
+```
+
+It is read-only. High-density images, and raw tracks that hold more than one
+revolution, are refused: I have no disk to check either against.
+
 ## Change a disk that already exists
 
 `Volume` builds an image from nothing. `DiskMut` opens one and edits it — what
