@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.15](https://github.com/format198x/format198x/compare/format198x-commodore-amiga-adf-v0.3.14...format198x-commodore-amiga-adf-v0.3.15) - 2026-12-31
+
+### Added
+
+- *(commodore-amiga-adf)* read extended ADFs and their raw tracks
+
 ### Added
 
 - `ExtendedAdf` reads UAE's extended ADF images, `UAE-1ADF` and the older
