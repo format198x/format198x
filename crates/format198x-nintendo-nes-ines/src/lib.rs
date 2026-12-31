@@ -17,7 +17,8 @@
 //!
 //! Format-author specification: <https://fms.komkon.org/EMUL8/NES.html>.
 //! NES 2.0 sizes: the NESdev wiki's "NES 2.0" page (PRG-ROM and CHR-ROM Area
-//! sections), <https://www.nesdev.org/wiki/NES_2.0>. Telling old headers from
+//! sections), <https://www.nesdev.org/wiki/NES_2.0>. The fields in
+//! [`Nes2Header`] come from the same page's header table. Telling old headers from
 //! later ones: the NESdev wiki's "INES" page (Variant comparison section),
 //! <https://www.nesdev.org/wiki/INES>.
 
@@ -74,8 +75,8 @@ pub struct InesImage<'a> {
     /// The header's fields.
     pub header: InesHeader,
     /// The header exactly as stored, including the bytes [`InesHeader`]
-    /// does not decode: NES 2.0's submapper, RAM sizes, timing and console
-    /// type, or whatever an old dumping tool left in bytes 7 to 15.
+    /// does not decode: the NES 2.0 fields [`InesImage::nes2`] reads, or
+    /// whatever an old dumping tool left in bytes 7 to 15.
     pub header_bytes: [u8; HEADER_LEN],
     /// The 512 bytes loaded at `$7000` before the CPU starts, if present.
     pub trainer: Option<&'a [u8]>,
@@ -86,6 +87,73 @@ pub struct InesImage<'a> {
     /// Bytes after the CHR ROM: NES 2.0's miscellaneous ROM, or data an old
     /// tool appended. Kept so the file writes back unchanged.
     pub trailing: &'a [u8],
+}
+
+/// The CPU and PPU timing a NES 2.0 header asks for (byte 12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Timing {
+    /// 0: the NTSC NES and Famicom, with an RP2C02.
+    Ntsc,
+    /// 1: the licensed PAL NES, with an RP2C07.
+    Pal,
+    /// 2: the game runs on more than one of these consoles, usually by
+    /// finding out which it is on.
+    MultiRegion,
+    /// 3: the Dendy and similar PAL Famicom clones, with a UA6538.
+    Dendy,
+}
+
+/// The console a NES 2.0 header asks for (bytes 7 and 13).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ConsoleType {
+    /// 0: the NES, the Famicom or a clone.
+    Nes,
+    /// 1: the Vs. System arcade board.
+    VsSystem {
+        /// Which PPU the board has: byte 13's low nibble.
+        ppu: u8,
+        /// Which board it is: byte 13's high nibble.
+        hardware: u8,
+    },
+    /// 2: the PlayChoice-10 arcade board.
+    PlayChoice10,
+    /// 3: another console, numbered by byte 13's low nibble. `$0` to `$2`
+    /// repeat the consoles above. `$3` is a clone whose CPU has decimal mode,
+    /// `$4` a NES or Famicom with an EPSM sound module, `$5` to `$A` are V.R.
+    /// Technology's chips from the VT01 to the VT369, `$B` is the UMC UM6578
+    /// and `$C` the Famicom Network System. The rest are reserved.
+    Extended(u8),
+}
+
+/// The fields only a NES 2.0 header has, from [`InesImage::nes2`].
+///
+/// They are what the header says. Headers can contradict themselves, for
+/// instance with a battery and no non-volatile RAM, and nothing here checks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Nes2Header {
+    /// Which of the boards that share the mapper number this is, 0 to 15.
+    /// Submapper 0 usually means that the header does not say.
+    pub submapper: u8,
+    /// Bytes of PRG RAM that is lost without power.
+    pub prg_ram: usize,
+    /// Bytes of PRG RAM or EEPROM that is kept without power.
+    pub prg_nvram: usize,
+    /// Bytes of CHR RAM that is lost without power.
+    pub chr_ram: usize,
+    /// Bytes of CHR RAM that is kept without power.
+    pub chr_nvram: usize,
+    /// The CPU and PPU timing.
+    pub timing: Timing,
+    /// The console.
+    pub console: ConsoleType,
+    /// How many miscellaneous ROMs follow the CHR ROM, 0 to 3. They are in
+    /// [`InesImage::trailing`].
+    pub misc_roms: u8,
+    /// The number of the controller or other device the game expects, 0 to
+    /// 63. 0 means that the header does not say.
+    pub expansion_device: u8,
 }
 
 /// The parts of a new file, for [`encode`].
@@ -222,6 +290,11 @@ struct Decoded {
     chr_size: usize,
 }
 
+/// NES 2.0 is signalled by bits 3-2 of flags 7 reading 0b10.
+fn is_nes_2_0(header: &[u8; HEADER_LEN]) -> bool {
+    header[7] & 0x0C == 0x08
+}
+
 fn decode_header(data: &[u8; HEADER_LEN]) -> Result<Decoded, InesError> {
     if data[0..4] != MAGIC {
         return Err(InesError::BadMagic);
@@ -234,8 +307,7 @@ fn decode_header(data: &[u8; HEADER_LEN]) -> Result<Decoded, InesError> {
     let mapper_lo = (flags6 >> 4) & 0x0F;
     let mapper_hi = flags7 & 0xF0;
 
-    // NES 2.0 is signalled by bits 3-2 of flags 7 reading 0b10.
-    let is_nes_2_0 = (flags7 & 0x0C) == 0x08;
+    let is_nes_2_0 = is_nes_2_0(data);
 
     let (mapper_number, prg_size, chr_size) = if is_nes_2_0 {
         let mapper_number =
@@ -325,6 +397,37 @@ pub fn parse(data: &[u8]) -> Result<InesImage<'_>, InesError> {
 }
 
 impl InesImage<'_> {
+    /// The fields only a NES 2.0 header has, or `None` for an iNES file.
+    #[must_use]
+    pub fn nes2(&self) -> Option<Nes2Header> {
+        let bytes = &self.header_bytes;
+        let ram = |shift: u8| if shift == 0 { 0 } else { 64 << shift };
+        is_nes_2_0(bytes).then(|| Nes2Header {
+            submapper: bytes[8] >> 4,
+            prg_ram: ram(bytes[10] & 0x0F),
+            prg_nvram: ram(bytes[10] >> 4),
+            chr_ram: ram(bytes[11] & 0x0F),
+            chr_nvram: ram(bytes[11] >> 4),
+            timing: match bytes[12] & 0x03 {
+                0 => Timing::Ntsc,
+                1 => Timing::Pal,
+                2 => Timing::MultiRegion,
+                _ => Timing::Dendy,
+            },
+            console: match bytes[7] & 0x03 {
+                0 => ConsoleType::Nes,
+                1 => ConsoleType::VsSystem {
+                    ppu: bytes[13] & 0x0F,
+                    hardware: bytes[13] >> 4,
+                },
+                2 => ConsoleType::PlayChoice10,
+                _ => ConsoleType::Extended(bytes[13] & 0x0F),
+            },
+            misc_roms: bytes[14] & 0x03,
+            expansion_device: bytes[15] & 0x3F,
+        })
+    }
+
     /// The file: the stored header, then the trainer, PRG ROM, CHR ROM and
     /// trailing bytes. A parsed image writes back byte for byte.
     ///
@@ -366,8 +469,8 @@ impl InesImage<'_> {
 /// An iNES header counts whole banks, at most 255 of each. A NES 2.0 header
 /// counts banks up to `$EFF`, and otherwise uses the exponent form,
 /// 2^E × (2M + 1) bytes, so any length of that shape fits. The NES 2.0
-/// fields this crate does not model — submapper, RAM sizes, timing, console
-/// type and miscellaneous ROM count — are written as zero. So are the iNES
+/// fields [`NewImage`] does not have, those in [`Nes2Header`], are written as
+/// zero. So are the iNES
 /// ones: the VS System bit (byte 7), the PRG RAM count (byte 8) and the PAL
 /// bit (byte 9). Nothing is written after the CHR ROM.
 ///

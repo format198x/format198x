@@ -11,6 +11,8 @@ input.
 
 A parsed file keeps its header bytes and anything after the CHR ROM, so it
 writes back byte for byte. `encode` writes a new file from its parts.
+`InesImage::nes2` reads the fields only NES 2.0 has: submapper, RAM sizes,
+NTSC, PAL or Dendy timing, console type and expected controller.
 
 ```rust
 use format198x_nintendo_nes_ines::{encode, parse, HeaderMirroring, NewImage};
@@ -38,8 +40,8 @@ and how that board behaves, belongs to the emulator.
 
 Layouts: the format author's specification at
 <https://fms.komkon.org/EMUL8/NES.html>, and
-the NESdev wiki's "NES 2.0" page (PRG-ROM and CHR-ROM Area sections)
-<https://www.nesdev.org/wiki/NES_2.0> for NES 2.0 sizes.
+the NESdev wiki's "NES 2.0" page <https://www.nesdev.org/wiki/NES_2.0> for
+NES 2.0 sizes and fields.
 
 ## Provenance
 
