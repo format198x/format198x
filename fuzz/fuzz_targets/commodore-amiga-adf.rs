@@ -8,10 +8,15 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     use format198x_commodore_amiga_adf::{
-        Disk, DiskMut, EntryKind, Image, ImageMut, identify_container,
+        Disk, DiskMut, EntryKind, ExtendedAdf, Image, ImageMut, identify_container,
     };
     let at = |i: usize| data.get(i).copied().unwrap_or(0);
     probe!(identify_container(data));
+
+    if let Ok(disk) = tap!(ExtendedAdf::open(data)) {
+        probe!(disk.tracks());
+        probe!(disk.track(u16::from(at(0)), at(1)));
+    }
 
     if let Ok(image) = tap!(Image::open(data)) {
         probe!(image.geometry());

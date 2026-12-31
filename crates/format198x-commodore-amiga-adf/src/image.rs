@@ -36,6 +36,11 @@ pub fn identify_container(img: &[u8]) -> Option<(&'static str, &'static str)> {
             "extended ADF",
             "UAE's variable-length-track ADF",
         ),
+        (
+            b"UAE--ADF",
+            "extended ADF",
+            "UAE's older ADF with raw tracks",
+        ),
         (b"DMS!", "DMS", "a Disk Masher System archive"),
         (b"PK\x03\x04", "zip", "a zip archive — extract it first"),
         (b"\x1f\x8b", "gzip", "a gzip stream, most likely an .adz"),
