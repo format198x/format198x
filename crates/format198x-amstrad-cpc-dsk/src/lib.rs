@@ -4,7 +4,7 @@
 //!
 //! - **Standard DSK** ("MV - CPC...") — every track has the same length,
 //!   stored in bytes 0x32..0x34 of the disk header.
-//! - **Extended DSK** ("EXTENDED CPC DSK File...") — each track has its
+//! - **Extended DSK** ("EXTENDED...") — each track has its
 //!   own length, listed one byte per track in 0x34..0x100 (multiplied by
 //!   256 to get the actual byte count). A length of 0 means the track is
 //!   missing.
@@ -101,8 +101,10 @@ const HEADER_LEN: usize = 256;
 const TRACK_HEADER_LEN: usize = 256;
 const SECTOR_INFO_LEN: usize = 8;
 
+// The text goes on after these, but the CPCEMU documentation (section 7.7.1)
+// calls only this much of it characteristic. Images differ in the rest.
 const SIG_STANDARD: &[u8] = b"MV - CPC";
-const SIG_EXTENDED: &[u8] = b"EXTENDED CPC DSK File";
+const SIG_EXTENDED: &[u8] = b"EXTENDED";
 
 /// Parse a DSK or EDSK image into a [`DiskImage`].
 pub fn parse(data: &[u8]) -> Result<DiskImage, String> {

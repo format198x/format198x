@@ -161,3 +161,20 @@ fn absent_zeroed_and_present_empty_headers_are_distinct() {
     assert!(decoded.tracks[0].header.is_some());
     assert!(decoded.tracks[0].sectors.is_empty());
 }
+
+/// The CPCEMU documentation calls only the word "EXTENDED" characteristic. The
+/// TOSEC images of *Cross Chase* for the Tatung Einstein have the rest of the
+/// text in capitals.
+#[test]
+fn only_the_first_word_marks_an_extended_image() -> Result<(), String> {
+    let mut data = image(true, 2, 512);
+    data[..34].copy_from_slice(b"EXTENDED CPC DSK FILE\r\nDISK-INFO\r\n");
+    assert_eq!(
+        parse_container(&data)?.tracks[0].sectors[0].data,
+        [0xA7; 512]
+    );
+    assert_eq!(parse(&data)?.tracks[0][0].sectors.len(), 1);
+    data[..8].copy_from_slice(b"extended");
+    assert!(parse_container(&data).is_err() && parse(&data).is_err());
+    Ok(())
+}
