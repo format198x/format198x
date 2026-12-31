@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.7](https://github.com/format198x/format198x/compare/format198x-amstrad-cpc-dsk-v0.1.6...format198x-amstrad-cpc-dsk-v0.1.7) - 2026-12-31
+
+### Fixed
+
+- *(amstrad-cpc-dsk)* open extended images whose header text is in capitals
+
 ## [0.1.6](https://github.com/format198x/format198x/compare/format198x-amstrad-cpc-dsk-v0.1.5...format198x-amstrad-cpc-dsk-v0.1.6) - 2026-12-24
 
 ### Added
