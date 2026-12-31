@@ -51,9 +51,9 @@ pub struct Container {
 /// Rejects invalid signatures/dimensions and out-of-bounds tables or extents.
 pub fn parse_container(data: &[u8]) -> Result<Container, String> {
     let header = data.get(..256).ok_or("DSK file shorter than disk header")?;
-    let extended = if header.starts_with(b"EXTENDED CPC DSK File") {
+    let extended = if header.starts_with(crate::SIG_EXTENDED) {
         true
-    } else if header.starts_with(b"MV - CPC") {
+    } else if header.starts_with(crate::SIG_STANDARD) {
         false
     } else {
         return Err("not a CPCEMU DSK container".into());
