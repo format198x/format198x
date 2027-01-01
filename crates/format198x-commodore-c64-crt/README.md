@@ -20,6 +20,8 @@ assert_eq!(back, cart);
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
+C128 cartridges use the same file with another signature. `system` says which computer an image is for, and `parse_as` and `encode_as` read and write either.
+
 ## Provenance
 
 Graduated from Emu198x's `format-commodore-c64-crt` crate (emu198x/emu198x@63fac19e77), whose history of 2 commits stays in that repository.
