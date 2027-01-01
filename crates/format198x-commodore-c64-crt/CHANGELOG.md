@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1](https://github.com/format198x/format198x/compare/format198x-commodore-c64-crt-v0.2.0...format198x-commodore-c64-crt-v0.2.1) - 2027-01-01
+
+### Added
+
+- *(commodore-c64-crt)* read and write C128 cartridges
+
 ### Added
 
 - Read and write C128 cartridges, which use the same file with the signature
