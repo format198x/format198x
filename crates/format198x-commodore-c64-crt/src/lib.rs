@@ -7,6 +7,11 @@
 //! bank number and a load address (`$8000` for ROML, `$A000` or `$E000` for
 //! ROMH).
 //!
+//! The C128 has the same port, and VICE gave its own cartridges the same file
+//! with another signature and their own hardware types. [`system`] tells the two
+//! apart, [`parse`] and [`encode`] are for the C64's, and [`parse_as`] and
+//! [`encode_as`] take either.
+//!
 //! This crate is pure layout: it turns the bytes into a [`CrtCartridge`] and back, and
 //! leaves the PLA banking (how `EXROM`/`GAME` + the load addresses map into the
 //! `$8000-$FFFF` window) to the machine.
@@ -15,8 +20,47 @@
 /// reports this, but some dumps pad it larger; we honour the reported value.
 const MIN_HEADER_LEN: usize = 0x40;
 const MAGIC: &[u8; 16] = b"C64 CARTRIDGE   ";
+const C128_MAGIC: &[u8; 16] = b"C128 CARTRIDGE  ";
 const CHIP_MAGIC: &[u8; 4] = b"CHIP";
 const CHIP_HEADER_LEN: usize = 0x10;
+
+/// The computer a cartridge image is for, which its signature names.
+///
+/// A cartridge that works in both is a C64 one. The numbers in
+/// [`CrtCartridge::hardware_type`] mean different cartridges in each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CrtSystem {
+    /// `C64 CARTRIDGE`.
+    C64,
+    /// `C128 CARTRIDGE`: one that only works in C128 mode.
+    C128,
+}
+
+impl CrtSystem {
+    const fn magic(self) -> &'static [u8; 16] {
+        match self {
+            Self::C64 => MAGIC,
+            Self::C128 => C128_MAGIC,
+        }
+    }
+
+    /// The CRT version written for it. VICE added the C128's in version 2.0.
+    const fn version(self) -> u16 {
+        match self {
+            Self::C64 => 0x0100,
+            Self::C128 => 0x0200,
+        }
+    }
+}
+
+/// The computer a CRT image is for, or `None` if it has neither signature.
+#[must_use]
+pub fn system(bytes: &[u8]) -> Option<CrtSystem> {
+    [CrtSystem::C64, CrtSystem::C128]
+        .into_iter()
+        .find(|system| bytes.starts_with(system.magic()))
+}
 
 /// One ROM/RAM image packet from a CRT file.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,13 +69,17 @@ pub struct CrtChip {
     pub chip_type: u16,
     /// Bank number this image belongs to (0 for unbanked carts).
     pub bank: u16,
-    /// Load address: `$8000` (ROML), `$A000` or `$E000` (ROMH).
+    /// Load address: `$8000` (ROML), `$A000` or `$E000` (ROMH). A C128
+    /// cartridge's ROMH is at `$C000`.
     pub load_address: u16,
     /// The ROM image bytes (its advertised size).
     pub data: Vec<u8>,
 }
 
-/// A parsed C64 cartridge image.
+/// A parsed cartridge image.
+///
+/// The `EXROM` and `GAME` fields mean nothing for a C128 cartridge, which pulls
+/// neither line. Its file usually has zeros there, so they read as `true`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CrtCartridge {
     /// Cartridge hardware type (0 = normal/generic, 1 = Action Replay,
@@ -87,7 +135,7 @@ pub enum CrtMode {
 pub enum CrtParseError {
     /// The image is shorter than the fixed header.
     TooShort { expected: usize, actual: usize },
-    /// The 16-byte signature is not `C64 CARTRIDGE   `.
+    /// The 16-byte signature is not the one for the computer asked for.
     InvalidSignature,
     /// The header's length field is smaller than the fixed minimum.
     InvalidHeaderLength(usize),
@@ -163,7 +211,7 @@ impl core::fmt::Display for CrtEncodeError {
 
 impl std::error::Error for CrtEncodeError {}
 
-/// Encode a cartridge as a `.crt` image.
+/// Encode a C64 cartridge as a `.crt` image.
 ///
 /// Writes a 64-byte header with version `$0100` and subtype 0, then one
 /// `CHIP` packet per chip with no padding. `parse(&encode(cart)?)` returns the
@@ -176,6 +224,16 @@ impl std::error::Error for CrtEncodeError {}
 /// whitespace, since the reader would stop at the NUL or trim the whitespace.
 /// Returns an error if a chip image exceeds 65535 bytes, or there are no chips.
 pub fn encode(cart: &CrtCartridge) -> Result<Vec<u8>, CrtEncodeError> {
+    encode_as(cart, CrtSystem::C64)
+}
+
+/// Encode a cartridge for `system` as a `.crt` image, as [`encode`] does for
+/// the C64. A C128 image has version `$0200`.
+///
+/// # Errors
+///
+/// As [`encode`].
+pub fn encode_as(cart: &CrtCartridge, system: CrtSystem) -> Result<Vec<u8>, CrtEncodeError> {
     let name = cart.name.as_bytes();
     if name.len() > 32 {
         return Err(CrtEncodeError::NameTooLong { actual: name.len() });
@@ -187,9 +245,9 @@ pub fn encode(cart: &CrtCartridge) -> Result<Vec<u8>, CrtEncodeError> {
         return Err(CrtEncodeError::NoChips);
     }
     let mut out = Vec::new();
-    out.extend_from_slice(MAGIC);
+    out.extend_from_slice(system.magic());
     out.extend_from_slice(&0x40u32.to_be_bytes());
-    out.extend_from_slice(&0x0100u16.to_be_bytes());
+    out.extend_from_slice(&system.version().to_be_bytes());
     out.extend_from_slice(&cart.hardware_type.to_be_bytes());
     out.push(u8::from(!cart.exrom));
     out.push(u8::from(!cart.game));
@@ -218,20 +276,29 @@ fn be_u32(b: &[u8]) -> u32 {
     u32::from_be_bytes([b[0], b[1], b[2], b[3]])
 }
 
-/// Parse a `.crt` cartridge image.
+/// Parse a C64 `.crt` cartridge image.
 ///
 /// # Errors
 ///
 /// Returns an error if the signature is wrong, the header is malformed, or a
-/// CHIP packet is truncated.
+/// CHIP packet is truncated. A C128 cartridge has the wrong signature.
 pub fn parse(bytes: &[u8]) -> Result<CrtCartridge, CrtParseError> {
+    parse_as(bytes, CrtSystem::C64)
+}
+
+/// Parse a `.crt` cartridge image for `system`.
+///
+/// # Errors
+///
+/// As [`parse`]. An image for another system has the wrong signature.
+pub fn parse_as(bytes: &[u8], system: CrtSystem) -> Result<CrtCartridge, CrtParseError> {
     if bytes.len() < MIN_HEADER_LEN {
         return Err(CrtParseError::TooShort {
             expected: MIN_HEADER_LEN,
             actual: bytes.len(),
         });
     }
-    if &bytes[0..16] != MAGIC {
+    if &bytes[0..16] != system.magic() {
         return Err(CrtParseError::InvalidSignature);
     }
 
@@ -406,6 +473,41 @@ mod tests {
         let mut img = build_crt(0, 1, 0, 0x8000, &[0; 0x2000]);
         img[0] = b'X';
         assert_eq!(parse(&img), Err(CrtParseError::InvalidSignature));
+    }
+
+    /// The header of VICE's example of a 16 KB C128 cartridge (the VICE 3.10
+    /// manual, "C128 Cartridge Specifics"), with an empty ROM.
+    #[test]
+    fn reads_and_writes_a_c128_cartridge() {
+        let mut img = b"C128 CARTRIDGE  \0\0\0\x40\x02\0\0\0".to_vec();
+        img.resize(0x20, 0);
+        img.extend(b"Generic C128 Cartridge");
+        img.resize(0x40, 0);
+        img.extend(b"CHIP\0\0\x40\x10\0\0\0\0\x80\0\x40\0");
+        img.resize(0x4050, 0);
+
+        assert_eq!(system(&img), Some(CrtSystem::C128));
+        let cart = parse_as(&img, CrtSystem::C128).expect("a C128 cartridge");
+        assert_eq!(cart.name, "Generic C128 Cartridge");
+        assert_eq!(cart.hardware_type, 0);
+        assert_eq!(cart.chips[0].load_address, 0x8000);
+        assert_eq!(cart.chips[0].data.len(), 0x4000);
+        assert_eq!(encode_as(&cart, CrtSystem::C128).expect("encodes"), img);
+    }
+
+    #[test]
+    fn a_cartridge_is_only_read_as_its_own_systems() {
+        let c64 = build_crt(0, 1, 0, 0x8000, &[0xAA; 16]);
+        assert_eq!(system(&c64), Some(CrtSystem::C64));
+        assert_eq!(
+            parse_as(&c64, CrtSystem::C128),
+            Err(CrtParseError::InvalidSignature)
+        );
+        let cart = parse(&c64).expect("valid");
+        let c128 = encode_as(&cart, CrtSystem::C128).expect("encodes");
+        assert_eq!(parse(&c128), Err(CrtParseError::InvalidSignature));
+        assert_eq!(parse_as(&c128, CrtSystem::C128), Ok(cart));
+        assert_eq!(system(b"C128 CARTRIDGE"), None);
     }
 
     #[test]

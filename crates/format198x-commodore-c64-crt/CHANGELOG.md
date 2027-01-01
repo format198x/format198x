@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Read and write C128 cartridges, which use the same file with the signature
+  `C128 CARTRIDGE`: `parse_as` and `encode_as` take a `CrtSystem`, and `system`
+  says which one an image is for. `parse` and `encode` are still the C64's.
+
 ## [0.2.0](https://github.com/format198x/format198x/compare/format198x-commodore-c64-crt-v0.1.0...format198x-commodore-c64-crt-v0.2.0) - 2026-12-11
 
 ### Changed
