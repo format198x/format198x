@@ -298,6 +298,11 @@
         "https://github.com/format198x/format198x/actions/workflows/ci.yml"
       ]
     },
+    "format198x-mattel-aquarius-caq": {
+      "level": 0,
+      "name": "graduated",
+      "evidence": []
+    },
     "format198x-memotech-mtx-mtx": {
       "level": 0,
       "name": "graduated",

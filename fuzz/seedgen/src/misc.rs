@@ -8,6 +8,7 @@ pub fn all(s: &mut Seeds) {
     amiga(s);
     dragon(s);
     jupiter_memotech(s);
+    aquarius(s);
     nintendo(s);
     archives(s);
     atari_st_pictures(s);
@@ -1005,6 +1006,27 @@ fn dragon(s: &mut Seeds) {
             ("no-peripherals", snap(100, false, None)),
             ("full-64k", snap(0x10000, true, Some(0x0600))),
             ("compressed", compressed),
+        ],
+    );
+}
+
+fn aquarius(s: &mut Seeds) {
+    use format198x_mattel_aquarius_caq::{Recording, read_caq, write_caq};
+    let program = |name: &[u8]| Recording::Program {
+        name: name.to_vec(),
+        data: b"\x07\x39\x0a\0\x8c\0\0\0".to_vec(),
+    };
+    let tape = |recordings: &[Recording]| write_caq(recordings).expect("aquarius tape");
+    s.target(
+        "mattel-aquarius-caq",
+        |b| read_caq(b).is_ok(),
+        vec![
+            ("program", tape(&[program(b"HELLO")])),
+            ("array", tape(&[Recording::Array(noise(400, 1))])),
+            (
+                "both",
+                tape(&[program(b"LOADR"), Recording::Array(noise(4000, 2))]),
+            ),
         ],
     );
 }
