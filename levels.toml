@@ -227,6 +227,10 @@ evidence = [
   "https://github.com/format198x/format198x/actions/workflows/ci.yml",
 ]
 
+[mattel-aquarius-caq]
+level = 0
+decision = "decisions/mattel-aquarius-caq.md"
+
 [memotech-mtx-mtx]
 level = 0
 

@@ -60,6 +60,7 @@ format198x-fat12 = { path = "../crates/format198x-fat12" }
 format198x-jupiter-ace-ace = { path = "../crates/format198x-jupiter-ace-ace" }
 format198x-jupiter-ace-tap = { path = "../crates/format198x-jupiter-ace-tap" }
 format198x-lha = { path = "../crates/format198x-lha" }
+format198x-mattel-aquarius-caq = { path = "../crates/format198x-mattel-aquarius-caq" }
 format198x-memotech-mtx-mtx = { path = "../crates/format198x-memotech-mtx-mtx" }
 format198x-nintendo-famicom-fds = { path = "../crates/format198x-nintendo-famicom-fds" }
 format198x-nintendo-game-boy-cartridge = { path = "../crates/format198x-nintendo-game-boy-cartridge" }
@@ -385,6 +386,13 @@ bench = false
 [[bin]]
 name = "lha"
 path = "fuzz_targets/lha.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mattel-aquarius-caq"
+path = "fuzz_targets/mattel-aquarius-caq.rs"
 test = false
 doc = false
 bench = false
@@ -833,6 +841,13 @@ bench = false
 [[bin]]
 name = "jupiter-ace-tap-write"
 path = "fuzz_targets/jupiter-ace-tap-write.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mattel-aquarius-caq-write"
+path = "fuzz_targets/mattel-aquarius-caq-write.rs"
 test = false
 doc = false
 bench = false

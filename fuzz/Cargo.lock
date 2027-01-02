@@ -277,6 +277,7 @@ dependencies = [
  "format198x-jupiter-ace-ace",
  "format198x-jupiter-ace-tap",
  "format198x-lha",
+ "format198x-mattel-aquarius-caq",
  "format198x-memotech-mtx-mtx",
  "format198x-microsoft-msx-bas",
  "format198x-microsoft-msx-cassette",
@@ -315,6 +316,10 @@ version = "0.1.0"
 
 [[package]]
 name = "format198x-lha"
+version = "0.1.0"
+
+[[package]]
+name = "format198x-mattel-aquarius-caq"
 version = "0.1.0"
 
 [[package]]
@@ -397,6 +402,7 @@ dependencies = [
  "format198x-jupiter-ace-ace",
  "format198x-jupiter-ace-tap",
  "format198x-lha",
+ "format198x-mattel-aquarius-caq",
  "format198x-memotech-mtx-mtx",
  "format198x-microsoft-msx-bas",
  "format198x-microsoft-msx-cassette",

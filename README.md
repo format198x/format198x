@@ -61,6 +61,7 @@ not just the 198x projects.
 | [`format198x-jupiter-ace-tap`](crates/format198x-jupiter-ace-tap) | Jupiter Ace TAP tape images — blocks, headers, parity, read, write | Initial release |
 | [`format198x-fat12`](crates/format198x-fat12) | FAT12 floppy images for MS-DOS, MSX and Atari ST — files and folders, read, write | Initial release |
 | [`format198x-lha`](crates/format198x-lha) | LHA and LZH archives — list, unpack, checksums verified | Initial release |
+| [`format198x-mattel-aquarius-caq`](crates/format198x-mattel-aquarius-caq) | Mattel Aquarius `.caq` cassette images — BASIC programs and arrays, read, write | Initial release |
 | [`format198x-memotech-mtx-mtx`](crates/format198x-memotech-mtx-mtx) | Memotech MTX `.mtx` tape images and `.RUN` programs — read, write | Initial release |
 | [`format198x-microsoft-msx-bas`](crates/format198x-microsoft-msx-bas) | MSX BASIC listings — tokenise to stored bytes, list as the MSX does | Initial release |
 | [`format198x-microsoft-msx-cassette`](crates/format198x-microsoft-msx-cassette) | MSX cassette files, as the BIOS records them, and `.cas` images — read, write | Initial release |

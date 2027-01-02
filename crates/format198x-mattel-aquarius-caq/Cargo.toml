@@ -1,0 +1,13 @@
+[package]
+name = "format198x-mattel-aquarius-caq"
+description = "Mattel Aquarius .caq cassette images, holding BASIC programs and arrays: read and write, with no dependencies."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["aquarius", "mattel", "cassette", "tape", "caq"]
+categories = ["encoding", "parser-implementations"]
+
+[lints]
+workspace = true
