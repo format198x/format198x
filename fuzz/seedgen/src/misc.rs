@@ -719,6 +719,30 @@ fn amiga(s: &mut Seeds) {
         ],
     );
 
+    // Disk Masher made these from a disk of our own.
+    let dms = [
+        "no-compression",
+        "simple",
+        "quick",
+        "medium",
+        "deep",
+        "heavy-1",
+        "heavy-2",
+        "banner",
+        "added",
+        "encrypted",
+    ]
+    .map(|name| {
+        let folder = "../../crates/format198x-commodore-amiga-dms/tests/fixtures";
+        let path = format!("{}/{folder}/{name}.dms", env!("CARGO_MANIFEST_DIR"));
+        (name, std::fs::read(path).expect("a DMS fixture"))
+    });
+    s.target(
+        "commodore-amiga-dms",
+        |b| format198x_commodore_amiga_dms::Archive::read_with_password(b, b"Amiga500").is_ok(),
+        dms.to_vec(),
+    );
+
     s.target(
         "commodore-amiga-powerpacker",
         |b| format198x_commodore_amiga_powerpacker::decrunch(b).is_ok(),

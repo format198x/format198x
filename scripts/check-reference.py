@@ -325,6 +325,16 @@ CHECKS = {
         "direction": "format198x-encode/zlib-decode",
         "env": {},
     },
+    "dms": {
+        "crate": "commodore-amiga-dms",
+        "tool": "xdms",
+        # xDMS prints its version with its usage, given nothing to do.
+        "version": [],
+        "target": ["--test", "xdms"],
+        "test": "xdms_unpacks_the_same_disks",
+        "direction": "disk-masher-encode/xdms-and-format198x-decode",
+        "env": {"XDMS": "{tool}"},
+    },
     "lha": {
         "crate": "lha",
         "tool": "lha",

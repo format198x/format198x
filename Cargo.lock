@@ -89,6 +89,10 @@ name = "format198x-commodore-amiga-blitz"
 version = "0.1.0"
 
 [[package]]
+name = "format198x-commodore-amiga-dms"
+version = "0.1.0"
+
+[[package]]
 name = "format198x-commodore-amiga-dos"
 version = "0.1.3"
 
