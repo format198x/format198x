@@ -90,6 +90,14 @@ decision = "decisions/commodore-amiga-amos.md"
 level = 0
 decision = "decisions/commodore-amiga-blitz.md"
 
+[commodore-amiga-dms]
+level = 1
+decision = "decisions/commodore-amiga-dms.md"
+evidence = [
+  "scripts/check-reference.py",
+  "https://github.com/format198x/format198x/actions/workflows/ci.yml",
+]
+
 [commodore-amiga-dos]
 level = 0
 

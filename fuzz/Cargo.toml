@@ -33,6 +33,7 @@ format198x-atari-st-ym = { path = "../crates/format198x-atari-st-ym" }
 format198x-commodore-amiga-adf = { path = "../crates/format198x-commodore-amiga-adf" }
 format198x-commodore-amiga-amos = { path = "../crates/format198x-commodore-amiga-amos" }
 format198x-commodore-amiga-blitz = { path = "../crates/format198x-commodore-amiga-blitz" }
+format198x-commodore-amiga-dms = { path = "../crates/format198x-commodore-amiga-dms" }
 format198x-commodore-amiga-hunk = { path = "../crates/format198x-commodore-amiga-hunk" }
 format198x-commodore-amiga-ilbm = { path = "../crates/format198x-commodore-amiga-ilbm" }
 format198x-commodore-amiga-mod = { path = "../crates/format198x-commodore-amiga-mod" }
@@ -204,6 +205,13 @@ bench = false
 [[bin]]
 name = "commodore-amiga-blitz"
 path = "fuzz_targets/commodore-amiga-blitz.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commodore-amiga-dms"
+path = "fuzz_targets/commodore-amiga-dms.rs"
 test = false
 doc = false
 bench = false

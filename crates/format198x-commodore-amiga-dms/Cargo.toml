@@ -1,0 +1,13 @@
+[package]
+name = "format198x-commodore-amiga-dms"
+description = "Amiga DMS (Disk Masher) archives: unpack one into a disk image, in every compression mode, with every checksum verified and no dependencies."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["amiga", "dms", "adf", "floppy", "decompression"]
+categories = ["compression", "parser-implementations"]
+
+[lints]
+workspace = true
